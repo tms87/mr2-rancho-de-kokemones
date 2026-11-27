@@ -174,12 +174,26 @@ Paso 'Kokedex' {
         catch { Anotar "Kokedex: competencia ilegible $($f.Name)" }
     }
 
+    # Torneos nuevos (pestana Liga): torneos.json tal cual, sin las lineas de comentario. Los banners se ven
+    # desde la carpeta de imagenes de Calendario Kokemon, relativa a la Kokedex.
+    $torneos = 'null'; $torneosBase = ''
+    $dirCal = 'Reloaded-II\Mods\MRDX.Custom.CalendarioKokemon'
+    $archivoTorneos = Join-Path $Instalacion "$dirCal\torneos.json"
+    if (Test-Path $archivoTorneos) {
+        try {
+            $texto = ([IO.File]::ReadAllLines($archivoTorneos, [Text.Encoding]::UTF8) | Where-Object { $_ -notmatch '^\s*//' }) -join "`n"
+            $texto | ConvertFrom-Json | Out-Null # que sea JSON valido
+            $torneos = $texto; $torneosBase = ($dirCal -replace '\\', '/') + '/'
+        }
+        catch { Anotar "Kokedex: torneos.json ilegible" }
+    }
+
     $datos = [ordered]@{
         nombre = $liga.nombre; idioma = $liga.idioma; descripcion = $liga.descripcion
         repo = $origen.repo; rancho = [ordered]@{ repo = $rancho.repo; version = $rancho.version }
-        config = $config; competencias = $competencias
+        config = $config; competencias = $competencias; torneosBase = $torneosBase; torneos = '__TORNEOS__'
     }
-    $json = ([pscustomobject]$datos | ConvertTo-Json -Depth 8 -Compress) -replace '</', '<\/'
+    $json = ([pscustomobject]$datos | ConvertTo-Json -Depth 8 -Compress).Replace('"__TORNEOS__"', $torneos) -replace '</', '<\/'
     $html = [IO.File]::ReadAllText($plantilla, [Text.Encoding]::UTF8)
     $marca = 'window.LIGA = null;'
     if (-not $html.Contains($marca)) { throw 'la plantilla de la Kokedex no tiene el lugar para los datos de la liga' }
