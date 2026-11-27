@@ -1,13 +1,17 @@
 # Devuelve la carpeta con el codigo del Rancho de Kokemones que usa esta liga (liga.json, "rancho": repo y version).
 # La primera vez lo baja de GitHub (el codigo de la version publicada) a TEMP; con -RanchoLocal usa esa carpeta.
 # Lo usan editor.ps1, guia.ps1 e instalador.ps1.
+# Desarrollo: un archivo rancho-local.txt en la raiz de la liga (no se sube: esta en .gitignore) con la ruta de una
+# copia local del Rancho hace lo mismo que -RanchoLocal, para todas las herramientas de esa liga.
 param([string]$RanchoLocal)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$raiz = Split-Path $PSScriptRoot
+$archivoLocal = Join-Path $raiz 'rancho-local.txt'
+if (-not $RanchoLocal -and (Test-Path $archivoLocal)) { $RanchoLocal = ([IO.File]::ReadAllLines($archivoLocal) | Where-Object { $_.Trim() } | Select-Object -First 1).Trim() }
 if ($RanchoLocal) { return (Resolve-Path $RanchoLocal).Path }
 
-$raiz = Split-Path $PSScriptRoot
 $liga = [IO.File]::ReadAllText((Join-Path $raiz 'liga.json'), [Text.Encoding]::UTF8) | ConvertFrom-Json
 $version = $liga.rancho.version
 $trabajo = Join-Path $env:TEMP "EditorKokemon-$version"

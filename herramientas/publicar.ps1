@@ -7,8 +7,15 @@
 # lanzador y la configuracion del Rancho (configuracion\). Reloaded-II y los mods de terceros los baja el instalador
 # de su origen (configuracion\dependencias.json); los datos y la configuracion de cada liga vienen de su repositorio.
 #
+# Se arma con lo commiteado en la rama actual (HEAD): los cambios sin commitear no entran. La version (y su etiqueta
+# vX.Y.Z) se crea sobre ese commit, que tiene que estar pusheado.
+#
+# Pre-releases de prueba: -Version 1.1.0-dev.1 (cualquier version con "-") se publica como pre-release: no queda como
+# la ultima version (crear-liga.ps1 no la ofrece) y solo la usa una liga que la fije en su liga.json. Sirve para
+# probar una rama de desarrollo (develop) en la liga de pruebas.
+#
 # Se publica en el repositorio del remoto "origin" (asi funciona igual en un fork), o en -Repo.
-# Necesita: .NET SDK (dotnet) y GitHub CLI (gh) con sesion iniciada.
+# Necesita: .NET SDK (dotnet), git y GitHub CLI (gh) con sesion iniciada.
 param(
     [Parameter(Mandatory)][string]$Version,
     [switch]$Publicar,
@@ -17,14 +24,22 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$raiz = Split-Path $PSScriptRoot
+$repoLocal = Split-Path $PSScriptRoot
 $tmp = Join-Path $env:TEMP 'rk-publicar'
-[version]$Version | Out-Null # valida el formato (1.0.0)
+if ($Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') { throw "Version invalida: $Version (1.0.0, o 1.1.0-dev.1 para un pre-release)" }
+$prerelease = $Version.Contains('-')
 
 if (-not $Repo) {
-    $url = (git -C $raiz remote get-url origin)
+    $url = (git -C $repoLocal remote get-url origin)
     if ($url -notmatch 'github\.com[:/]([^/]+/[^/]+?)(\.git)?$') { throw "No se reconoce el repositorio de GitHub del remoto origin ($url). Usa -Repo usuario/repo." }
     $Repo = $Matches[1]
+}
+
+$commit = (git -C $repoLocal rev-parse HEAD).Trim()
+$rama = (git -C $repoLocal rev-parse --abbrev-ref HEAD).Trim()
+if ($Publicar) {
+    git -C $repoLocal fetch -q origin
+    if (-not (git -C $repoLocal branch -r --contains $commit)) { throw "El commit $($commit.Substring(0, 7)) ($rama) no esta en origin: pushealo antes de publicar." }
 }
 
 function Paso($t) { Write-Host ''; Write-Host "== $t ==" -ForegroundColor Cyan }
@@ -35,7 +50,15 @@ function Robocopy-Ok($desde, $hacia, [string[]]$extra) {
 
 if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
 New-Item -ItemType Directory -Force $tmp | Out-Null
-Write-Host "Rancho de Kokemones $Version ($Repo)" -ForegroundColor White
+Write-Host "Rancho de Kokemones $Version ($Repo)$(if ($prerelease) { ' - pre-release' })" -ForegroundColor White
+Write-Host "Commit $($commit.Substring(0, 7)) ($rama)"
+if (git -C $repoLocal status --porcelain --untracked-files=no) { Write-Host 'Hay cambios sin commitear: no entran en el paquete.' -ForegroundColor Yellow }
+
+# El codigo del commit, en una carpeta aparte.
+$raiz = Join-Path $tmp 'fuente'
+git -C $repoLocal archive --format=zip -o (Join-Path $tmp 'fuente.zip') $commit
+if ($LASTEXITCODE -ne 0) { throw 'git archive fallo' }
+Expand-Archive (Join-Path $tmp 'fuente.zip') -DestinationPath $raiz -Force
 
 # ------------------------------------------------------------------
 Paso '1. Compilando los mods'
@@ -100,7 +123,8 @@ if ($Publicar) {
     # Las notas van en un archivo: pasadas como argumento, Windows PowerShell rompe las comillas que tengan.
     $archivoNotas = Join-Path $tmp 'notas.md'
     [IO.File]::WriteAllText($archivoNotas, $Notas, (New-Object Text.UTF8Encoding $false))
-    gh release create "v$Version" $zip --repo $Repo --title "Rancho de Kokemones $Version" --notes-file $archivoNotas
+    $extra = if ($prerelease) { @('--prerelease', '--latest=false') } else { @() }
+    gh release create "v$Version" $zip --repo $Repo --target $commit --title "Rancho de Kokemones $Version" --notes-file $archivoNotas @extra
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear la version en GitHub' }
     Write-Host '   OK  Publicada. Las ligas que fijen esta version la instalan en el proximo arranque de cada jugador.' -ForegroundColor Green
 } else {
