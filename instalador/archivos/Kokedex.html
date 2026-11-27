@@ -320,14 +320,14 @@ code.link{display:inline-block;margin-top:4px;word-break:break-all;user-select:a
   </details>
 
   <details class="sec guia" id="discos">
-    <summary><h2>🎲 <span lang="es">Discos del santuario</span><span lang="en">Shrine discs</span></h2></summary>
+    <summary><h2>🎲 <span lang="es">Discos del Shrine</span><span lang="en">Shrine discs</span></h2></summary>
     <div class="cuerpo">
       <ul lang="es">
         <li data-si="DiscRandomizer.RandomizeBreed"><b>Cada disco da una raza al azar, pero siempre la misma.</b> El mismo disco te da la misma raza a vos y a cualquier otro jugador de la liga, así que conviene compartir qué sale de cada uno.</li>
         <li data-si="DiscRandomizer.RandomizeBreed,DiscRandomizer.IncludeMoreMonsters">Se incluyen las <b>más de 240 especies nuevas de More Monsters</b>.</li>
-        <li><b>Cada monstruo creado sale distinto</b>: stats iniciales ±<span data-c="DiscRandomizer.StatVariancePercent"></span> %, crecimiento de cada stat ±<span data-c="DiscRandomizer.GrowthVarianceSteps"></span> nivel(es), esperanza de vida ±<span data-c="DiscRandomizer.LifespanVariancePercent"></span> % y naturaleza ±<span data-c="DiscRandomizer.NatureVariance"></span> puntos.</li>
+        <li><b>Cada monstruo creado sale distinto</b>: stats iniciales ±<span data-c="DiscRandomizer.StatVariancePercent"></span> %, crecimiento de cada stat ±<span data-c="DiscRandomizer.GrowthVarianceSteps"></span> nivel(es), Lifespan ±<span data-c="DiscRandomizer.LifespanVariancePercent"></span> % y Nature ±<span data-c="DiscRandomizer.NatureVariance"></span> puntos.</li>
         <li>Si la raza está bloqueada, el disco se rechaza como en el juego original.</li>
-        <li data-si="RanchRules.ShrineLimitEnabled"><b>Máximo <span data-c="RanchRules.ShrinePerYear"></span> monstruos creados por año</b> en el santuario. El juego avisa cuántos te quedan, pero ese número se actualiza recién <b>cuando volvés al rancho</b>.</li>
+        <li data-si="RanchRules.ShrineLimitEnabled"><b>Máximo <span data-c="RanchRules.ShrinePerYear"></span> monstruos creados por año</b> en el Shrine. El juego avisa cuántos te quedan, pero ese número se actualiza recién <b>cuando volvés al rancho</b>.</li>
       </ul>
       <ul lang="en">
         <li data-si="DiscRandomizer.RandomizeBreed"><b>Each disc gives a random breed, but always the same one.</b> The same disc gives you and every other player in the league the same breed, so it pays to share what each one gives.</li>
@@ -436,17 +436,18 @@ code.link{display:inline-block;margin-top:4px;word-break:break-all;user-select:a
         <ul>
           <li><b>Número fijo</b> (−10): suma o resta esa cantidad.</li>
           <li><b>Porcentaje</b> (−3 %): proporcional al valor que tiene el monstruo.</li>
-          <li><b>Esperanza de vida</b>: en semanas.</li>
-          <li>Verde es bueno para el monstruo, rojo es malo y azul depende de cómo lo estés criando (miedo, mimo, forma, naturaleza).</li>
+          <li><b>Lifespan</b>: en semanas.</li>
+          <li>Verde es bueno para el monstruo, rojo es malo y azul depende de cómo lo estés criando (Fear, Spoil, Form, Nature).</li>
         </ul>
       </div>
       <div class="box">
         <h3>Glosario</h3>
         <ul>
-          <li><b>Cansancio</b> (fatigue) y <b>estrés</b>: cuanto más bajos, mejor.</li>
-          <li><b>Miedo</b> (fear) y <b>mimo</b> (spoil): las dos mitades de la lealtad.</li>
-          <li><b>Forma</b>: el peso; positivo engorda, negativo adelgaza.</li>
-          <li><b>Naturaleza</b>: positivo es bueno, negativo es malo.</li>
+          <li><b>Fatigue</b> (cansancio) y <b>Stress</b> (estrés): cuanto más bajos, mejor.</li>
+          <li><b>Fear</b> (miedo) y <b>Spoil</b> (mimo): las dos mitades del <b>Loyalty</b> (lealtad).</li>
+          <li><b>Form</b> (forma): el peso; positivo engorda, negativo adelgaza.</li>
+          <li><b>Nature</b> (naturaleza): positivo es bueno, negativo es malo.</li>
+          <li><b>Shrine</b> (santuario), <b>Errantry</b> (expedición) y <b>Drill</b> (entrenamiento): con el nombre que tienen en el juego.</li>
         </ul>
       </div>
     </div>
@@ -481,8 +482,8 @@ code.link{display:inline-block;margin-top:4px;word-break:break-all;user-select:a
       <div class="box">
         <h3>Acostumbramiento antifatiga (Nuts Oil y Magic Banana)</h3>
         <ul>
-          <li>Estos objetos le sacan la fatiga salteando el descanso. Cada uno suma <b>acostumbramiento antifatiga</b>: la <a href="#o23">Nuts Oil</a> y el resultado A de la <a href="#o28">Magic Banana</a>, <b>2 puntos</b>; el resultado B, <b>1</b> (máximo <span data-c="ItemTolerance.MaxTolerance"></span>).</li>
-          <li>Cada punto le quita un <b><span data-c="ItemTolerance.ToleranceStepPercent"></span> %</b> a lo que <b>baja el cansancio</b>, hasta un mínimo de <b><span data-c="ItemTolerance.MinimumEffectPercent"></span> %</b>. El estrés y lo demás no cambian.</li>
+          <li>Estos objetos le sacan el Fatigue salteando el descanso. Cada uno suma <b>acostumbramiento antifatiga</b>: la <a href="#o23">Nuts Oil</a> y el resultado A de la <a href="#o28">Magic Banana</a>, <b>2 puntos</b>; el resultado B, <b>1</b> (máximo <span data-c="ItemTolerance.MaxTolerance"></span>).</li>
+          <li>Cada punto le quita un <b><span data-c="ItemTolerance.ToleranceStepPercent"></span> %</b> a lo que <b>baja el Fatigue</b>, hasta un mínimo de <b><span data-c="ItemTolerance.MinimumEffectPercent"></span> %</b>. El Stress y lo demás no cambian.</li>
           <li>Cada semana el acostumbramiento baja <b>1 punto</b>, también la semana en que se lo das: una Nuts Oil por semana suma 1 en neto, y descansar es la forma de recuperarlo.</li>
           <li data-si="ItemTolerance.SharedTolerance">Es <b>compartido</b>: alternar Nuts Oil y Magic Banana no sirve para esquivarlo.</li>
           <li data-si="!ItemTolerance.SharedTolerance">Cada objeto lleva <b>su propio</b> acostumbramiento.</li>
@@ -490,10 +491,10 @@ code.link{display:inline-block;margin-top:4px;word-break:break-all;user-select:a
         </ul>
       </div>
       <div class="box">
-        <h3>Intoxicación y riesgo de vida</h3>
+        <h3>Intoxicación y riesgo para el Lifespan</h3>
         <ul>
           <li>Los <b>items tóxicos</b> le suman <b>intoxicación</b>, que se acumula en toda su vida: <a href="#o23">Nuts Oil</a> y <a href="#o28">Magic Banana</a> (1), <a href="#o34">Teromeamn</a>, <a href="#o37">Kasseitan</a> y <a href="#o39">Nageel</a> (de 1 a 5 al azar), <a href="#o38">Troron</a> (2) y <a href="#o41">Paradoxine</a> (6).</li>
-          <li><b>Cada punto que sube tira por separado</b> la chance de perder <b><span data-c="ItemTolerance.LifespanWeeksLost"></span> semana(s) de vida</b>: <span data-si="ItemTolerance.LifespanBaseChancePercent"><b><span data-c="ItemTolerance.LifespanBaseChancePercent"></span> %</b> fijo más </span><b><span data-c="ItemTolerance.LifespanChancePerItemPercent"></span> % por punto</b> de intoxicación, con un tope de <b><span data-c="ItemTolerance.LifespanMaxChancePercent"></span> %</b>. Si suma 6, son 6 tiradas.</li>
+          <li><b>Cada punto que sube tira por separado</b> la chance de perder <b><span data-c="ItemTolerance.LifespanWeeksLost"></span> semana(s) de Lifespan</b>: <span data-si="ItemTolerance.LifespanBaseChancePercent"><b><span data-c="ItemTolerance.LifespanBaseChancePercent"></span> %</b> fijo más </span><b><span data-c="ItemTolerance.LifespanChancePerItemPercent"></span> % por punto</b> de intoxicación, con un tope de <b><span data-c="ItemTolerance.LifespanMaxChancePercent"></span> %</b>. Si suma 6, son 6 tiradas.</li>
           <li>Los desintoxicantes la bajan: <a href="#o26">Gold Peach</a>, <a href="#o27">Silver Peach</a>, <a href="#o177">Quack Doll</a>, <a href="#o75">Rock Candy</a>, <a href="#o32">Irritater</a>, <a href="#o33">Griever</a>, <a href="#o31">Half-Eaten</a>, el resultado C de la <a href="#o28">Magic Banana</a> y, como comida del mes, el <a href="#o66">Green Tea</a>, el <a href="#o40">Chicken</a> y el <a href="#o1">Fish</a> (ver <a href="#reglaTe">racha del Green Tea</a>).</li>
         </ul>
       </div>
@@ -508,7 +509,7 @@ code.link{display:inline-block;margin-top:4px;word-break:break-all;user-select:a
         </ul>
       </div>
       <div class="box" id="modVida">
-        <h3>Objetos que restan vida</h3>
+        <h3>Objetos que restan Lifespan</h3>
         <ul>
           <li>Restan una cantidad de semanas <b>al azar</b> dentro de un rango.</li>
           <li>Depende de la edad: <b>de joven salen más las restas chicas</b>, a mitad de la vida es parejo y de viejo salen más las grandes.</li>
@@ -635,13 +636,13 @@ const RAZAS = ["Pixie","Dragon","Centaur","ColorPandora","Beaclon","Henger","Wra
   "Metalner","Suezo","Jill","Mocchi","Joker","Gaboo","Jell","Undine","Niton","Mock","Ducken","Plant",
   "Monol","Ape","Worm","Naga"];
 // Parámetros de los efectos (número interno → nombre, y qué signo es bueno: 1 = subir, -1 = bajar, 0 = depende).
-const PARAM = {7:[{es:"Vida",en:"Life"},1],8:[{es:"Poder",en:"Power"},1],9:[{es:"Defensa",en:"Defense"},1],10:[{es:"Habilidad",en:"Skill"},1],
-  11:[{es:"Velocidad",en:"Speed"},1],15:[{es:"Cansancio",en:"Fatigue"},-1],16:[{es:"Fama",en:"Fame"},1],17:[{es:"Estrés",en:"Stress"},-1],
-  18:[{es:"Mimo",en:"Spoil"},0],19:[{es:"Miedo",en:"Fear"},0],20:[{es:"Forma",en:"Form"},0],21:[{es:"Esperanza de vida",en:"Lifespan"},1],
-  25:[{es:"Naturaleza",en:"Nature"},0]};
+const PARAM = {7:[{es:"Life",en:"Life"},1],8:[{es:"Power",en:"Power"},1],9:[{es:"Defense",en:"Defense"},1],10:[{es:"Skill",en:"Skill"},1],
+  11:[{es:"Speed",en:"Speed"},1],15:[{es:"Fatigue",en:"Fatigue"},-1],16:[{es:"Fame",en:"Fame"},1],17:[{es:"Stress",en:"Stress"},-1],
+  18:[{es:"Spoil",en:"Spoil"},0],19:[{es:"Fear",en:"Fear"},0],20:[{es:"Form",en:"Form"},0],21:[{es:"Lifespan",en:"Lifespan"},1],
+  25:[{es:"Nature",en:"Nature"},0]};
 const REACCION = {25:{es:"se pone contento",en:"it gets happy"},27:{es:"se arrepiente",en:"it feels sorry"},28:{es:"se enoja",en:"it gets angry"},
   29:{es:"se decepciona",en:"it gets disappointed"},31:{es:"se deprime",en:"it gets depressed"}};
-const UP = {2:PARAM[7][0],3:PARAM[8][0],4:{es:"Inteligencia",en:"Intelligence"},5:PARAM[10][0],6:PARAM[11][0],7:PARAM[9][0],8:PARAM[18][0],
+const UP = {2:PARAM[7][0],3:PARAM[8][0],4:{es:"Intelligence",en:"Intelligence"},5:PARAM[10][0],6:PARAM[11][0],7:PARAM[9][0],8:PARAM[18][0],
   9:PARAM[19][0],10:PARAM[20][0],11:PARAM[16][0],12:PARAM[25][0],13:PARAM[21][0]};
 const ESPECIAL = {14:"Fury",15:"Guard",16:"Grit",17:"Will",18:"Vigor",19:"Hurry",20:"Ease",21:"Fight"};
 const EXPEDICION = {22:"Mandy Desert",23:"Torble Sea",24:"Kawrea Volcano",25:"Papas Mountain",26:"Parepare Jungle"};
@@ -655,7 +656,7 @@ const dna = k => ESPECIAL_DNA[k] ? `${ESPECIAL_DNA[k][0]} (${L(ESPECIAL_DNA[k][1
 // Observaciones de juego por objeto (de la comunidad, con nuestras palabras).
 const TIENDA = {es:"Los objetos nuevos de la tienda aparecen cada 200 semanas desde la primera vez que entrás; esa es la fecha más temprana.",
   en:"New shop items appear every 200 weeks from your first visit; that's the earliest date."};
-const PIDE = {es:"Si te lo pide el monstruo para entrenar, solo cambia la forma; la tabla de gustos es para la comida del mes.",
+const PIDE = {es:"Si te lo pide el monstruo para entrenar, solo cambia el Form; la tabla de gustos es para la comida del mes.",
   en:"If the monster asks for it to train, it only changes form; the likes table is for the monthly food."};
 const enTienda = (es, en) => ({es:`En la tienda desde ${es}. ${TIENDA.es}`, en:`In the shop from ${en}. ${TIENDA.en}`});
 const SEMANA_TORNEO = {es:"Se da la semana del torneo.", en:"Given on the tournament week."};
@@ -663,7 +664,7 @@ const UNA_POR = {es:"Solo se le puede dar una por monstruo; las que sobran se pu
   en:"Only one per monster; spare ones can be kept for another."};
 const SEMANAS_PEACH = {es:"Las semanas se suman en el momento y la etapa de vida se acomoda a la semana siguiente. Nunca lo devuelve a la etapa 1.",
   en:"The weeks are added at once and the life stage adjusts the next week. It never sends it back to stage 1."};
-const BADGE = {es:"El torneo te da el badge que corresponde a la naturaleza de tu monstruo. Se acumulan, y uno de cada tipo se anulan.",
+const BADGE = {es:"El torneo te da el badge que corresponde al Nature de tu monstruo. Se acumulan, y uno de cada tipo se anulan.",
   en:"The tournament gives the badge matching your monster's nature. They stack, and one of each kind cancel out."};
 const DESBLOQUEO = {es:"Encontrarlo ya activa el evento de desbloqueo: después lo podés vender, tirar o usar para combinar.",
   en:"Finding it already triggers the unlock event: afterwards you can sell it, throw it away or use it to combine."};
@@ -673,24 +674,24 @@ const NOTAS = {
     en:`As monthly food it helps the <a href="#reglaTe">Green Tea streak</a>: it never raises it, but if it is 1 it keeps it (it doesn't drop that month). Rolls to detox with the current streak.`}],
   2:[PIDE,{es:`Como comida del mes baja <b>2 puntos</b> el acostumbramiento antifatiga. <a href="#modReglas">Reglas</a>.`,
     en:`As monthly food it lowers the anti-fatigue habit by <b>2 points</b>. <a href="#modReglas">Rules</a>.`}],
-  23:[{es:"Si te la pide el monstruo para entrenar, baja el cansancio completo, pero Henger, Arrowhead y Durahan no reciben la bajada extra de estrés.",
+  23:[{es:"Si te la pide el monstruo para entrenar, baja todo el Fatigue, pero Henger, Arrowhead y Durahan no reciben la bajada extra de Stress.",
     en:"If the monster asks for it to train, it removes the full fatigue, but Henger, Arrowhead and Durahan don't get the extra stress drop."}],
-  28:[{es:"Para saber qué resultado salió, mirá la lealtad (mitad del miedo más mitad del mimo): el A la baja, el B casi no la mueve y el C la sube.",
+  28:[{es:"Para saber qué resultado salió, mirá el Loyalty (mitad del Fear más mitad del Spoil): el A lo baja, el B casi no lo mueve y el C lo sube.",
     en:"To tell which result came out, check loyalty (half fear plus half spoil): A lowers it, B barely moves it and C raises it."},
     enTienda("junio de 1004","June 1004")],
   39:[SEMANA_TORNEO, enTienda("agosto de 1008","August 1008")],
-  38:[{es:"Las ganancias son permanentes y se suman sin aviso (no aparecen en la pantalla de resultado) en cada entrenamiento o expedición que no sea un fracaso.",
-    en:"The gains are permanent and are added silently (not shown on the result screen) on every drill or expedition that isn't a failure."},
+  38:[{es:"Las ganancias son permanentes y se suman sin aviso (no aparecen en la pantalla de resultado) en cada Drill o Errantry que no sea un fracaso.",
+    en:"The gains are permanent and are added silently (not shown on the result screen) on every drill or errantry that isn't a failure."},
     enTienda("octubre de 1012","October 1012")],
   37:[SEMANA_TORNEO, enTienda("diciembre de 1016","December 1016")],
   36:[{es:"Los cambios de stats son permanentes.",en:"The stat changes are permanent."}, enTienda("febrero de 1021","February 1021")],
   35:[{es:"Los cambios de stats son permanentes.",en:"The stat changes are permanent."}, enTienda("abril de 1025","April 1025")],
-  41:[{es:"Los cambios son permanentes y se aplican sin aviso en cada entrenamiento o expedición que no sea un fracaso.",
-    en:"The changes are permanent and apply silently on every drill or expedition that isn't a failure."},
-    {es:"Se consigue en la expedición a Torles Mountains.",en:"Found on the Torles Mountains expedition."}],
+  41:[{es:"Los cambios son permanentes y se aplican sin aviso en cada Drill o Errantry que no sea un fracaso.",
+    en:"The changes are permanent and apply silently on every drill or errantry that isn't a failure."},
+    {es:"Se consigue en el Errantry a Torles Mountains.",en:"Found on the Torles Mountains errantry."}],
   34:[SEMANA_TORNEO,{es:"Premio del Telomeann Cup (septiembre, semana 1). En el juego también aparece escrito Teromeann o Telomeann.",
     en:"Prize of the Telomeann Cup (September, week 1). The game also spells it Teromeann or Telomeann."}],
-  26:[UNA_POR, SEMANAS_PEACH, {es:"Se consigue en la expedición a Parepare.",en:"Found on the Parepare expedition."}],
+  26:[UNA_POR, SEMANAS_PEACH, {es:"Se consigue en el Errantry a Parepare.",en:"Found on the Parepare errantry."}],
   27:[UNA_POR, SEMANAS_PEACH, {es:"Premio del Elder's Tournament.",en:"Prize of the Elder's Tournament."}],
   87:[BADGE], 88:[BADGE], 95:[DESBLOQUEO], 91:[DESBLOQUEO],
   68:[{es:"No es el Stick que desbloquea a Ghost: este tiene la joya roja y el otro, verde.",en:"It's not the Stick that unlocks Ghost: this one has the red gem and the other, green."}],
@@ -700,17 +701,17 @@ const NOTAS = {
 };
 
 const CATS = [
-  {k:"mensual", t:{es:"🍚 Comida del mes",en:"🍚 Monthly food"}, d:{es:"Se ofrece en la semana 1 de cada mes, aparte del objeto de la semana. Cambia la forma igual para todos; el estrés, el miedo y el mimo dependen de si le gusta.",
+  {k:"mensual", t:{es:"🍚 Comida del mes",en:"🍚 Monthly food"}, d:{es:"Se ofrece en la semana 1 de cada mes, aparte del objeto de la semana. Cambia el Form igual para todos; el Stress, el Fear y el Spoil dependen de si le gusta.",
     en:"Offered on week 1 of each month, besides the week's item. Form changes the same for everyone; stress, fear and spoil depend on whether it likes it."}},
   {k:"comida", t:{es:"🍎 Comida y golosinas",en:"🍎 Food and treats"}, d:{es:"Se dan en la semana y el monstruo se las come.",en:"Given during the week and the monster eats them."}},
-  {k:"uso", t:{es:"🧸 De uso",en:"🧸 Usable"}, d:{es:"Se usan en la semana y se gastan. Muchos son los que el monstruo te pide para entrenar: tienen efectos mínimos, y decirle que no le sube el estrés.",
+  {k:"uso", t:{es:"🧸 De uso",en:"🧸 Usable"}, d:{es:"Se usan en la semana y se gastan. Muchos son los que el monstruo te pide para entrenar: tienen efectos mínimos, y decirle que no le sube el Stress.",
     en:"Used during the week and consumed. Many are the ones the monster asks for to train: they have minimal effects, and saying no raises its stress."}},
   {k:"pasivo", t:{es:"🗿 Pasivos",en:"🗿 Passive"}, d:{es:"Actúan en la semana 1 de cada mes, solo si el monstruo está en el rancho cuando empieza el mes, y no hace falta dárselos. Se acumulan, pero cada uno se calcula por separado sobre el valor que dejó el anterior, y los porcentajes se redondean para abajo: con valores bajos no hacen nada.",
     en:"They act on week 1 of each month, only if the monster is at the ranch when the month starts, and you don't need to give them. They stack, but each one is computed separately on the value the previous left, and percentages round down: with low values they do nothing."}},
-  {k:"torneo", t:{es:"⚔️ Para torneos",en:"⚔️ For tournaments"}, d:{es:"Se dan la semana del torneo y el efecto dura ese torneo. No restan vida, pero son items tóxicos.",
+  {k:"torneo", t:{es:"⚔️ Para torneos",en:"⚔️ For tournaments"}, d:{es:"Se dan la semana del torneo y el efecto dura ese torneo. No restan Lifespan, pero son items tóxicos.",
     en:"Given on the tournament week and the effect lasts that tournament. They don't take lifespan, but they are toxic items."}},
-  {k:"entrenamiento", t:{es:"🏋️ Para entrenar",en:"🏋️ For training"}, d:{es:"Suman a lo que gana en cada entrenamiento o expedición que no sea un fracaso, durante 4 semanas. La resta de vida es inmediata.",
-    en:"They add to the gains of every drill or expedition that isn't a failure, for 4 weeks. The lifespan loss is immediate."}},
+  {k:"entrenamiento", t:{es:"🏋️ Para entrenar",en:"🏋️ For training"}, d:{es:"Suman a lo que gana en cada Drill o Errantry que no sea un fracaso, durante 4 semanas. La resta de Lifespan es inmediata.",
+    en:"They add to the gains of every drill or errantry that isn't a failure, for 4 weeks. The lifespan loss is immediate."}},
   {k:"combinacion", t:{es:"💿 Combinación",en:"💿 Combining"}, d:{es:"Se usan en el laboratorio al combinar dos monstruos.",en:"Used in the lab when combining two monsters."}},
   {k:"coleccion", t:{es:"💰 Para vender o coleccionar",en:"💰 To sell or collect"}, d:{es:"No tienen efecto en el monstruo.",en:"They have no effect on the monster."}},
 ];
@@ -861,7 +862,7 @@ function fichaNormal(it){
   let h = "";
   const w = cuando(it); if (w) h += `<div class="sub">${w}</div>`;
   if (out.length) h += `<ul class="fx">${out.join("")}</ul>`;
-  if (entreno.length) h += `<div class="sub">${L({es:"En cada entrenamiento (4 semanas)",en:"On every drill (4 weeks)"})}</div><ul class="fx">${entreno.join("")}</ul>`;
+  if (entreno.length) h += `<div class="sub">${L({es:"En cada Drill (4 semanas)",en:"On every drill (4 weeks)"})}</div><ul class="fx">${entreno.join("")}</ul>`;
   if (!out.length && !entreno.length && categoria(it) !== "coleccion") h += nota({es:"Sin efecto en los números.",en:"No effect on the numbers."});
   if (reac) h += nota({es:`Al dárselo ${reac}.`,en:`When given, ${reac}.`});
   return h;
@@ -879,8 +880,8 @@ function fichaCombinacion(it){
     else if (a === 1) out.push(linea({es:"Favorece que nazca",en:"Favors"}, RAZAS[b] || "#"+b, "neu"));
     else if (UP[a]) out.push(linea(UP[a], signo(b), clase(a===9||a===8||a===10||a===12 ? 0 : 1, b)));
     else if (ESPECIAL[a]) out.push(linea({es:"Especialidad de batalla",en:"Battle specialty"}, ESPECIAL[a], "neu"));
-    else if (EXPEDICION[a]) out.push(linea(L({es:"Expedición a ",en:"Expedition to "}) + EXPEDICION[a], "+1", "pos"));
-    else if (DRILL[a]) out.push(linea(L({es:"Entrenamiento ",en:"Drill "}) + DRILL[a], "+1", "pos"));
+    else if (EXPEDICION[a]) out.push(linea(L({es:"Errantry a ",en:"Errantry to "}) + EXPEDICION[a], "+1", "pos"));
+    else if (DRILL[a]) out.push(linea(L({es:"Drill ",en:"Drill "}) + DRILL[a], "+1", "pos"));
   }
   return out.length ? `<ul class="fx">${out.join("")}</ul>` : "";
 }
@@ -893,11 +894,11 @@ function notasReglas(it){
     n.push({es:`Semanas que resta en promedio: joven ${fmt1(promedioVida(v,0))}, a mitad de vida ${fmt1(promedioVida(v,.5))}, al final ${fmt1(promedioVida(v,1))}. <a href="#modVida">Cómo funciona</a>.`,
       en:`Average weeks taken: young ${fmt1(promedioVida(v,0))}, mid-life ${fmt1(promedioVida(v,.5))}, at the end ${fmt1(promedioVida(v,1))}. <a href="#modVida">How it works</a>.`}); }
   const semanas = cfg("ItemTolerance.LifespanWeeksLost");
-  if (INTOX[it.id]) n.push({es:`Item tóxico: cada punto de intoxicación tira por separado la chance de perder ${semanas} semana(s) de vida. ${r}`,
+  if (INTOX[it.id]) n.push({es:`Item tóxico: cada punto de intoxicación tira por separado la chance de perder ${semanas} semana(s) de Lifespan. ${r}`,
     en:`Toxic item: each toxicity point rolls separately the chance of losing ${semanas} week(s) of lifespan. ${r}`});
-  if (it.id === 23) n.push({es:`Item tóxico: cada intoxicación puede costarle ${semanas} semana(s) de vida, y con acostumbramiento antifatiga baja menos el cansancio. ${r}`,
+  if (it.id === 23) n.push({es:`Item tóxico: cada intoxicación puede costarle ${semanas} semana(s) de Lifespan, y con acostumbramiento antifatiga baja menos el Fatigue. ${r}`,
     en:`Toxic item: each toxicity can cost ${semanas} week(s) of lifespan, and with anti-fatigue habit it lowers fatigue less. ${r}`});
-  if (DETOX[it.id]) n.push({es:`Baja la intoxicación y con eso el riesgo de perder vida. ${r}`,en:`Lowers toxicity, and with it the risk of losing lifespan. ${r}`});
+  if (DETOX[it.id]) n.push({es:`Baja la intoxicación y con eso el riesgo de perder Lifespan. ${r}`,en:`Lowers toxicity, and with it the risk of losing lifespan. ${r}`});
   if (it.isChip) n.push({es:`<b>Se guardan en el baúl:</b> al empezar cada mes pasan del inventario al baúl, dejan de ocupar lugar y ya no se pueden vender. <a href="#reglaBaul">Reglas</a>.`,
     en:`<b>They go to the chest:</b> at the start of each month they move from the inventory to the chest, stop taking space and can no longer be sold. <a href="#reglaBaul">Rules</a>.`});
   return n.map(nota).join("");
@@ -920,7 +921,7 @@ function fichaBanana(base){
     h += `<div class="outcome"><div class="sub">${titulos[o.id]}</div><ul class="fx">${out.join("")}</ul></div>`;
   }
   const minimo = cfg("ItemTolerance.MinimumEffectPercent"), semanas = cfg("ItemTolerance.LifespanWeeksLost");
-  h += `</div>` + nota({es:`Item tóxico: cada intoxicación puede costarle ${semanas} semana(s) de vida, y con acostumbramiento antifatiga baja menos el cansancio (hasta el ${minimo} %). <a href="#modReglas">Reglas</a>.`,
+  h += `</div>` + nota({es:`Item tóxico: cada intoxicación puede costarle ${semanas} semana(s) de Lifespan, y con acostumbramiento antifatiga baja menos el Fatigue (hasta el ${minimo} %). <a href="#modReglas">Reglas</a>.`,
     en:`Toxic item: each toxicity can cost ${semanas} week(s) of lifespan, and with anti-fatigue habit it lowers fatigue less (down to ${minimo} %). <a href="#modReglas">Rules</a>.`});
   return h;
 }
@@ -967,7 +968,7 @@ function notasPasivo(it){
   for (const f of fx){
     if (f[0] !== 1 || !f[1]) continue;
     const p = f[2], v = Math.abs(f[3]), desde = Math.ceil(100 / v), nombre = PARAM[p][0];
-    if (it.id === 7 && p === 17) { n.push({es:"Baja siempre al menos 1 de estrés, aunque el 3 % redondee a 0. Es el mejor pasivo para acumular.",
+    if (it.id === 7 && p === 17) { n.push({es:"Baja siempre al menos 1 de Stress, aunque el 3 % redondee a 0. Es el mejor pasivo para acumular.",
       en:"It always lowers stress by at least 1, even when 3 % rounds to 0. It's the best passive to stack."}); continue; }
     const baja = f[3] < 0;
     n.push(desde >= 100
@@ -986,9 +987,9 @@ function ficha(g){
   else if (cat === "combinacion") cuerpo = fichaCombinacion(g);
   else cuerpo = fichaNormal(g);
   let notas = "";
-  if (g.id === 23) notas += nota({es:"Si el monstruo es <b>Henger</b>, <b>Arrowhead</b> o <b>Durahan</b> (como raza principal o secundaria), además baja el estrés 20 %.",
+  if (g.id === 23) notas += nota({es:"Si el monstruo es <b>Henger</b>, <b>Arrowhead</b> o <b>Durahan</b> (como raza principal o secundaria), además baja el Stress 20 %.",
     en:"If the monster is a <b>Henger</b>, <b>Arrowhead</b> or <b>Durahan</b> (main or sub breed), it also lowers stress 20 %."});
-  if (g.id === 11) notas += nota({es:"Si tu monstruo es un <b>Gold Suezo</b>, actúa como pasivo: cada mes cansancio −1 % y estrés −1 %.",
+  if (g.id === 11) notas += nota({es:"Si tu monstruo es un <b>Gold Suezo</b>, actúa como pasivo: cada mes Fatigue −1 % y Stress −1 %.",
     en:"If your monster is a <b>Gold Suezo</b>, it works as a passive: every month fatigue −1 % and stress −1 %."});
   if (g.id === 89) notas += nota({es:"Las piezas sueltas: no tienen efecto ni se venden.",en:"The loose pieces: no effect and can't be sold."});
   notas += notasPasivo(g);
@@ -1006,10 +1007,10 @@ function tablaChips(lista, titulo, id){
     for (const [a,b] of fx){
       if (a === 1) raza = RAZAS[b];
       else if (UP[a]) extra = `${L(UP[a])} <span class="v ${clase(a===9||a===8||a===10||a===12?0:1,b)}">${signo(b)}</span>` +
-        (a === 12 ? ` <span class="note">${L({es:"(en DX la naturaleza por combinación anda mal: el resultado es impredecible)",en:"(in DX nature from combining is buggy: the result is unpredictable)"})}</span>` : "");
+        (a === 12 ? ` <span class="note">${L({es:"(en DX el Nature por combinación anda mal: el resultado es impredecible)",en:"(in DX nature from combining is buggy: the result is unpredictable)"})}</span>` : "");
       else if (ESPECIAL[a]) extra = `${L({es:"Especialidad de batalla",en:"Battle specialty"})} <b>${ESPECIAL[a]}</b>`;
-      else if (EXPEDICION[a]) extra = `${L({es:"+1 en la expedición a",en:"+1 on the expedition to"})} <b>${EXPEDICION[a]}</b>`;
-      else if (DRILL[a]) extra = `${L({es:"+1 en el entrenamiento",en:"+1 on the drill"})} <b>${DRILL[a]}</b>`;
+      else if (EXPEDICION[a]) extra = `${L({es:"+1 en el Errantry a",en:"+1 on the errantry to"})} <b>${EXPEDICION[a]}</b>`;
+      else if (DRILL[a]) extra = `${L({es:"+1 en el Drill",en:"+1 on the drill"})} <b>${DRILL[a]}</b>`;
     }
     return {raza, extra, g};
   }).sort((a,b) => a.raza.localeCompare(b.raza));
@@ -1029,7 +1030,7 @@ function tablaDNA(lista){
   return `<article class="card" id="dna" style="grid-column:1/-1">
     <h3>DNA Capsule <span class="ids">#79–85</span></h3>
     ${nota({es:"Al combinar, nace la raza especial al 100 %. No se compran; se venden a 50 G.",en:"When combining, the special breed is born at 100 %. Not sold in shops; they sell for 50 G."})}
-    ${nota({es:"El hijo es un pura raza común con el aspecto de la especial (por ejemplo, un Moo es un Dragon puro con otra piel), no las variantes especiales del santuario. Jugando normal casi no se consiguen: la rosa salía del minijuego Job de la PocketStation.",
+    ${nota({es:"El hijo es un pura raza común con el aspecto de la especial (por ejemplo, un Moo es un Dragon puro con otra piel), no las variantes especiales del Shrine. Jugando normal casi no se consiguen: la rosa salía del minijuego Job de la PocketStation.",
       en:"The child is a regular purebred with the special look (for example, a Moo is a pure Dragon with another skin), not the shrine's special variants. In normal play they're almost unobtainable: the pink one came from the PocketStation Job minigame."})}
     <div class="tablewrap"><table><thead><tr><th>${L({es:"N.º",en:"No."})}</th><th>${L({es:"Nace",en:"Born"})}</th></tr></thead><tbody>
     ${lista.map(g => { const a = g.fx[0][2], s = g.fx[1][1]; return `<tr><td>${g.id}</td><td>${dna(a+"/"+s) || RAZAS[a]}</td></tr>`; }).join("")}
@@ -1127,7 +1128,7 @@ function ponerIdioma(i){
   IDIOMA = i;
   document.documentElement.dataset.idioma = i;
   document.documentElement.lang = i;
-  document.getElementById("q").placeholder = L({es:"Buscar (ej.: guardado, cansancio, Tiger)…",en:"Search (e.g. saving, fatigue, Tiger)…"});
+  document.getElementById("q").placeholder = L({es:"Buscar (ej.: guardado, Fatigue, Tiger)…",en:"Search (e.g. saving, fatigue, Tiger)…"});
   document.getElementById("tema").title = L({es:"Cambiar tema",en:"Change theme"});
   armar();
   armarLiga();
