@@ -1,5 +1,5 @@
 {
-  "_comentario": "Opciones de los mods del Rancho para las ligas. clase: liga = la elige el administrador de la liga (liga.json) y se reaplica en cada arranque; fija = no se expone, siempre vale \"valor\" (interruptores generales, pruebas, IDs internos); libre = diagnostico, cada jugador la puede cambiar (\"defecto\" solo si falta). semilla: la genera al azar el script de creacion de la liga. apagable: el mod se puede desactivar en una liga (solo los probados desactivados).",
+  "_comentario": "Opciones de los mods del Rancho para las ligas. clase: liga = la elige el administrador de la liga (liga.json) y se reaplica en cada arranque; fija = no se expone, siempre vale \"valor\" (interruptores generales, pruebas, IDs internos; en los pre-releases publicar.ps1 pone DebugMode en true); libre = diagnostico, cada jugador la puede cambiar (\"defecto\" solo si falta). semilla: la genera al azar el script de creacion de la liga. apagable: el mod se puede desactivar en una liga (solo los probados desactivados).",
   "version": 1,
   "mods": [
     {
@@ -24,6 +24,7 @@
           "descripcion": { "es": "Cuántos rangos por debajo del suyo puede jugar (0 = solo el suyo o más alto).", "en": "How many ranks below its own it can play (0 = only its own or higher)." } },
         { "clave": "IronmanMode", "clase": "fija", "tipo": "bool", "valor": true },
         { "clave": "SaveCompetitions", "clase": "fija", "tipo": "bool", "valor": false },
+        { "clave": "DebugMode", "clase": "fija", "tipo": "bool", "valor": false },
         { "clave": "VerboseLog", "clase": "libre", "tipo": "bool", "defecto": false }
       ]
     },

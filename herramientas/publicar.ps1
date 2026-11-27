@@ -12,7 +12,7 @@
 #
 # Pre-releases de prueba: -Version 1.1.0-dev.1 (cualquier version con "-") se publica como pre-release: no queda como
 # la ultima version (crear-liga.ps1 no la ofrece) y solo la usa una liga que la fije en su liga.json. Sirve para
-# probar una rama de desarrollo (develop) en la liga de pruebas.
+# probar una rama de desarrollo (develop) en la liga de pruebas. Juega siempre en modo debug (ranura 14).
 #
 # Se publica en el repositorio del remoto "origin" (asi funciona igual en un fork), o en -Repo.
 # Necesita: .NET SDK (dotnet), git y GitHub CLI (gh) con sesion iniciada.
@@ -96,6 +96,16 @@ Robocopy-Ok (Join-Path $raiz 'configuracion') (Join-Path $archivos 'configuracio
 foreach ($c in $compilados) { Robocopy-Ok $c.FullName (Join-Path $archivos "mods\$($c.Name)") @('/E') }
 Robocopy-Ok $exportador (Join-Path $archivos 'exportador') @('/E')
 Copy-Item (Join-Path $raiz 'instalador\LEEME.txt') $paquete -Force
+if ($prerelease) {
+    # Un pre-release siempre juega en modo debug: todo lo que se guarda va a la ranura 14 (las partidas de verdad no
+    # se tocan). El lanzador reaplica las opciones fijas en cada arranque, asi que no se puede apagar.
+    $opciones = Join-Path $archivos 'configuracion\opciones.json'
+    $texto = [IO.File]::ReadAllText($opciones, [Text.Encoding]::UTF8)
+    $apagado = '{ "clave": "DebugMode", "clase": "fija", "tipo": "bool", "valor": false }'
+    if (-not $texto.Contains($apagado)) { throw 'opciones.json no tiene la opcion DebugMode fija: no se puede forzar el modo debug' }
+    [IO.File]::WriteAllText($opciones, $texto.Replace($apagado, $apagado.Replace('false', 'true')), (New-Object Text.UTF8Encoding $false))
+    Write-Host '   OK  Pre-release: modo debug forzado (todo se guarda en la ranura 14)' -ForegroundColor Green
+}
 [IO.File]::WriteAllText((Join-Path $archivos 'rancho.json'),
     ([pscustomobject]@{ repo = $Repo; version = $Version } | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
 Write-Host "   OK  $((Get-ChildItem $paquete -Recurse -File).Count) archivos" -ForegroundColor Green
