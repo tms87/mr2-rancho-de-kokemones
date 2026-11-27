@@ -45,6 +45,7 @@ public delegate void H_WriteSaveIndex(nint self);
 public sealed partial class SaveManager
 {
     private const int AutosaveIndex = 14;
+    private const int DebugIndex = 13; // modo debug: todo se guarda en la ranura 14 (archivo 13)
     private const int SlotCount = 15;
     private const string SlotPrefix = "BISLPS-01906";
 
@@ -110,7 +111,8 @@ public sealed partial class SaveManager
         try
         {
             if (mode == 1) _lastWrite.Restart();
-            if (mode == 1 && path != 0 && (_config().IronmanMode || _loadedCompetition >= 0))
+            var debug = _config().DebugMode;
+            if (mode == 1 && path != 0 && (_config().IronmanMode || debug || _loadedCompetition >= 0))
             {
                 var p = (byte*)path;
                 var len = 0;
@@ -123,7 +125,7 @@ public sealed partial class SaveManager
                     // Con una grabación de competencia cargada no se guarda nada (tampoco el autoguardado): el juego
                     // escribe en NUL (se descarta) y no se registra la huella, así ninguna ranura cambia y la grabación
                     // queda como la armó el mod.
-                    if (CompetitionBlocked)
+                    if (CompetitionBlocked && !debug)
                     {
                         p[0] = (byte)'N';
                         p[1] = (byte)'U';
@@ -139,7 +141,8 @@ public sealed partial class SaveManager
 
                     // Grabación de competencia con guardado permitido: todo va a esa misma ranura (nunca al
                     // autoguardado del jugador). Si no, ironman: todo va al autoguardado.
-                    var target = _loadedCompetition >= 0 ? _loadedCompetition : AutosaveIndex;
+                    // Modo debug: todo a la ranura 14, también con una competencia cargada.
+                    var target = debug ? DebugIndex : _loadedCompetition >= 0 ? _loadedCompetition : AutosaveIndex;
                     if (slot != target)
                     {
                         // Misma longitud: se cambian los dos últimos dígitos en el propio buffer del juego.
@@ -147,7 +150,9 @@ public sealed partial class SaveManager
                         p[len - 2] = (byte)digits[0];
                         p[len - 1] = (byte)digits[1];
                         if (_redirectedFrom != slot)
-                            _log(_loadedCompetition >= 0
+                            _log(debug
+                                ? $"Modo debug: el guardado en la ranura {slot + 1} se escribe en la 14."
+                                : _loadedCompetition >= 0
                                 ? $"Grabación de competencia cargada: el guardado en la ranura {slot + 1} se escribe en la {target + 1}."
                                 : $"Guardado manual en la ranura {slot + 1} → se escribe en la 15 (autoguardado).", null);
                         _redirectedFrom = slot;
@@ -185,8 +190,8 @@ public sealed partial class SaveManager
 
         try
         {
-            if ((ret & 0xFF) != 0 && _loadedCompetition >= 0 && slot == _loadedCompetition) AdoptCompetitionSave(slot);
-            else if ((ret & 0xFF) != 0 && slot == AutosaveIndex) CheckNewYear();
+            if ((ret & 0xFF) != 0 && _loadedCompetition >= 0 && slot == _loadedCompetition && !_config().DebugMode) AdoptCompetitionSave(slot);
+            else if ((ret & 0xFF) != 0 && slot == (_config().DebugMode ? DebugIndex : AutosaveIndex)) CheckNewYear(slot);
             else if ((ret & 0xFF) != 0 && _config().VerboseLog) _log($"Ranura {slot + 1} guardada.", null);
         }
         catch (Exception e)
@@ -237,8 +242,10 @@ public sealed partial class SaveManager
             ? loaded
             : -1;
         if (_loadedCompetition >= 0)
-            _log(CompetitionBlocked
-                ? $"Grabación de competencia (ranura {_loadedCompetition + 1}): no se guarda nada (tampoco el autoguardado); " +
+            _log(_config().DebugMode
+                ? $"Grabación de competencia (ranura {_loadedCompetition + 1}) en modo debug: lo que guardes va a la ranura 14."
+                : CompetitionBlocked
+                ?$"Grabación de competencia (ranura {_loadedCompetition + 1}): no se guarda nada (tampoco el autoguardado); " +
                   "al volver a cargarla está igual."
                 : $"Grabación de competencia (ranura {_loadedCompetition + 1}): guardado permitido; lo que guardes queda en esta ranura.",
                 Color.Orange);
@@ -256,10 +263,10 @@ public sealed partial class SaveManager
     /// <summary>Fecha real del autoguardado recién escrito (año, mes, semana), para calibrar el calendario.</summary>
     public Action<int, int, int>? AutosaveDate { get; init; }
 
-    private void CheckNewYear()
+    private void CheckNewYear(int slot)
     {
         var cfg = _config();
-        var data = ReadOrNull(SlotFile(AutosaveIndex));
+        var data = ReadOrNull(SlotFile(slot));
         var date = data == null ? null : ParseDate(data);
         if (date == null)
         {
@@ -270,7 +277,7 @@ public sealed partial class SaveManager
         var (year, month, week) = date.Value;
         if (cfg.VerboseLog) _log($"Autoguardado: año {year}, mes {month}, semana {week}.", null);
         AutosaveDate?.Invoke(year, month, week);
-        if (!cfg.YearlyBackup) return;
+        if (!cfg.YearlyBackup || cfg.DebugMode) return; // en modo debug no hay copias anuales
 
         if (_state.LastYear == 0 || year < _state.LastYear)
         {

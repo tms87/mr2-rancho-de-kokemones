@@ -49,6 +49,7 @@ public sealed partial class SaveManager
     public string? CompetitionFile(int gameSlot)
     {
         if (_competitionDir == null) return null;
+        if (_config().DebugMode && gameSlot == DebugIndex + 1) return null; // modo debug: la ranura 14 es la de pruebas
         var path = Path.Combine(_competitionDir, $"competencia{gameSlot:00}.json");
         return File.Exists(path) ? path : null;
     }

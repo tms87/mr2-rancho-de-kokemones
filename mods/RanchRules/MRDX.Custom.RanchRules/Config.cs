@@ -60,6 +60,14 @@ public class Config : Configurable<Config>
     // ---------------- Avanzado ----------------
 
     [Category("4. Avanzado")]
+    [DisplayName("Modo debug")]
+    [Description("Para probar el mod: todo lo que se guarda (a mano, en cualquier ranura, y el autoguardado) se escribe en\n" +
+                 "la ranura 14, así las partidas de verdad no se tocan. La ranura 14 deja de usarse para competencias y no\n" +
+                 "se hacen copias anuales. Tiene prioridad sobre el modo ironman.")]
+    [DefaultValue(false)]
+    public bool DebugMode { get; set; }
+
+    [Category("4. Avanzado")]
     [DisplayName("Registro detallado")]
     [DefaultValue(true)]
     public bool VerboseLog { get; set; } = true;
