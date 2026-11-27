@@ -147,7 +147,7 @@ Paso 'Configuracion' {
 
 # ---- 5. Kokedex de la liga ----
 # La plantilla del Rancho con los datos de la liga: nombre, configuracion efectiva de los mods (la que quedo en sus
-# Config.json) y competencias de las ranuras 8 a 14.
+# Config.json), competencias de las ranuras 8 a 14 y torneos nuevos. La arma kokedex.ps1.
 Paso 'Kokedex' {
     $plantilla = Join-Path $Instalacion 'plantillas\Kokedex.html'
     if (-not (Test-Path $plantilla)) { return }
@@ -161,42 +161,11 @@ Paso 'Kokedex' {
         if (Test-Path $archivo) { $config[$m.id] = Leer-Json $archivo }
     }
 
-    $competencias = @()
-    $dirComp = Join-Path $reloaded 'Mods\MRDX.Custom.RanchRules\Competencias'
-    foreach ($f in Get-ChildItem $dirComp -Filter 'competencia*.json' -ErrorAction SilentlyContinue | Sort-Object Name) {
-        try {
-            $c = Leer-Json $f.FullName
-            $competencias += [ordered]@{
-                ranura = [int]($f.BaseName -replace '\D', ''); nombre = $c.nombre; grabacion = $(if ($c.grabacion) { $c.grabacion } else { 1 })
-                rango = $c.rango; reglas = $c.reglas; participantes = @($c.participantes | ForEach-Object { $_.nombre })
-            }
-        }
-        catch { Anotar "Kokedex: competencia ilegible $($f.Name)" }
-    }
-
-    # Torneos nuevos (pestana Liga): torneos.json tal cual, sin las lineas de comentario. Los banners se ven
-    # desde la carpeta de imagenes de Calendario Kokemon, relativa a la Kokedex.
-    $torneos = 'null'; $torneosBase = ''
+    # Los banners se ven desde la carpeta de imagenes de Calendario Kokemon, relativa a la Kokedex.
     $dirCal = 'Reloaded-II\Mods\MRDX.Custom.CalendarioKokemon'
-    $archivoTorneos = Join-Path $Instalacion "$dirCal\torneos.json"
-    if (Test-Path $archivoTorneos) {
-        try {
-            $texto = ([IO.File]::ReadAllLines($archivoTorneos, [Text.Encoding]::UTF8) | Where-Object { $_ -notmatch '^\s*//' }) -join "`n"
-            $texto | ConvertFrom-Json | Out-Null # que sea JSON valido
-            $torneos = $texto; $torneosBase = ($dirCal -replace '\\', '/') + '/'
-        }
-        catch { Anotar "Kokedex: torneos.json ilegible" }
-    }
-
-    $datos = [ordered]@{
-        nombre = $liga.nombre; idioma = $liga.idioma; descripcion = $liga.descripcion
-        repo = $origen.repo; rancho = [ordered]@{ repo = $rancho.repo; version = $rancho.version }
-        config = $config; competencias = $competencias; torneosBase = $torneosBase; torneos = '__TORNEOS__'
-    }
-    $json = ([pscustomobject]$datos | ConvertTo-Json -Depth 8 -Compress).Replace('"__TORNEOS__"', $torneos) -replace '</', '<\/'
-    $html = [IO.File]::ReadAllText($plantilla, [Text.Encoding]::UTF8)
-    $marca = 'window.LIGA = null;'
-    if (-not $html.Contains($marca)) { throw 'la plantilla de la Kokedex no tiene el lugar para los datos de la liga' }
-    $html = $html.Replace($marca, "window.LIGA = $json;")
-    [IO.File]::WriteAllText((Join-Path $Instalacion 'Kokedex.html'), $html, (New-Object Text.UTF8Encoding $false))
+    $avisos = & (Join-Path $PSScriptRoot 'kokedex.ps1') -Plantilla $plantilla -Salida (Join-Path $Instalacion 'Kokedex.html') `
+        -Liga $liga -Rancho $rancho -RepoLiga $origen.repo -Config $config `
+        -DirCompetencias (Join-Path $reloaded 'Mods\MRDX.Custom.RanchRules\Competencias') `
+        -ArchivoTorneos (Join-Path $Instalacion "$dirCal\torneos.json") -TorneosBase (($dirCal -replace '\\', '/') + '/')
+    foreach ($a in $avisos) { Anotar $a }
 }
