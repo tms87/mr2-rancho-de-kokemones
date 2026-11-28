@@ -200,6 +200,13 @@ if ($LASTEXITCODE -ge 8) { Fallar "robocopy $LASTEXITCODE" }
 
 if ($Datos -eq 'Vacia') {
     Get-ChildItem (Join-Path $Destino 'rivales\jugadores') -File | Remove-Item -Force
+    # En la boveda quedan solo los monstruos de los rivales originales.
+    $usados = @{}
+    foreach ($f in Get-ChildItem (Join-Path $Destino 'rivales\originales') -Filter '*.json') {
+        $id = ([IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8) | ConvertFrom-Json).boveda
+        if ($id) { $usados[$id.ToLowerInvariant()] = $true }
+    }
+    Get-ChildItem (Join-Path $Destino 'boveda') -Filter '*.json' | Where-Object { -not $usados.ContainsKey($_.BaseName.ToLowerInvariant()) } | Remove-Item -Force
     Get-ChildItem (Join-Path $Destino 'torneos\imagenes') -File | Remove-Item -Force
     Get-ChildItem (Join-Path $Destino 'competencias') -Filter 'competencia*.json' | Remove-Item -Force
     $tj = Join-Path $Destino 'torneos\torneos.json'

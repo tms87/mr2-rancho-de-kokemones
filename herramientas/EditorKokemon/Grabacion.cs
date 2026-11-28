@@ -16,6 +16,9 @@ public sealed class MonstruoGuardado
     public required byte[] Crudo { get; init; }
     public string Lugar { get; init; } = "";
 
+    /// <summary>Si viene de la bóveda (o ya se guardó ahí), el id del monstruo.</summary>
+    public string? BovedaId { get; init; }
+
     public int Principal => BitConverter.ToInt32(Crudo, Ini + 0x00);
     public int Sub => BitConverter.ToInt32(Crudo, Ini + 0x04);
     public bool Vacio => Principal == 0x2E || Crudo[Ini + 0x168] == 0xFF;
@@ -64,10 +67,11 @@ public sealed class MonstruoGuardado
         ["crudo"] = Convert.ToBase64String(Crudo)
     };
 
-    public static MonstruoGuardado DeJson(JsonObject o, string lugar = "") => new()
+    public static MonstruoGuardado DeJson(JsonObject o, string lugar = "", string? bovedaId = null) => new()
     {
         Crudo = Convert.FromBase64String((string?)o["crudo"] ?? ""),
-        Lugar = lugar
+        Lugar = lugar,
+        BovedaId = bovedaId
     };
 }
 

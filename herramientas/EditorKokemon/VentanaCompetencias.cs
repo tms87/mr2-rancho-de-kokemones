@@ -38,9 +38,9 @@ public sealed partial class Ventana
         t.Controls.Add(new Label
         {
             AutoSize = true, MaximumSize = new Size(1120, 0),
-            Text = T("Elegí una ranura (8 a 14), poné el nombre de la competencia y agregá participantes desde una grabación o los " +
-                   "exportados (hasta 20 por grabación). Subila con la pestaña \"Subir a GitHub\".",
-                   "Pick a slot (8 to 14), enter the competition name and add participants from a save or the exports " +
+            Text = T("Elegí una ranura (8 a 14), poné el nombre de la competencia y agregá participantes desde una grabación o la " +
+                   "bóveda (hasta 20 por grabación). Subila con la pestaña \"Subir a GitHub\".",
+                   "Pick a slot (8 to 14), enter the competition name and add participants from a save or the vault " +
                    "(up to 20 per recording). Upload it with the \"Upload to GitHub\" tab.")
         }, 0, 0);
         t.SetColumnSpan(t.GetControlFromPosition(0, 0)!, 2);
@@ -155,7 +155,7 @@ public sealed partial class Ventana
     {
         var actual = _cRanura.SelectedItem as string;
         _cRanura.Items.Clear();
-        _cRanura.Items.Add(ExportadosCompletos);
+        _cRanura.Items.Add(DeLaBoveda);
         for (var r = 1; r <= 15; r++)
         {
             var fecha = Grabaciones.Fecha(r);
@@ -174,30 +174,33 @@ public sealed partial class Ventana
         return int.TryParse(s.Split(' ', '—')[1], out var n) ? n : 0;
     }
 
-    private static string ExportadosCompletos => T("Exportados (con datos completos)", "Exports (with full data)");
+    private static string DeLaBoveda => T("Bóveda", "Vault");
 
-    /// <summary>Exportados con el monstruo completo en "crudo" (los del formato viejo no lo traen y no aparecen).</summary>
-    private void LeerExportadosCompletos()
+    /// <summary>Los de la bóveda con el monstruo completo (los del formato viejo no lo traen y no aparecen).</summary>
+    private void LeerBoveda()
     {
         _cGrabacion.Rows.Clear();
-        var dir = _carpetaExportados.Text;
-        if (!Directory.Exists(dir)) { _cAviso.Text = T($"No existe la carpeta de exportados {dir}.", $"The exports folder {dir} doesn't exist."); return; }
-        foreach (var r in _repo.LeerRivales(dir).OrderByDescending(r => Path.GetFileName(r.Archivo)))
+        foreach (var (m, origen) in MonstruosDeBoveda())
         {
-            if (r.Datos["crudo"] == null) continue;
-            var origen = (string?)r.Datos["origen"] ?? "exportado";
-            var m = MonstruoGuardado.DeJson(r.Datos, origen);
-            if (m.Crudo.Length != MonstruoGuardado.Tamano) continue;
             var i = _cGrabacion.Rows.Add(m.Nombre, m.Raza, m.Rango, m.Total, origen);
             _cGrabacion.Rows[i].Tag = m;
         }
 
-        _cAviso.Text = T($"{_cGrabacion.Rows.Count} exportados con datos completos (los más nuevos primero).", $"{_cGrabacion.Rows.Count} exports with full data (newest first).");
+        var sinDatos = _repo.LeerRivales(_repo.Boveda).Count - _cGrabacion.Rows.Count;
+        var aviso = sinDatos > 0
+            ? T($" {sinDatos} no aparecen porque son de un exportado viejo, sin los datos completos del monstruo.",
+                $" {sinDatos} don't show up because they come from an old export, without the monster's full data.")
+            : "";
+        _cAviso.Text = (_cGrabacion.Rows.Count > 0
+            ? T($"{_cGrabacion.Rows.Count} monstruos de la bóveda.", $"{_cGrabacion.Rows.Count} monsters from the vault.")
+            : sinDatos > 0
+                ? T("Ningún monstruo de la bóveda sirve para una competencia.", "No monster in the vault can go into a competition.")
+                : T("La bóveda está vacía: guardá monstruos de los exportados en la pestaña Bóveda.", "The vault is empty: save monsters from the exports in the Vault tab.")) + aviso;
     }
 
     private void LeerGrabacion()
     {
-        if (_cRanura.SelectedItem as string == ExportadosCompletos) { LeerExportadosCompletos(); return; }
+        if (_cRanura.SelectedItem as string == DeLaBoveda) { LeerBoveda(); return; }
         var r = RanuraElegida();
         if (r == 0) return;
         _cGrabacion.Rows.Clear();
@@ -308,8 +311,13 @@ public sealed partial class Ventana
                 _cRango.SelectedItem = rango != null && Datos.Rangos.Contains(rango) ? rango : SinRango;
                 _cReglas.Text = ((string?)o["reglas"] ?? "").ReplaceLineEndings("\r\n");
                 _cEntrenador.Text = (string?)o["entrenador"] ?? "Kokemon";
+                // Los de la bóveda ({"boveda": id}) traen sus datos de ahí.
                 foreach (var m in o["participantes"]?.AsArray() ?? [])
-                    if (m is JsonObject mo) _cParticipantes.Add(MonstruoGuardado.DeJson(mo, (string?)mo["origen"] ?? ""));
+                    if (m is JsonObject mo)
+                    {
+                        var datos = MRDX.Custom.Leagues.Boveda.Resolver(mo, _repo.Boveda);
+                        _cParticipantes.Add(MonstruoGuardado.DeJson(datos, (string?)datos["origen"] ?? "", MRDX.Custom.Leagues.Boveda.Id(mo)));
+                    }
             }
             catch (Exception e)
             {
@@ -375,8 +383,25 @@ public sealed partial class Ventana
 
         var rango = _cRango.SelectedItem as string is { } r && r != SinRango ? r : null;
         var reglas = _cReglas.Text.Trim().ReplaceLineEndings("\n");
+        // Cada participante es una referencia a la bóveda; los que vienen de una grabación se guardan ahí primero.
         var arr = new JsonArray();
-        foreach (var m in _cParticipantes) arr.Add(m.AJson());
+        var aBoveda = new List<string>();
+        var boveda = _repo.LeerRivales(_repo.Boveda);
+        for (var k = 0; k < _cParticipantes.Count; k++)
+        {
+            var m = _cParticipantes[k];
+            var crudo = Convert.ToBase64String(m.Crudo);
+            var id = m.BovedaId ?? boveda.Where(b => (string?)b.Datos["crudo"] == crudo).Select(Repo.IdDe).FirstOrDefault();
+            if (id == null)
+            {
+                id = _repo.GuardarEnBoveda(Repo.DesdeCrudo(m.Crudo, m.Lugar));
+                aBoveda.Add(m.Nombre);
+            }
+
+            _cParticipantes[k] = MonstruoGuardado.DeJson(new JsonObject { ["crudo"] = crudo }, m.Lugar, id);
+            arr.Add(new JsonObject { [MRDX.Custom.Leagues.Boveda.Campo] = id });
+        }
+
         var entrenador = new string(_cEntrenador.Text.Where(char.IsAsciiLetterOrDigit).Take(8).ToArray());
         if (entrenador == "") entrenador = "Kokemon";
         _cEntrenador.Text = entrenador;
@@ -405,9 +430,11 @@ public sealed partial class Ventana
         }
 
         _cNombre.Text = nombre;
+        CargarBoveda(); // cambió dónde se usa cada monstruo
         CargarListaCompetencias(SlotElegido);
         MostrarCompetencia();
         MessageBox.Show(T($"Guardada la grabación #{numero} de \"{nombre}\" en la ranura {SlotElegido} ({_cParticipantes.Count} participantes).", $"Saved recording #{numero} of \"{nombre}\" in slot {SlotElegido} ({_cParticipantes.Count} participants).") +
+                        (aBoveda.Count > 0 ? T($"\nSe guardaron en la bóveda: {string.Join(", ", aBoveda)}.", $"\nSaved in the vault: {string.Join(", ", aBoveda)}.") : "") +
                         (actualizadas > 0 ? T($"\nTambién se actualizaron el rango y las reglas en sus otras {actualizadas} grabaciones.", $"\nThe rank and rules were also updated in its other {actualizadas} recordings.") : "") +
                         T("\n\nSubila con la pestaña \"Subir a GitHub\". En el juego, la ranura se arma después del primer guardado de la sesión.", "\n\nUpload it with the \"Upload to GitHub\" tab. In the game, the slot is built after the session's first save."),
             T("Competencias", "Competitions"));
@@ -422,6 +449,7 @@ public sealed partial class Ventana
         if (MessageBox.Show(T($"¿Borrar la grabación de competencia de la ranura {SlotElegido}? La ranura queda como está en el juego (no se borra la grabación del juego).",
                             $"Delete the competition recording in slot {SlotElegido}? The slot stays as it is in the game (the game's save is not deleted)."), T("Competencias", "Competitions"), MessageBoxButtons.YesNo) != DialogResult.Yes) return;
         File.Delete(ArchivoCompetencia);
+        CargarBoveda();
         CargarListaCompetencias(SlotElegido);
         CargarCompetencia();
     }

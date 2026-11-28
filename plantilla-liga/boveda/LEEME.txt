@@ -1,0 +1,9 @@
+Boveda de la liga
+
+Todos los monstruos de la liga, un archivo .json por monstruo: los 50 rivales originales, los de
+los jugadores y los participantes de las competencias. Es la unica fuente de sus datos: los rivales
+(rivales\) y las competencias (competencias\) solo guardan una referencia, { "boveda": "<archivo>" }.
+
+El nombre del archivo (sin .json) es el id del monstruo: no lo cambies, porque las referencias lo usan.
+Llega a la instalacion de cada jugador (Mods\MRDX.Custom.Leagues\Boveda), de donde la leen los mods.
+La arma el Editor Kokemon (pestana Boveda).

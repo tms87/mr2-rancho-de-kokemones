@@ -17,9 +17,12 @@ Formato:
   "rango": "E",
   "reglas": "Texto libre: el mod no lo usa.",
   "participantes": [
-    { "nombre": "Angie", "crudo": "<datos del monstruo en base64, 524 bytes>" }
+    { "boveda": "Angie_Pixie-Gali" }
   ]
 }
+Cada participante es una referencia a un monstruo de la bóveda de la liga (carpeta boveda\), que tiene
+sus datos; ese monstruo tiene que tener el monstruo completo ("crudo"). También sirve el formato de
+antes, con los datos adentro: { "nombre": "Angie", "crudo": "<datos del monstruo en base64, 524 bytes>" }.
 "rango" (S, A, B, C, D o E) y "reglas" son opcionales y el mod no los usa: son datos de la competencia
 para los jugadores. Todas las grabaciones de una misma competencia comparten nombre, rango y reglas.
 Los arma el Editor Kokemon (pestaña Competencias).

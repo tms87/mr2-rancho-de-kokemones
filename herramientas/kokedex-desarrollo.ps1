@@ -28,7 +28,7 @@ New-Item -ItemType Directory -Force (Split-Path $Salida) | Out-Null
 $torneos = Join-Path $Liga 'torneos'
 $avisos = & (Join-Path $repo 'instalador\archivos\kokedex.ps1') -Plantilla (Join-Path $repo 'instalador\archivos\Kokedex.html') `
     -Salida $Salida -Liga $datos -Rancho $rancho -RepoLiga $repoLiga -Config $config `
-    -DirCompetencias (Join-Path $Liga 'competencias') -ArchivoTorneos (Join-Path $torneos 'torneos.json') `
+    -DirCompetencias (Join-Path $Liga 'competencias') -DirBoveda (Join-Path $Liga 'boveda') -ArchivoTorneos (Join-Path $torneos 'torneos.json') `
     -TorneosBase (([Uri]($torneos + '\')).AbsoluteUri)
 foreach ($a in $avisos) { Write-Host $a -ForegroundColor Yellow }
 Write-Host "Kokedex de desarrollo: $Salida"

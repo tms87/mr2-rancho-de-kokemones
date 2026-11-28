@@ -19,6 +19,7 @@ public sealed partial class Ventana : Form
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
         var tabs = new TabControl { Dock = DockStyle.Fill };
+        tabs.TabPages.Add(PestanaBoveda());
         tabs.TabPages.Add(PestanaRivales());
         tabs.TabPages.Add(PestanaTorneos());
         tabs.TabPages.Add(PestanaBanners());
@@ -30,70 +31,30 @@ public sealed partial class Ventana : Form
             if (tabs.SelectedTab?.Name == "torneos") RecargarListasTorneo();
         };
         Controls.Add(tabs);
+        CargarRivales();
+        Shown += (_, _) => { if (OfrecerMigrar()) CargarRivales(); };
     }
 
     // =====================================================================================
     // Rivales
     // =====================================================================================
 
-    private DataGridView _gridExportados = null!, _gridLista = null!;
-    private TextBox _carpetaExportados = null!;
-    private List<Rival> _exportados = [], _lista = [];
-
-    private static string CarpetaExportadosPorDefecto() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            @"MR2-Rancho-de-Kokemones\Reloaded-II\User\Mods\MRDX.Custom.Leagues\Exportados");
+    private DataGridView _gridLista = null!;
+    private List<Rival> _lista = [];
 
     private TabPage PestanaRivales()
     {
         var p = new TabPage(T("Rivales", "Rivals")) { Name = "rivales" };
-        var tabla = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6 };
+        var tabla = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
         tabla.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        tabla.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        tabla.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        tabla.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        tabla.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        tabla.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         tabla.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        var arriba = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = false };
-        arriba.Controls.Add(new Label { Text = T("Exportados:", "Exports:"), AutoSize = true, Margin = new Padding(3, 8, 3, 3) });
-        _carpetaExportados = new TextBox { Width = 560, Text = HayRecibidos() ? CarpetaRecibidos : CarpetaExportadosPorDefecto() };
-        arriba.Controls.Add(_carpetaExportados);
-        arriba.Controls.Add(Boton(T("Cambiar…", "Change…"), () =>
+        tabla.Controls.Add(new Label
         {
-            using var d = new FolderBrowserDialog { SelectedPath = _carpetaExportados.Text };
-            if (d.ShowDialog() == DialogResult.OK) { _carpetaExportados.Text = d.SelectedPath; CargarRivales(); }
-        }));
-        arriba.Controls.Add(Boton(T("Recibidos (GitHub)", "Received (GitHub)"), () => { _carpetaExportados.Text = CarpetaRecibidos; CargarRivales(); }));
-        arriba.Controls.Add(Boton(T("Mis exportados", "My exports"), () => { _carpetaExportados.Text = CarpetaExportadosPorDefecto(); CargarRivales(); }));
-        arriba.Controls.Add(Boton(T("Recargar", "Reload"), CargarRivales));
-        tabla.Controls.Add(arriba);
-
-        _gridExportados = Grilla();
-        _gridExportados.Columns.Add(new DataGridViewCheckBoxColumn { Name = "Agregar", HeaderText = T("Agregar", "Add"), Width = 60 });
-        _gridExportados.Columns.Add(Solo("Nombre", 110));
-        _gridExportados.Columns.Add(ColumnaVersion(_gridExportados));
-        _gridExportados.Columns.Add(Solo("Entrenador", 90));
-        _gridExportados.Columns.Add(Solo("Raza", 170));
-        _gridExportados.Columns.Add(Solo("Total", 60));
-        _gridExportados.Columns.Add(Solo("Exportado", 75));
-        _gridExportados.Columns.Add(new DataGridViewComboBoxColumn { Name = "Liga", HeaderText = T("Liga", "League"), DataSource = Datos.Rangos, Width = 55 });
-        _gridExportados.Columns.Add(Solo("Estado", 330));
-        _gridExportados.Columns.Add(Solo("Archivo", 260));
-        tabla.Controls.Add(_gridExportados);
-
-        var medio = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill };
-        medio.Controls.Add(Boton(T("Agregar los marcados a la lista de rivales", "Add the checked ones to the rivals list"), AgregarRivales));
-        medio.Controls.Add(Boton(T("Descartar el archivo del seleccionado", "Discard the selected one's file"), DescartarArchivo));
-        medio.Controls.Add(new Label
-        {
-            AutoSize = true, Margin = new Padding(12, 8, 3, 3),
-            Text = T("Liga: la que alcanzó en el juego; si sus stats no encajan con los originales de esa liga, se propone otra.",
-                "League: the one it reached in the game; if its stats don't fit that league's originals, another one is suggested.")
+            Text = T("Lista de rivales (jugadores). Se suman desde la pestaña Bóveda.", "Rivals list (players). They are added from the Vault tab."),
+            AutoSize = true, Margin = new Padding(3, 8, 3, 3)
         });
-        tabla.Controls.Add(medio);
-
-        tabla.Controls.Add(new Label { Text = T("Lista de rivales (jugadores):", "Rivals list (players):"), AutoSize = true, Margin = new Padding(3, 8, 3, 3) });
         _gridLista = Grilla();
         _gridLista.Columns.Add(new DataGridViewTextBoxColumn { Name = "Nombre", HeaderText = T("Nombre", "Name"), Width = 110 });
         _gridLista.Columns.Add(ColumnaVersion(_gridLista));
@@ -111,35 +72,15 @@ public sealed partial class Ventana : Form
         tabla.Controls.Add(abajo);
 
         p.Controls.Add(tabla);
-        CargarRivales();
         return p;
     }
 
+    /// <summary>Recarga rivales, bóveda y exportados (lo que dice cada uno depende de los otros).</summary>
     private void CargarRivales()
     {
         _lista = _repo.LeerRivales(_repo.Jugadores).OrderBy(r => r.Liga).ThenByDescending(r => r.Total).ToList();
-        var originales = _repo.LeerRivales(_repo.Originales);
-        var rangos = _repo.RangosOriginales();
-        var todos = _repo.LeerRivales(_carpetaExportados.Text);
-        _exportados = EsCarpetaRecibidos
-            // Recibidos: cada archivo completo (se revisa entero y después se descarta), archivo por archivo.
-            ? todos.OrderBy(r => Path.GetFileName(r.Archivo)).ToList()
-            // Mis exportados: de cada monstruo, el exportado más nuevo (los archivos empiezan con la fecha del juego).
-            : todos.OrderByDescending(r => r.Datos["crudo"] != null).ThenByDescending(r => Path.GetFileName(r.Archivo))
-                .DistinctBy(r => (r.Entrenador, r.Nombre, r.Raza)).OrderBy(r => r.Nombre).ToList();
-
-        _gridExportados.Rows.Clear();
-        foreach (var r in _exportados)
-        {
-            var sugerida = LigaSugerida(r.Total, r.Liga, rangos);
-            var estado = EstadoRival(r, originales);
-            // Siempre desmarcados: se eligen uno por uno.
-            var i = _gridExportados.Rows.Add(false, r.Nombre, VersionEnColumna(_gridExportados, r.Version), r.Entrenador, r.Raza, r.Total,
-                r.Liga, sugerida, estado == "" ? (sugerida != r.Liga ? T($"Nuevo (sus stats encajan en {sugerida})", $"New (its stats fit {sugerida})") : T("Nuevo", "New")) : estado,
-                Path.GetFileName(r.Archivo));
-            _gridExportados.Rows[i].Tag = r;
-            if (estado != "") _gridExportados.Rows[i].DefaultCellStyle.ForeColor = Color.Gray;
-        }
+        _originales = _repo.LeerRivales(_repo.Originales);
+        _rangos = _repo.RangosOriginales();
 
         _gridLista.Rows.Clear();
         foreach (var r in _lista)
@@ -151,6 +92,9 @@ public sealed partial class Ventana : Form
             _gridLista.Rows[i].Cells["Nombre"].ReadOnly = r.Completo;
             if (r.Completo) _gridLista.Rows[i].Cells["Nombre"].Style.ForeColor = Color.DimGray;
         }
+
+        CargarBoveda();
+        CargarExportados();
     }
 
     // ---- Versión: desplegable con valores fijos, pero se puede escribir otra ----
@@ -209,36 +153,6 @@ public sealed partial class Ventana : Form
         return "";
     }
 
-    private void AgregarRivales()
-    {
-        _gridExportados.EndEdit();
-        var claves = _lista.Concat(_repo.LeerRivales(_repo.Originales)).Select(x => Clave(x.Nombre, x.Version)).ToHashSet();
-        var agregados = new List<string>();
-        var problemas = new List<string>();
-        foreach (DataGridViewRow fila in _gridExportados.Rows)
-        {
-            if (fila.Tag is not Rival r || fila.Cells["Agregar"].Value is not true) continue;
-            var copia = new Rival { Archivo = "", Datos = r.Datos.DeepClone().AsObject() };
-            copia.Version = fila.Cells["Version"].Value as string ?? "";
-            copia.Liga = fila.Cells["Liga"].Value as string ?? r.Liga;
-            if (!claves.Add(Clave(copia.Nombre, copia.Version)))
-            {
-                problemas.Add(T($"{copia.Etiqueta}: ya hay un rival con ese nombre y versión (elegí otra versión)", $"{copia.Etiqueta}: there is already a rival with that name and version (pick another version)"));
-                continue;
-            }
-
-            var destino = Path.Combine(_repo.Jugadores, copia.NombreArchivo());
-            if (File.Exists(destino)) { problemas.Add(T($"{copia.Etiqueta}: ya existe {Path.GetFileName(destino)}", $"{copia.Etiqueta}: {Path.GetFileName(destino)} already exists")); continue; }
-            Directory.CreateDirectory(_repo.Jugadores);
-            copia.Guardar(destino);
-            agregados.Add(T($"{copia.Etiqueta} (liga {copia.Liga})", $"{copia.Etiqueta} (league {copia.Liga})"));
-        }
-
-        CargarRivales();
-        MessageBox.Show((agregados.Count > 0 ? T($"Agregados: {string.Join(", ", agregados)}.", $"Added: {string.Join(", ", agregados)}.") : T("No se agregó ninguno.", "None was added."))
-                        + (problemas.Count > 0 ? T("\n\nNo se agregaron:\n", "\n\nNot added:\n") + string.Join("\n", problemas) : ""), T("Rivales", "Rivals"));
-    }
-
     private void GuardarLista()
     {
         _gridLista.EndEdit();
@@ -262,11 +176,21 @@ public sealed partial class Ventana : Form
 
             claves.Remove(antes);
             claves.Add(despues);
+            // De la bóveda: el nombre es del monstruo (se cambia en la bóveda); la versión y la liga, de la referencia.
+            if (r.BovedaId != null && nombre != r.Nombre)
+            {
+                var deBoveda = Rival.Leer(_repo.ArchivoBoveda(r.BovedaId));
+                deBoveda.Nombre = nombre;
+                deBoveda.Guardar(deBoveda.Archivo);
+            }
+
             r.Nombre = nombre;
             r.Version = version;
             r.Liga = liga;
             var nuevo = Path.Combine(_repo.Jugadores, r.NombreArchivo());
-            r.Guardar(nuevo);
+            if (r.BovedaId != null)
+                new Rival { Archivo = nuevo, Datos = Repo.Enlace(r.BovedaId, liga, version, (bool?)r.Enlace?["activo"] ?? true) }.Guardar(nuevo);
+            else r.Guardar(nuevo);
             if (!string.Equals(nuevo, r.Archivo, StringComparison.OrdinalIgnoreCase)) File.Delete(r.Archivo);
             cambios++;
         }
@@ -280,6 +204,7 @@ public sealed partial class Ventana : Form
         if (_gridLista.CurrentRow?.Tag is not Rival r) return;
         if (MessageBox.Show(T($"¿Quitar a {r.Etiqueta} de la lista de rivales?", $"Remove {r.Etiqueta} from the rivals list?"), T("Rivales", "Rivals"), MessageBoxButtons.YesNo) != DialogResult.Yes) return;
         File.Delete(r.Archivo);
+        // El monstruo sigue en la bóveda.
         CargarRivales();
     }
 
@@ -790,9 +715,16 @@ public sealed partial class Ventana : Form
         }
     }
 
+    /// <summary>
+    ///     Las rutas del contenido que están en disco o en git. Con una que no está en ningún lado (boveda\ hasta que se
+    ///     guarda el primer monstruo) git add y git commit fallan.
+    /// </summary>
+    private string[] RutasContenido() => _repo.Contenido
+        .Where(p => Path.Exists(Path.Combine(_repo.Raiz, p)) || Git("ls-files", "--", p).Salida != "").ToArray();
+
     private void ActualizarEstadoGit()
     {
-        var (_, estado) = Git(["status", "--porcelain", "--", .. _repo.Contenido]);
+        var (_, estado) = Git(["status", "--porcelain", "--", .. RutasContenido()]);
         var (_, rama) = Git("branch", "--show-current");
         _gEstado.Text = T($"Rama: {rama}\r\n\r\n", $"Branch: {rama}\r\n\r\n") + (estado == "" ? T("No hay cambios de contenido para subir.", "There are no content changes to upload.") :
             T("Cambios para subir (M = modificado, ?? = nuevo, D = borrado):\r\n", "Changes to upload (M = modified, ?? = new, D = deleted):\r\n") + estado.Replace("\n", "\r\n"));
@@ -804,7 +736,7 @@ public sealed partial class Ventana : Form
         if (problemas.Count > 0) { MessageBox.Show(T("Antes de subir, corregí:\n", "Before uploading, fix:\n") + string.Join("\n", problemas), T("Subir", "Upload")); return; }
         var (_, rama) = Git("branch", "--show-current");
         if (rama != "main") { MessageBox.Show(T($"Estás en la rama \"{rama}\". El lanzador baja el contenido de main.", $"You are on branch \"{rama}\". The launcher downloads the content from main."), T("Subir", "Upload")); return; }
-        var (_, estado) = Git(["status", "--porcelain", "--", .. _repo.Contenido]);
+        var (_, estado) = Git(["status", "--porcelain", "--", .. RutasContenido()]);
         if (estado == "") { MessageBox.Show(T("No hay cambios de contenido para subir.", "There are no content changes to upload."), T("Subir", "Upload")); return; }
         if (MessageBox.Show(T("¿Subir estos cambios a GitHub (main)?\n\n", "Upload these changes to GitHub (main)?\n\n") + estado, T("Subir", "Upload"), MessageBoxButtons.YesNo) != DialogResult.Yes) return;
 
@@ -814,8 +746,9 @@ public sealed partial class Ventana : Form
         {
             var mensaje = _gMensaje.Text.Trim() == "" ? T("Contenido de la liga", "League content") : _gMensaje.Text.Trim();
             var pasos = new List<string[]>();
-            pasos.Add(new[] { "add", "-A", "--" }.Concat(_repo.Contenido).ToArray());
-            pasos.Add(new[] { "commit", "-m", mensaje, "--" }.Concat(_repo.Contenido).ToArray());
+            var rutas = RutasContenido();
+            pasos.Add(new[] { "add", "-A", "--" }.Concat(rutas).ToArray());
+            pasos.Add(new[] { "commit", "-m", mensaje, "--" }.Concat(rutas).ToArray());
             pasos.Add(new[] { "pull", "--rebase", "--autostash" });
             pasos.Add(new[] { "push", "origin", "main" });
             foreach (var paso in pasos)

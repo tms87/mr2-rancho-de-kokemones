@@ -8,14 +8,18 @@ rivales al azar de la liga correspondiente.
 - originales\  Los 50 rivales del juego original.
 - jugadores\   Monstruos de jugadores (exportados desde el juego).
 
+Cada rival es una referencia a un monstruo de la boveda de la liga (carpeta boveda\), que tiene
+sus datos. El rival solo dice cual es y lo propio de el:
+  { "boveda": "Angie_Pixie-Gali", "liga": "E", "version": "Campeon E" }
+"version" es opcional. Un archivo con todos los datos del monstruo (sin "boveda") tambien sirve.
+
 AGREGAR UN MONSTRUO
-- Al guardar la partida, el mod exporta tu monstruo y los del congelador a
-  Reloaded-II\User\Mods\MRDX.Custom.Leagues\Exportados
-- Copia el archivo a esta carpeta (para todos los que usen el paquete) o a
-  Reloaded-II\User\Mods\MRDX.Custom.Leagues\Liga (solo para vos).
+- Con el Editor Kokemon: pestana Boveda (guardar los exportados en la boveda y sumarlos como rivales).
+- Para un rival solo tuyo: copia un exportado a
+  Reloaded-II\User\Mods\MRDX.Custom.Leagues\Liga
 
 QUITAR UN MONSTRUO
-- Borra su archivo o cambia "activo": true por "activo": false.
+- Borra su archivo o agrega "activo": false. El monstruo sigue en la boveda.
 
 LIGA
 - "liga": "S", "A", "B", "C", "D" o "E". Los exportados traen la del rango que alcanzaron.

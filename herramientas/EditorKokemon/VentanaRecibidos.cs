@@ -34,24 +34,60 @@ public sealed partial class Ventana
 
     private bool HayRecibidos() => Directory.Exists(CarpetaRecibidos) && Directory.GetFiles(CarpetaRecibidos, "#*.json").Length > 0;
 
+    /// <summary>Un archivo de exportados de la lista de la izquierda.</summary>
+    private sealed record ArchivoExportado(string Ruta, int Monstruos)
+    {
+        public string Nombre => Path.GetFileName(Ruta);
+        public override string ToString() => $"{Path.GetFileNameWithoutExtension(Ruta)}  ({Monstruos})";
+    }
+
+    private List<Rival> _originales = [];
+    private Dictionary<string, (int Min, int Max)> _rangos = [];
+
+    private static int NumeroIssue(string archivo) =>
+        Regex.Match(Path.GetFileName(archivo), @"^#(\d+) ") is { Success: true } m ? int.Parse(m.Groups[1].Value) : int.MaxValue;
+
+    /// <summary>Abre el archivo elegido con el programa que tenga asociado Windows (para mirarlo entero).</summary>
+    private void AbrirArchivo()
+    {
+        if (_listaArchivos.SelectedItem is not ArchivoExportado a) { MessageBox.Show(T("Elegí un archivo de la lista.", "Pick a file from the list."), T("Bóveda", "Vault")); return; }
+        try
+        {
+            Process.Start(new ProcessStartInfo(a.Ruta) { UseShellExecute = true });
+        }
+        catch
+        {
+            // Sin programa asociado a .json: se muestra en la carpeta.
+            Process.Start("explorer.exe", $"/select,\"{a.Ruta}\"");
+        }
+    }
+
     private void DescartarArchivo()
     {
-        if (_gridExportados.CurrentRow?.Tag is not Rival r) { MessageBox.Show(T("Elegí un monstruo del archivo a descartar.", "Pick a monster from the file to discard."), T("Rivales", "Rivals")); return; }
-        var archivo = r.Archivo;
-        var nombre = Path.GetFileName(archivo);
+        if (_listaArchivos.SelectedItem is not ArchivoExportado a) { MessageBox.Show(T("Elegí un archivo de la lista.", "Pick a file from the list."), T("Bóveda", "Vault")); return; }
+        var archivo = a.Ruta;
+        var nombre = a.Nombre;
         var monstruos = _exportados.Where(x => x.Archivo == archivo).Select(x => x.Nombre).ToList();
         var issue = Regex.Match(nombre, @"^#(\d+) ");
+        if (issue.Success && _repo.RepoGitHub == null)
+        {
+            MessageBox.Show(T($"{nombre} vino de un issue de GitHub, pero esta carpeta no está conectada al repositorio de la liga (no tiene remoto origin): no se puede cerrar el issue.",
+                    $"{nombre} came from a GitHub issue, but this folder isn't connected to the league repository (no origin remote): the issue can't be closed."),
+                T("Descartar", "Discard"));
+            return;
+        }
+
         var texto = T($"¿Descartar {nombre}?\n\nMonstruos: {string.Join(", ", monstruos)}.\n\n", $"Discard {nombre}?\n\nMonsters: {string.Join(", ", monstruos)}.\n\n") +
                     (issue.Success
-                        ? T($"Se cierra el issue #{issue.Groups[1].Value} en GitHub (queda en el historial) y el archivo deja de aparecer. Los que ya agregaste como rivales se quedan.",
-                            $"Issue #{issue.Groups[1].Value} is closed on GitHub (it stays in the history) and the file stops showing up. The ones you already added as rivals stay.")
+                        ? T($"Se cierra el issue #{issue.Groups[1].Value} en GitHub (queda en el historial) y el archivo deja de aparecer. Los que ya guardaste en la bóveda o agregaste como rivales se quedan.",
+                            $"Issue #{issue.Groups[1].Value} is closed on GitHub (it stays in the history) and the file stops showing up. The ones you already saved in the vault or added as rivals stay.")
                         : T("Es un archivo local (no vino de GitHub): se mueve a la subcarpeta \"descartados\".", "It's a local file (it didn't come from GitHub): it is moved to the \"descartados\" subfolder."));
         if (MessageBox.Show(texto, T("Descartar", "Discard"), MessageBoxButtons.YesNo) != DialogResult.Yes) return;
 
         if (issue.Success)
         {
             var (codigo, salida) = Gh("issue", "close", issue.Groups[1].Value, "--repo", RepoGitHub, "--comment",
-                T("Revisado en el Editor Kokemon: ", "Reviewed in the Kokemon Editor: ") + (monstruos.Any(m => _lista.Any(x => x.Nombre == m)) ? T("incorporado.", "added.") : T("descartado.", "discarded.")));
+                T("Revisado en el Editor Kokemon: ", "Reviewed in the Kokemon Editor: ") + (monstruos.Any(m => _lista.Concat(_boveda).Any(x => x.Nombre == m)) ? T("incorporado.", "added.") : T("descartado.", "discarded.")));
             if (codigo != 0)
             {
                 MessageBox.Show(T("No se pudo cerrar el issue en GitHub:\n", "Could not close the issue on GitHub:\n") + salida + T("\n\n(¿Está instalado GitHub CLI y con la sesión iniciada? gh auth login)", "\n\n(Is GitHub CLI installed and signed in? gh auth login)"), T("Descartar", "Discard"));
