@@ -1,27 +1,4 @@
 {
-  "nombre": "Disquito",
-  "liga": "E",
-  "activo": true,
-  "origen": "exportado (congelador 4)",
-  "autor": "",
-  "entrenador": "Gareth",
-  "razaPrincipal": "Suezo",
-  "razaSub": "XY",
-  "vida": 96,
-  "poder": 96,
-  "inteligencia": 220,
-  "habilidad": 96,
-  "velocidad": 96,
-  "defensa": 96,
-  "naturaleza": 0,
-  "miedo": 0,
-  "malcriado": 0,
-  "tecnicas": [
-    0,
-    6,
-    14
-  ],
-  "velocidadArena": 1,
-  "agallas": 14,
-  "especiales": 131
+  "boveda": "Disquito_Suezo-XY",
+  "liga": "E"
 }

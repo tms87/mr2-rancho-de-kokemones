@@ -1,6 +1,8 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using MRDX.Custom.Leagues;
+using BovedaLiga = MRDX.Custom.Leagues.Boveda;
 
 namespace EditorKokemon;
 
@@ -8,7 +10,15 @@ namespace EditorKokemon;
 public sealed class Rival
 {
     public required string Archivo { get; init; }
+
+    /// <summary>Los datos del monstruo. En una referencia a la bóveda, los del monstruo con los de la referencia encima.</summary>
     public required JsonObject Datos { get; init; }
+
+    /// <summary>Si el archivo es una referencia a la bóveda ({"boveda": id, liga, versión}), el id del monstruo.</summary>
+    public string? BovedaId { get; init; }
+
+    /// <summary>La referencia tal como está en el archivo (solo en una referencia a la bóveda).</summary>
+    public JsonObject? Enlace { get; init; }
 
     /// <summary>Entrenador de la grabación de donde se exportó (vacío en los originales y los cargados antes).</summary>
     public string Entrenador => (string?)Datos["entrenador"] ?? "";
@@ -83,8 +93,13 @@ public sealed class Repo
     public string Imagenes => Path.Combine(Raiz, @"torneos\imagenes");
     public string Competencias => Path.Combine(Raiz, "competencias");
 
-    /// <summary>Monstruos guardados de los exportados, a la espera de usarse como rivales o en una competencia.</summary>
+    /// <summary>
+    ///     Todos los monstruos de la liga, un archivo por monstruo: los rivales (originales y de jugadores) y los
+    ///     participantes de las competencias son referencias a ella.
+    /// </summary>
     public string Boveda => Path.Combine(Raiz, "boveda");
+
+    public string Rivales => Path.Combine(Raiz, "rivales");
 
     /// <summary>Carpetas y archivos que sube el botón "Subir" (el contenido de la liga).</summary>
     public string[] Contenido => ["rivales", "torneos", "competencias", "boveda", "liga.json"];
@@ -152,6 +167,8 @@ public sealed class Repo
                         res.Add(new Rival { Archivo = f, Datos = datos });
                     }
                 }
+                else if (BovedaLiga.Id(o) is { } id)
+                    res.Add(new Rival { Archivo = f, Datos = BovedaLiga.Resolver(o, Boveda), BovedaId = id, Enlace = o });
                 else if (o["nombre"] != null) res.Add(new Rival { Archivo = f, Datos = o });
             }
             catch
@@ -161,6 +178,172 @@ public sealed class Repo
         }
 
         return res;
+    }
+
+    // ---- Bóveda ----
+
+    public string ArchivoBoveda(string id) => Path.Combine(Boveda, id + ".json");
+
+    public static string IdDe(Rival deBoveda) => Path.GetFileNameWithoutExtension(deBoveda.Archivo);
+
+    /// <summary>Guarda un monstruo nuevo en la bóveda (sin lo propio de un rival: versión y activo) y devuelve su id.</summary>
+    public string GuardarEnBoveda(JsonObject datos)
+    {
+        var m = datos.DeepClone().AsObject();
+        foreach (var k in new[] { "version", "activo", "issue", BovedaLiga.Campo }) m.Remove(k);
+        var r = new Rival { Archivo = "", Datos = m };
+        Directory.CreateDirectory(Boveda);
+        // Dos monstruos con el mismo nombre y raza (de distintos jugadores, o el mismo más grande): "Nombre_X-Y 2".
+        var baseNombre = Path.GetFileNameWithoutExtension(r.NombreArchivo());
+        var id = baseNombre;
+        for (var n = 2; File.Exists(ArchivoBoveda(id)); n++) id = $"{baseNombre} {n}";
+        r.Guardar(ArchivoBoveda(id));
+        return id;
+    }
+
+    /// <summary>Un rival que es un monstruo de la bóveda: solo la referencia y lo propio del rival.</summary>
+    public static JsonObject Enlace(string id, string liga, string version, bool activo = true)
+    {
+        var o = new JsonObject { [BovedaLiga.Campo] = id, ["liga"] = liga };
+        if (version.Trim() != "") o["version"] = version.Trim();
+        if (!activo) o["activo"] = false;
+        return o;
+    }
+
+    /// <summary>Un monstruo de una grabación con el formato de la bóveda (el mismo que exporta Rivales Kokemon).</summary>
+    public static JsonObject DesdeCrudo(byte[] crudo, string lugar)
+    {
+        var m = Exportacion.Monstruo(crudo, lugar) ?? throw new InvalidDataException(T("lugar vacío", "empty place"));
+        return JsonSerializer.SerializeToNode(m, LeagueMonster.Json)!.AsObject();
+    }
+
+    /// <summary>Dónde se usa cada monstruo de la bóveda, por id: "rival …" o "competencia NN".</summary>
+    public Dictionary<string, List<string>> Usos()
+    {
+        var res = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        void Anotar(string id, string uso)
+        {
+            if (!res.TryGetValue(id, out var l)) res[id] = l = [];
+            l.Add(uso);
+        }
+
+        foreach (var f in Directory.Exists(Rivales) ? Directory.GetFiles(Rivales, "*.json", SearchOption.AllDirectories) : [])
+            try
+            {
+                if (BovedaLiga.Id(BovedaLiga.Leer(f)) is { } id) Anotar(id, T($"rival {Path.GetFileNameWithoutExtension(f)}", $"rival {Path.GetFileNameWithoutExtension(f)}"));
+            }
+            catch
+            {
+                // archivo inválido: no usa nada
+            }
+
+        foreach (var f in Directory.Exists(Competencias) ? Directory.GetFiles(Competencias, "competencia*.json") : [])
+            try
+            {
+                foreach (var p in BovedaLiga.Leer(f)["participantes"]?.AsArray() ?? [])
+                    if (p is JsonObject po && BovedaLiga.Id(po) is { } id)
+                        Anotar(id, T($"competencia {Path.GetFileNameWithoutExtension(f)[^2..]}", $"competition {Path.GetFileNameWithoutExtension(f)[^2..]}"));
+            }
+            catch
+            {
+                // archivo inválido: no usa nada
+            }
+
+        return res;
+    }
+
+    /// <summary>Rivales y participantes de competencias que todavía tienen los datos adentro, en vez de una referencia.</summary>
+    public int FueraDeBoveda()
+    {
+        var n = 0;
+        foreach (var f in Directory.Exists(Rivales) ? Directory.GetFiles(Rivales, "*.json", SearchOption.AllDirectories) : [])
+            try
+            {
+                var o = BovedaLiga.Leer(f);
+                if (BovedaLiga.Id(o) == null && o["nombre"] != null) n++;
+            }
+            catch
+            {
+                // archivo inválido
+            }
+
+        foreach (var f in Directory.Exists(Competencias) ? Directory.GetFiles(Competencias, "competencia*.json") : [])
+            try
+            {
+                n += (BovedaLiga.Leer(f)["participantes"]?.AsArray() ?? []).Count(p => p is JsonObject po && BovedaLiga.Id(po) == null && po["crudo"] != null);
+            }
+            catch
+            {
+                // archivo inválido
+            }
+
+        return n;
+    }
+
+    /// <summary>
+    ///     Pasa a la bóveda todos los monstruos que todavía no están: los rivales (originales y de jugadores) quedan como
+    ///     referencias con su liga y su versión, y los participantes de las competencias como referencias. Si el
+    ///     monstruo ya está en la bóveda (mismos bytes o, sin ellos, mismo nombre, razas y stats), se usa ese.
+    ///     Devuelve cuántos archivos cambió y cuántos monstruos nuevos guardó en la bóveda.
+    /// </summary>
+    public (int Archivos, int Nuevos) MigrarABoveda()
+    {
+        var boveda = LeerRivales(Boveda).Select(r => (Id: IdDe(r), r.Datos)).ToList();
+        var nuevos = 0;
+        string[] stats = ["vida", "poder", "inteligencia", "habilidad", "velocidad", "defensa"];
+
+        bool Mismo(JsonObject a, JsonObject b) => a["crudo"] != null || b["crudo"] != null
+            ? (string?)a["crudo"] == (string?)b["crudo"]
+            : new[] { "nombre", "razaPrincipal", "razaSub", "entrenador" }.All(k => a[k]?.ToJsonString() == b[k]?.ToJsonString())
+              && stats.All(k => (int?)a[k] == (int?)b[k]);
+
+        string IdPara(JsonObject datos)
+        {
+            var igual = boveda.FirstOrDefault(b => Mismo(b.Datos, datos));
+            if (igual.Id != null) return igual.Id;
+            var id = GuardarEnBoveda(datos);
+            boveda.Add((id, BovedaLiga.Leer(ArchivoBoveda(id))));
+            nuevos++;
+            return id;
+        }
+
+        var archivos = 0;
+        // Primero los originales: así los monstruos del juego quedan con el nombre de archivo más corto.
+        var rivales = Directory.Exists(Rivales) ? Directory.GetFiles(Rivales, "*.json", SearchOption.AllDirectories) : [];
+        foreach (var f in rivales.OrderBy(f => f.StartsWith(Originales, StringComparison.OrdinalIgnoreCase) ? 0 : 1).ThenBy(f => f))
+        {
+            JsonObject o;
+            try { o = BovedaLiga.Leer(f); }
+            catch { continue; }
+            if (BovedaLiga.Id(o) != null || o["nombre"] == null || o["monstruos"] != null) continue;
+            var r = new Rival { Archivo = f, Datos = o };
+            new Rival { Archivo = f, Datos = Enlace(IdPara(o), (string?)o["liga"] ?? "", r.Version, (bool?)o["activo"] ?? true) }.Guardar(f);
+            archivos++;
+        }
+
+        foreach (var f in Directory.Exists(Competencias) ? Directory.GetFiles(Competencias, "competencia*.json") : [])
+        {
+            JsonObject o;
+            try { o = BovedaLiga.Leer(f); }
+            catch { continue; }
+            if (o["participantes"] is not JsonArray lista) continue;
+            var cambio = false;
+            for (var i = 0; i < lista.Count; i++)
+            {
+                if (lista[i] is not JsonObject p || BovedaLiga.Id(p) != null || (string?)p["crudo"] is not { } crudo) continue;
+                var datos = boveda.FirstOrDefault(b => (string?)b.Datos["crudo"] == crudo).Id is { } ya
+                    ? ya
+                    : IdPara(DesdeCrudo(Convert.FromBase64String(crudo), (string?)p["origen"] ?? Path.GetFileNameWithoutExtension(f)));
+                lista[i] = new JsonObject { [BovedaLiga.Campo] = datos };
+                cambio = true;
+            }
+
+            if (!cambio) continue;
+            File.WriteAllText(f, o.ToJsonString(Grabaciones.Json) + "\n", new UTF8Encoding(false));
+            archivos++;
+        }
+
+        return (archivos, nuevos);
     }
 
     /// <summary>Rango de suma de stats de los rivales originales de cada liga.</summary>

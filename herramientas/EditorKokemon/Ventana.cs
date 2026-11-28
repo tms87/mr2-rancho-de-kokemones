@@ -32,6 +32,7 @@ public sealed partial class Ventana : Form
         };
         Controls.Add(tabs);
         CargarRivales();
+        Shown += (_, _) => { if (OfrecerMigrar()) CargarRivales(); };
     }
 
     // =====================================================================================
@@ -175,11 +176,21 @@ public sealed partial class Ventana : Form
 
             claves.Remove(antes);
             claves.Add(despues);
+            // De la bóveda: el nombre es del monstruo (se cambia en la bóveda); la versión y la liga, de la referencia.
+            if (r.BovedaId != null && nombre != r.Nombre)
+            {
+                var deBoveda = Rival.Leer(_repo.ArchivoBoveda(r.BovedaId));
+                deBoveda.Nombre = nombre;
+                deBoveda.Guardar(deBoveda.Archivo);
+            }
+
             r.Nombre = nombre;
             r.Version = version;
             r.Liga = liga;
             var nuevo = Path.Combine(_repo.Jugadores, r.NombreArchivo());
-            r.Guardar(nuevo);
+            if (r.BovedaId != null)
+                new Rival { Archivo = nuevo, Datos = Repo.Enlace(r.BovedaId, liga, version, (bool?)r.Enlace?["activo"] ?? true) }.Guardar(nuevo);
+            else r.Guardar(nuevo);
             if (!string.Equals(nuevo, r.Archivo, StringComparison.OrdinalIgnoreCase)) File.Delete(r.Archivo);
             cambios++;
         }
@@ -193,6 +204,7 @@ public sealed partial class Ventana : Form
         if (_gridLista.CurrentRow?.Tag is not Rival r) return;
         if (MessageBox.Show(T($"¿Quitar a {r.Etiqueta} de la lista de rivales?", $"Remove {r.Etiqueta} from the rivals list?"), T("Rivales", "Rivals"), MessageBoxButtons.YesNo) != DialogResult.Yes) return;
         File.Delete(r.Archivo);
+        // El monstruo sigue en la bóveda.
         CargarRivales();
     }
 

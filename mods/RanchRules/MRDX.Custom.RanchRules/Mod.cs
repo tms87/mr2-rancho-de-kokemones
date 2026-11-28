@@ -108,7 +108,9 @@ public class Mod : ModBase
         _saves = new SaveManager(() => _config, Log, _stateDir, hooks)
         {
             AutosaveDate = Calibrate,
-            CompetitionDir = Path.Combine(loader.GetDirectoryForModId(_modConfig.ModId), "Competencias")
+            CompetitionDir = Path.Combine(loader.GetDirectoryForModId(_modConfig.ModId), "Competencias"),
+            // La bóveda de la liga está con Rivales Kokemon (Mods\MRDX.Custom.Leagues\Boveda), al lado de este mod.
+            VaultDir = MRDX.Custom.Leagues.Boveda.Carpeta(Path.Combine(Path.GetDirectoryName(loader.GetDirectoryForModId(_modConfig.ModId))!, "MRDX.Custom.Leagues"))
         };
         // Datos por ranura que viajan con la copia anual.
         _saves.AddCompanion(i => ShrinePath(i.ToString("00")));

@@ -11,7 +11,7 @@ Liga Kokemon del **Rancho de Kokemones** (Monster Rancher 2 DX con mods). / Koke
 - `Editor Kokemon.bat`: bóveda de exportados (los tuyos y los recibidos), rivales, torneos, banners, competencias y subida a GitHub. Necesita .NET SDK 9, git y GitHub CLI (`gh`).
 - `herramientas\guia.ps1`: vuelve a generar `GUIA.md` con la configuración actual.
 - `herramientas\instalador.ps1`: vuelve a armar y publicar el instalador para los jugadores (`Setup-<liga>.zip`), por ejemplo cuando cambia el instalador del Rancho.
-- Datos: `rivales\` (originales y de jugadores), `torneos\` (`torneos.json` e `imagenes\`), `competencias\` (grabaciones de las ranuras 8 a 14), `boveda\` (monstruos guardados de los exportados, para sumarlos como rivales o a una competencia; no les llega a los jugadores).
+- Datos: `rivales\` (originales y de jugadores), `torneos\` (`torneos.json` e `imagenes\`), `competencias\` (grabaciones de las ranuras 8 a 14), `boveda\` (todos los monstruos de la liga, un archivo por monstruo: los rivales y las competencias solo guardan una referencia a ellos).
 - Los jugadores suben exportados como issues con la etiqueta `exportado`, con la clave (token) que les pasás. **El repositorio tiene que ser público**: los jugadores lo leen sin credenciales.
 
 ## 🇬🇧 English
@@ -23,5 +23,5 @@ Liga Kokemon del **Rancho de Kokemones** (Monster Rancher 2 DX con mods). / Koke
 - `Editor Kokemon.bat`: vault of exports (yours and the received ones), rivals, tournaments, banners, competitions and uploading to GitHub. Needs .NET SDK 9, git and GitHub CLI (`gh`).
 - `herramientas\guia.ps1`: regenerates `GUIA.md` with the current settings.
 - `herramientas\instalador.ps1`: rebuilds and republishes the players installer (`Setup-<league>.zip`), for example when the Rancho installer changes.
-- Data: `rivales\` (originals and players'), `torneos\` (`torneos.json` and `imagenes\`), `competencias\` (recordings for slots 8 to 14), `boveda\` (monsters saved from the exports, to add as rivals or to a competition; it doesn't reach players).
+- Data: `rivales\` (originals and players'), `torneos\` (`torneos.json` and `imagenes\`), `competencias\` (recordings for slots 8 to 14), `boveda\` (all the league's monsters, one file per monster: rivals and competitions only keep a reference to them).
 - Players upload exports as issues labeled `exportado`, with the key (token) you give them. **The repository must be public**: players read it without credentials.

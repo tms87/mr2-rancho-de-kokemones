@@ -9,12 +9,24 @@ param(
     [string]$RepoLiga,                       # owner/nombre del repositorio de la liga (si tiene)
     $Config = @{},                           # configuracion de cada mod, por id
     [string]$DirCompetencias,                # carpeta con competenciaNN.json
+    [string]$DirBoveda,                      # boveda de la liga (los participantes {"boveda": id} se leen de ahi)
     [string]$ArchivoTorneos,                 # torneos.json de Calendario Kokemon
     [string]$TorneosBase = ''                # prefijo de las rutas de los banners, visto desde la Kokedex
 )
 $ErrorActionPreference = 'Stop'
 function Leer-Json($ruta) { [IO.File]::ReadAllText($ruta, [Text.Encoding]::UTF8) | ConvertFrom-Json }
 $avisos = @()
+
+# Nombre de un participante: el suyo o, si es una referencia a la boveda, el del monstruo de la boveda.
+function Nombre-Participante($p) {
+    if ($p.boveda -and $DirBoveda) {
+        $archivo = Join-Path $DirBoveda "$($p.boveda).json"
+        if (Test-Path $archivo) { return (Leer-Json $archivo).nombre }
+        $script:avisos += "Kokedex: $($p.boveda) no esta en la boveda"
+        return $p.boveda
+    }
+    return $p.nombre
+}
 
 $competencias = @()
 if ($DirCompetencias) {
@@ -23,7 +35,7 @@ if ($DirCompetencias) {
             $c = Leer-Json $f.FullName
             $competencias += [ordered]@{
                 ranura = [int]($f.BaseName -replace '\D', ''); nombre = $c.nombre; grabacion = $(if ($c.grabacion) { $c.grabacion } else { 1 })
-                rango = $c.rango; reglas = $c.reglas; participantes = @($c.participantes | ForEach-Object { $_.nombre })
+                rango = $c.rango; reglas = $c.reglas; participantes = @($c.participantes | ForEach-Object { Nombre-Participante $_ })
             }
         }
         catch { $avisos += "Kokedex: competencia ilegible $($f.Name)" }

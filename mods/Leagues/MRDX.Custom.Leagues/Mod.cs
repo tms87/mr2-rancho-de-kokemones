@@ -39,6 +39,7 @@ public class Mod : ModBase
     private readonly nuint _exeBase;
 
     private readonly string _poolDir = "";     // league list shipped with the mod (Mods\...\Liga)
+    private readonly string _bovedaDir = "";   // the league's monsters, which the rivals reference (Mods\...\Boveda)
     private readonly string _userPoolDir = ""; // personal list (User\Mods\...\Liga)
     private readonly string _exportDir = "";
     private readonly string _generated = "";
@@ -60,6 +61,7 @@ public class Mod : ModBase
         var configDir = _loader.GetModConfigDirectory(_modConfig.ModId);
         _poolDir = Path.Combine(_loader.GetDirectoryForModId(_modConfig.ModId), "Liga");
         _userPoolDir = Path.Combine(configDir, "Liga");
+        _bovedaDir = Boveda.Carpeta(_loader.GetDirectoryForModId(_modConfig.ModId));
         _exportDir = Path.Combine(configDir, "Exportados");
         _generated = Path.Combine(configDir, "generado", FileName);
 
@@ -439,7 +441,8 @@ public class Mod : ModBase
             {
                 try
                 {
-                    var m = JsonSerializer.Deserialize<LeagueMonster>(File.ReadAllText(file), LeagueMonster.Json);
+                    // A reference to the vault ({"boveda": id, liga, version...}) reads the monster from there.
+                    var m = Boveda.Resolver(Boveda.Leer(file), _bovedaDir).Deserialize<LeagueMonster>(LeagueMonster.Json);
                     if (m == null || !m.Active) continue;
                     m.File = Path.GetRelativePath(dir, file);
                     m.League = (m.League ?? "").Trim().ToUpperInvariant();

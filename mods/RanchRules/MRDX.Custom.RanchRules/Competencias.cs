@@ -37,6 +37,34 @@ public sealed partial class SaveManager
         init => _competitionDir = value;
     }
 
+    /// <summary>Bóveda de la liga: los participantes {"boveda": id} se leen de ahí.</summary>
+    public string? VaultDir { get; init; }
+
+    /// <summary>
+    ///     La competencia de un archivo, con los participantes de la bóveda ya resueltos, y su huella: la del archivo o,
+    ///     si tiene participantes de la bóveda, la del archivo más la de esos monstruos (cambia si cambia uno de ellos).
+    /// </summary>
+    private (Competition Comp, string Hash) LoadCompetition(string json)
+    {
+        var bytes = File.ReadAllBytes(json);
+        var o = MRDX.Custom.Leagues.Boveda.Leer(json);
+        var fromVault = new List<string>();
+        if (o["participantes"] is System.Text.Json.Nodes.JsonArray list)
+            for (var i = 0; i < list.Count; i++)
+            {
+                if (list[i] is not System.Text.Json.Nodes.JsonObject p || MRDX.Custom.Leagues.Boveda.Id(p) == null) continue;
+                var m = MRDX.Custom.Leagues.Boveda.Resolver(p, VaultDir);
+                fromVault.Add(m.ToJsonString());
+                list[i] = m;
+            }
+
+        var comp = o.Deserialize<Competition>(JsonOptions) ?? throw new InvalidDataException($"{Path.GetFileName(json)} está vacío");
+        var hash = fromVault.Count == 0
+            ? SHA256.HashData(bytes)
+            : SHA256.HashData(bytes.Concat(System.Text.Encoding.UTF8.GetBytes(string.Join("\n", fromVault))).ToArray());
+        return (comp, Convert.ToHexString(hash));
+    }
+
     private string CompetitionStatePath => Path.Combine(_stateDir, "competencias.json");
 
     /// <summary>Hay una grabación de competencia cargada y no se permite guardarla: no se guarda nada.</summary>
@@ -85,10 +113,21 @@ public sealed partial class SaveManager
         var json = CompetitionFile(fileIndex + 1);
         var dest = SlotFile(fileIndex);
         if (json == null || !File.Exists(dest)) return;
+        string hash;
+        try
+        {
+            hash = LoadCompetition(json).Hash;
+        }
+        catch (Exception e)
+        {
+            _log($"{Path.GetFileName(json)}: {e.Message}", Color.Orange);
+            return;
+        }
+
         var state = CompetitionState.Load(CompetitionStatePath);
         state.Slots[(fileIndex + 1).ToString("00")] = new CompetitionDone
         {
-            Json = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(json))),
+            Json = hash,
             Save = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(dest)))
         };
         state.Save(CompetitionStatePath);
@@ -112,14 +151,23 @@ public sealed partial class SaveManager
             // La ranura que se está jugando no se toca: se regenera en una sesión siguiente (ya cambió su huella).
             if (fileIndex == _loadedCompetition) continue;
             var dest = SlotFile(fileIndex);
-            var jsonHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(json)));
+            Competition comp;
+            string jsonHash;
+            try
+            {
+                (comp, jsonHash) = LoadCompetition(json);
+            }
+            catch (Exception e)
+            {
+                _log($"{Path.GetFileName(json)}: {e.Message}", Color.Orange);
+                continue;
+            }
+
             var key = gameSlot.ToString("00");
             if (state.Slots.TryGetValue(key, out var done) && done.Json == jsonHash && File.Exists(dest) &&
                 Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(dest))) == done.Save)
                 continue;
 
-            var comp = JsonSerializer.Deserialize<Competition>(File.ReadAllText(json), JsonOptions)
-                       ?? throw new InvalidDataException($"{Path.GetFileName(json)} está vacío");
             var data = BuildCompetitionSave(comp, Path.GetFileName(json));
             if (data == null) continue;
 

@@ -166,6 +166,7 @@ Paso 'Kokedex' {
     $avisos = & (Join-Path $PSScriptRoot 'kokedex.ps1') -Plantilla $plantilla -Salida (Join-Path $Instalacion 'Kokedex.html') `
         -Liga $liga -Rancho $rancho -RepoLiga $origen.repo -Config $config `
         -DirCompetencias (Join-Path $reloaded 'Mods\MRDX.Custom.RanchRules\Competencias') `
+        -DirBoveda (Join-Path $reloaded 'Mods\MRDX.Custom.Leagues\Boveda') `
         -ArchivoTorneos (Join-Path $Instalacion "$dirCal\torneos.json") -TorneosBase (($dirCal -replace '\\', '/') + '/')
     foreach ($a in $avisos) { Anotar $a }
 }
