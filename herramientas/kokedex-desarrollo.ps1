@@ -29,7 +29,7 @@ $torneos = Join-Path $Liga 'torneos'
 $avisos = & (Join-Path $repo 'instalador\archivos\kokedex.ps1') -Plantilla (Join-Path $repo 'instalador\archivos\Kokedex.html') `
     -Salida $Salida -Liga $datos -Rancho $rancho -RepoLiga $repoLiga -Config $config `
     -DirCompetencias (Join-Path $Liga 'competencias') -DirBoveda (Join-Path $Liga 'boveda') -ArchivoTorneos (Join-Path $torneos 'torneos.json') `
-    -TorneosBase (([Uri]($torneos + '\')).AbsoluteUri)
+    -TorneosBase (([Uri]($torneos + '\')).AbsoluteUri) -Especies (Join-Path $repo 'configuracion\especies.json')
 foreach ($a in $avisos) { Write-Host $a -ForegroundColor Yellow }
 Write-Host "Kokedex de desarrollo: $Salida"
 if (-not $NoAbrir) { Start-Process $Salida }

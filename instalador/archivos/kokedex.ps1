@@ -11,7 +11,8 @@ param(
     [string]$DirCompetencias,                # carpeta con competenciaNN.json
     [string]$DirBoveda,                      # boveda de la liga (los participantes {"boveda": id} se leen de ahi)
     [string]$ArchivoTorneos,                 # torneos.json de Calendario Kokemon
-    [string]$TorneosBase = ''                # prefijo de las rutas de los banners, visto desde la Kokedex
+    [string]$TorneosBase = '',               # prefijo de las rutas de los banners, visto desde la Kokedex
+    [string]$Especies                        # configuracion\especies.json del Rancho (limites de edad)
 )
 $ErrorActionPreference = 'Stop'
 function Leer-Json($ruta) { [IO.File]::ReadAllText($ruta, [Text.Encoding]::UTF8) | ConvertFrom-Json }
@@ -63,5 +64,16 @@ $html = [IO.File]::ReadAllText($Plantilla, [Text.Encoding]::UTF8)
 $marca = 'window.LIGA = null;'
 if (-not $html.Contains($marca)) { throw 'la plantilla de la Kokedex no tiene el lugar para los datos de la liga' }
 $html = $html.Replace($marca, "window.LIGA = $json;")
+
+# Vida y life type de cada sub-raza, para la tabla de limites de edad (sin el archivo, la tabla no aparece).
+$marcaEspecies = 'window.ESPECIES = null;'
+if ($Especies -and (Test-Path $Especies) -and $html.Contains($marcaEspecies)) {
+    try {
+        $lista = @((Leer-Json $Especies).especies)
+        $jsonEspecies = (ConvertTo-Json -InputObject $lista -Depth 3 -Compress) -replace '</', '<\/'
+        $html = $html.Replace($marcaEspecies, "window.ESPECIES = $jsonEspecies;")
+    }
+    catch { $avisos += 'Kokedex: especies.json ilegible' }
+}
 [IO.File]::WriteAllText($Salida, $html, (New-Object Text.UTF8Encoding $false))
 return $avisos

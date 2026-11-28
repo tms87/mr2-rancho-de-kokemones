@@ -167,6 +167,7 @@ Paso 'Kokedex' {
         -Liga $liga -Rancho $rancho -RepoLiga $origen.repo -Config $config `
         -DirCompetencias (Join-Path $reloaded 'Mods\MRDX.Custom.RanchRules\Competencias') `
         -DirBoveda (Join-Path $reloaded 'Mods\MRDX.Custom.Leagues\Boveda') `
-        -ArchivoTorneos (Join-Path $Instalacion "$dirCal\torneos.json") -TorneosBase (($dirCal -replace '\\', '/') + '/')
+        -ArchivoTorneos (Join-Path $Instalacion "$dirCal\torneos.json") -TorneosBase (($dirCal -replace '\\', '/') + '/') `
+        -Especies (Join-Path $Instalacion 'configuracion\especies.json')
     foreach ($a in $avisos) { Anotar $a }
 }

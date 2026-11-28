@@ -24,6 +24,8 @@
     <Reference Include="MRDX.Base.Mod.Interfaces">
       <HintPath>..\..\mods\Leagues\lib\MRDX.Base.Mod.Interfaces.dll</HintPath>
     </Reference>
+    <!-- Vida y life type de cada sub-raza, para los limites de edad (LimitesEdad.cs). -->
+    <EmbeddedResource Include="..\..\configuracion\especies.json" LogicalName="EditorKokemon.especies.json" />
   </ItemGroup>
   <ItemGroup>
     <!-- Lee WebP (muchas IA guardan WebP con extension .png), PNG, JPG, etc. -->

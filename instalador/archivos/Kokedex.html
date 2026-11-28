@@ -134,9 +134,16 @@ html[data-pestana="liga"] #q,html[data-pestana="liga"] #abrirTodo,html[data-pest
 .datos > li{display:grid;grid-template-columns:92px 1fr;gap:8px}
 .datos > li > span:first-child{color:var(--muted)}
 .campeones td b{white-space:nowrap}
+/* Límites de edad (sección Torneos y batallas) */
+#limitesEdad .tablewrap{max-width:820px}
+#limitesEdad input[type=search]{width:100%;max-width:360px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;margin:4px 0 8px}
+#limitesEdad td.num{white-space:nowrap}
+#limitesEdad td .note{display:block}
 </style>
 <!-- Datos de la liga: los escribe el lanzador al generar la Kokedex de cada instalacion (sin ellos, valores por defecto). -->
 <script id="liga">window.LIGA = null;</script>
+<!-- Vida y life type de cada sub-raza (configuracion\especies.json del Rancho), para los límites de edad. -->
+<script id="especies">window.ESPECIES = null;</script>
 <script>(function(){ var i = null, a = null; try { i = localStorage.getItem("kokedex-idioma"); a = localStorage.getItem("kokedex-admin"); } catch (e) {} document.documentElement.dataset.idioma = i || (window.LIGA && window.LIGA.idioma) || "es"; if (a) document.documentElement.setAttribute("data-admin", ""); })();</script>
 </head>
 <body>
@@ -391,6 +398,7 @@ html[data-pestana="liga"] #q,html[data-pestana="liga"] #abrirTodo,html[data-pest
         <li><b>Auto battles:</b> in tournaments and battles <b>your monster fights by itself</b>, with its own intelligence. Whatever you answer before the fight, it goes automatic.</li>
         <li>VS mode (against another person) doesn't change.</li>
       </ul>
+      <div id="limitesEdad"></div>
     </div>
   </details>
 
@@ -627,7 +635,8 @@ const DEF = {
   DiscRandomizer:{RandomizeBreed:true,IncludeMoreMonsters:true,StatVariancePercent:20,GrowthVarianceSteps:1,LifespanVariancePercent:10,NatureVariance:30},
   ItemTolerance:{ToleranceStepPercent:10,MinimumEffectPercent:40,MaxTolerance:10,SharedTolerance:true,LifespanBaseChancePercent:0,
     LifespanChancePerItemPercent:2,LifespanMaxChancePercent:50,LifespanWeeksLost:1},
-  Leagues:{ExportOnSave:true}, CalendarioKokemon:{ShuffleSmall:true}};
+  Leagues:{ExportOnSave:true,AgeLimitsEnabled:true,AgeLimitBySubBreed:false,AgeReferenceLifespan:350,
+    AgeLimitE:12,AgeLimitD:18,AgeLimitC:27,AgeLimitB:36,AgeLimitA:48,AgeLimitS:0,AgeLifeTypeAdjust:false}, CalendarioKokemon:{ShuffleSmall:true}};
 function cfg(k){
   const [m, c] = k.split(".");
   if (m === "liga") return window.LIGA?.[c];
@@ -1236,6 +1245,81 @@ function armarLiga(){
   document.getElementById("pLiga").innerHTML = h;
 }
 
+// ---------- Límites de edad (Rivales Kokemon) ----------
+// Cada rank tiene una edad máxima para una especie de vida típica (AgeReferenceLifespan semanas). Cada especie la
+// estira o acorta según cuánto vive: modificador = vida ÷ referencia, de a 0,05. La vida es la de la sub-raza
+// (AgeLimitBySubBreed) o la mediana de las sub-razas de la especie. Con AgeLifeTypeAdjust, Precocious resta y LateBloom
+// suma 0,10 en E y D y 0,05 en C y B. El Editor Kokemon hace la misma cuenta (LimitesEdad.cs).
+const LIFE_TYPES = ["Normal","Precocious","LateBloom","Sustainable","Prodigy"];
+const RANKS_EDAD = ["E","D","C","B","A","S"];
+function vidaEspecie(p){
+  const vs = (window.ESPECIES || []).filter(e => e.p === p).map(e => e.v).sort((a, b) => a - b);
+  if (!vs.length) return null;
+  const m = vs.length >> 1;
+  return vs.length % 2 ? vs[m] : (vs[m - 1] + vs[m]) / 2;
+}
+// Modificador en centésimas (100 = 1,00).
+function modificadorEdad(e, vidas){
+  const vida = cfg("Leagues.AgeLimitBySubBreed") ? e.v : vidas[e.p];
+  return Math.round(vida * 20 / cfg("Leagues.AgeReferenceLifespan")) * 5;
+}
+// Tope en meses de un rank, o null si no tiene límite.
+function topeEdad(e, rank, vidas){
+  const base = cfg("Leagues.AgeLimit" + rank);
+  if (!base) return null;
+  let mod = modificadorEdad(e, vidas);
+  if (cfg("Leagues.AgeLifeTypeAdjust")) mod += (e.t === 1 ? -1 : e.t === 2 ? 1 : 0) * ({E:10,D:10,C:5,B:5}[rank] || 0);
+  return Math.round(base * mod / 100);
+}
+const edadTexto = m => m == null ? "–" : L({es:`${Math.floor(m / 12)}a ${m % 12}m`, en:`${Math.floor(m / 12)}y ${m % 12}m`});
+function armarEdades(){
+  const div = document.getElementById("limitesEdad"); if (!div) return;
+  const esp = window.ESPECIES;
+  if (!cfg("Leagues.AgeLimitsEnabled")) { div.innerHTML = ""; return; }
+  const ranks = RANKS_EDAD.filter(r => cfg("Leagues.AgeLimit" + r));
+  const porSub = cfg("Leagues.AgeLimitBySubBreed"), ajuste = cfg("Leagues.AgeLifeTypeAdjust");
+  let h = `<h3>${L({es:"Límites de edad",en:"Age limits"})}</h3><ul>` +
+    `<li>${L({es:"Para competir en un rank, el monstruo no puede pasar la edad máxima de su especie en ese rank.",
+      en:"To compete in a rank, a monster can't be older than its species' maximum age for that rank."})}</li>` +
+    `<li>${L({es:`Para una especie de vida típica (Lifespan ${cfg("Leagues.AgeReferenceLifespan")} semanas) los topes son: `,
+      en:`For a species with a typical lifespan (${cfg("Leagues.AgeReferenceLifespan")} weeks) the caps are: `})}` +
+      RANKS_EDAD.map(r => `<b>${r}</b> ${cfg("Leagues.AgeLimit" + r) ? edadTexto(cfg("Leagues.AgeLimit" + r)) : L({es:"sin límite",en:"no limit"})}`).join(", ") + `.</li>` +
+    `<li>${L(porSub
+      ? {es:"Cada sub-raza los estira o acorta según su Lifespan: las que viven más llegan más tarde a su mejor momento.",
+         en:"Each sub-breed stretches or shrinks them by its lifespan: longer-lived ones reach their prime later."}
+      : {es:"Cada especie los estira o acorta según su Lifespan típico (el de la mayoría de sus sub-razas): las que viven más llegan más tarde a su mejor momento.",
+         en:"Each species stretches or shrinks them by its typical lifespan (that of most of its sub-breeds): longer-lived ones reach their prime later."})}</li>` +
+    (ajuste ? `<li>${L({es:"Los Precocious tienen un tope más corto en E, D, C y B, y los LateBloom uno más largo.",
+      en:"Precocious monsters get a shorter cap in E, D, C and B, and LateBloom ones a longer one."})}</li>` : "") +
+    `<li class="admin"><span class="tag-admin">Admin</span>${L({es:"En la pestaña Competencias del Editor Kokemon, los participantes que se pasan del tope del rango de la competencia quedan marcados.",
+      en:"In the Kokemon Editor's Competitions tab, participants over the cap for the competition's rank are flagged."})}</li></ul>`;
+  if (!esp){ div.innerHTML = h; return; }
+  const vidas = {};
+  for (const e of esp) if (!(e.p in vidas)) vidas[e.p] = vidaEspecie(e.p);
+  // Ordenadas por especie (la sub-raza pura primero) y nombre.
+  const orden = [...esp].sort((a, b) => RAZAS[a.p].localeCompare(RAZAS[b.p]) || (b.p === b.s) - (a.p === a.s) || a.n.localeCompare(b.n));
+  const filas = orden.map(e => {
+    const pura = e.p === e.s;
+    const sub = e.s < RAZAS.length ? RAZAS[e.s] : "???";
+    const txt = `${e.n} ${RAZAS[e.p]} ${sub}`.toLowerCase();
+    return `<tr data-q="${esc(txt)}"${pura ? "" : ' class="hidden"'} data-pura="${pura ? 1 : 0}"><td><b>${esc(e.n)}</b><span class="note">${esc(RAZAS[e.p])} / ${esc(sub)}${e.o ? " · More Monsters" : ""}</span></td>` +
+      `<td class="num">${porSub ? e.v : Math.round(vidas[e.p])}</td><td>${LIFE_TYPES[e.t] || "?"}</td><td class="num">${L({es:(modificadorEdad(e, vidas) / 100).toFixed(2).replace(".", ","),en:(modificadorEdad(e, vidas) / 100).toFixed(2)})}</td>` +
+      ranks.map(r => `<td class="num">${edadTexto(topeEdad(e, r, vidas))}</td>`).join("") + `</tr>`;
+  }).join("");
+  h += `<p class="note">${L({es:"La tabla muestra una fila por especie. Escribí el nombre de tu monstruo o de su especie para ver sus sub-razas.",
+      en:"The table shows one row per species. Type your monster's or its species' name to see its sub-breeds."})}` +
+    (porSub ? "" : ` ${L({es:"Lifespan es el típico de la especie.",en:"Lifespan is the species' typical one."})}`) + `</p>` +
+    `<input type="search" id="qEdad" placeholder="${esc(L({es:"Buscar especie o sub-raza (ej.: Bossy, Golem)…",en:"Search species or sub-breed (e.g. Bossy, Golem)…"}))}">` +
+    `<div class="tablewrap"><table><thead><tr><th>${L({es:"Monstruo",en:"Monster"})}</th><th class="num">Lifespan</th><th>Life type</th>` +
+    `<th class="num">${L({es:"Modif.",en:"Mod."})}</th>${ranks.map(r => `<th class="num">${r}</th>`).join("")}</tr></thead><tbody>${filas}</tbody></table></div>`;
+  div.innerHTML = h;
+  const q = document.getElementById("qEdad");
+  q.addEventListener("input", () => {
+    const t = q.value.trim().toLowerCase();
+    div.querySelectorAll("tbody tr").forEach(tr => tr.classList.toggle("hidden", t ? !tr.dataset.q.includes(t) : tr.dataset.pura !== "1"));
+  });
+}
+
 // Pestañas: Guía (todo lo de siempre) y Liga (solo si hay datos de la liga).
 let PESTANA = "guia";
 function ponerPestana(p){
@@ -1297,6 +1381,7 @@ function ponerIdioma(i){
   document.getElementById("tema").title = L({es:"Cambiar tema",en:"Change theme"});
   armar();
   armarLiga();
+  armarEdades();
   aplicarConfig(document);
   restaurarAbiertas();
   ponerPestana(PESTANA);

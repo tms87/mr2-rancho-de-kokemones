@@ -41,6 +41,11 @@ public sealed class LeagueMonster
     [JsonPropertyName("agallas")] public byte GutsRate { get; set; }
     [JsonPropertyName("especiales")] public ushort BattleSpecials { get; set; }
 
+    /// <summary>Edad en semanas al exportarlo (48 por año). Solo los exportados; null en los rivales hechos a mano.</summary>
+    [JsonPropertyName("edad")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? AgeWeeks { get; set; }
+
     /// <summary>Dónde estaba en la grabación exportada ("rancho", "congelador 3").</summary>
     [JsonPropertyName("lugar")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
