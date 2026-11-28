@@ -173,15 +173,8 @@ public sealed partial class Ventana
             if (fila.Tag is not Rival r || fila.Cells["Marcar"].Value is not true) continue;
             if (EnBoveda(r) != null) { repetidos.Add(r.Nombre); continue; }
 
-            var copia = new Rival { Archivo = "", Datos = r.Datos.DeepClone().AsObject() };
-            Directory.CreateDirectory(_repo.Boveda);
-            // Dos monstruos con el mismo nombre y raza (de distintos jugadores, o el mismo más grande): "Nombre_X-Y 2.json".
-            var baseNombre = Path.GetFileNameWithoutExtension(copia.NombreArchivo());
-            var destino = Path.Combine(_repo.Boveda, baseNombre + ".json");
-            for (var n = 2; File.Exists(destino); n++) destino = Path.Combine(_repo.Boveda, $"{baseNombre} {n}.json");
-            copia.Guardar(destino);
+            CopiarABoveda(r);
             guardados.Add(r.Nombre);
-            _boveda.Add(Rival.Leer(destino));
         }
 
         CargarBoveda();
@@ -196,11 +189,38 @@ public sealed partial class Ventana
                         + (repetidos.Count > 0 ? T($"\n\nYa estaban: {string.Join(", ", repetidos)}.", $"\n\nAlready there: {string.Join(", ", repetidos)}.") : ""), T("Bóveda", "Vault"));
     }
 
+    /// <summary>Guarda una copia del monstruo en la bóveda y la suma a la lista en memoria.</summary>
+    private void CopiarABoveda(Rival r)
+    {
+        var copia = new Rival { Archivo = "", Datos = r.Datos.DeepClone().AsObject() };
+        Directory.CreateDirectory(_repo.Boveda);
+        // Dos monstruos con el mismo nombre y raza (de distintos jugadores, o el mismo más grande): "Nombre_X-Y 2.json".
+        var baseNombre = Path.GetFileNameWithoutExtension(copia.NombreArchivo());
+        var destino = Path.Combine(_repo.Boveda, baseNombre + ".json");
+        for (var n = 2; File.Exists(destino); n++) destino = Path.Combine(_repo.Boveda, $"{baseNombre} {n}.json");
+        copia.Guardar(destino);
+        _boveda.Add(Rival.Leer(destino));
+    }
+
+    /// <summary>
+    ///     Si un rival de jugadores y uno de la bóveda son el mismo monstruo: mismos bytes o, sin ellos, misma raza, stats
+    ///     y entrenador (el nombre no cuenta, porque en la lista de rivales se puede cambiar).
+    /// </summary>
+    private static bool MismoMonstruo(Rival rival, Rival deBoveda) => rival.Completo
+        ? (string?)deBoveda.Datos["crudo"] == (string?)rival.Datos["crudo"]
+        : deBoveda.Raza == rival.Raza && deBoveda.Total == rival.Total && deBoveda.Entrenador == rival.Entrenador;
+
+    private bool EsRival(Rival deBoveda) => _lista.Any(x => MismoMonstruo(x, deBoveda));
+
     // ---- Bóveda ----
 
     private void CargarBoveda()
     {
-        _boveda = _repo.LeerRivales(_repo.Boveda).OrderBy(r => r.Nombre).ThenBy(r => Path.GetFileName(r.Archivo)).ToList();
+        _boveda = _repo.LeerRivales(_repo.Boveda);
+        // Todos los rivales de jugadores están también en la bóveda: los que faltan (por ejemplo, los agregados antes de
+        // que existiera) se copian acá.
+        foreach (var r in _lista.Where(r => !_boveda.Any(b => MismoMonstruo(r, b))).ToList()) CopiarABoveda(r);
+        _boveda = _boveda.OrderBy(r => r.Nombre).ThenBy(r => Path.GetFileName(r.Archivo)).ToList();
         _gridBoveda.Rows.Clear();
         foreach (var r in _boveda)
         {
@@ -252,9 +272,23 @@ public sealed partial class Ventana
         if (marcados.Count == 0 && _gridBoveda.CurrentRow?.Tag is Rival actual) marcados.Add(actual);
         if (marcados.Count == 0) { MessageBox.Show(T("Elegí un monstruo de la bóveda.", "Pick a monster from the vault."), T("Bóveda", "Vault")); return; }
 
+        // Los rivales tienen que estar en la bóveda: para sacarlos, primero se quitan de la lista de rivales.
+        var rivales = marcados.Where(EsRival).ToList();
+        marcados = marcados.Except(rivales).ToList();
+        if (marcados.Count == 0)
+        {
+            MessageBox.Show(T($"{string.Join(", ", rivales.Select(m => m.Nombre))}: son rivales, y todos los rivales están en la bóveda. Para sacarlos, primero quitalos de la pestaña Rivales.",
+                $"{string.Join(", ", rivales.Select(m => m.Nombre))}: they are rivals, and every rival is in the vault. To take them out, first remove them in the Rivals tab."), T("Bóveda", "Vault"));
+            return;
+        }
+
         var nombres = string.Join(", ", marcados.Select(m => m.Nombre));
-        if (MessageBox.Show(T($"¿Quitar de la bóveda: {nombres}?\n\nLos que ya agregaste como rivales o a una competencia se quedan ahí.",
-                    $"Remove from the vault: {nombres}?\n\nThe ones you already added as rivals or to a competition stay there."),
+        if (MessageBox.Show(T($"¿Quitar de la bóveda: {nombres}?\n\nLos que ya agregaste a una competencia se quedan ahí.",
+                        $"Remove from the vault: {nombres}?\n\nThe ones you already added to a competition stay there.")
+                    + (rivales.Count > 0
+                        ? T($"\n\nNo se quitan, porque son rivales: {string.Join(", ", rivales.Select(m => m.Nombre))}.",
+                            $"\n\nNot removed, because they are rivals: {string.Join(", ", rivales.Select(m => m.Nombre))}.")
+                        : ""),
                 T("Bóveda", "Vault"), MessageBoxButtons.YesNo) != DialogResult.Yes) return;
         foreach (var m in marcados) File.Delete(m.Archivo);
         CargarBoveda();
