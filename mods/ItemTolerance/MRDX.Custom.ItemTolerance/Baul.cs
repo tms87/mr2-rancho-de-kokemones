@@ -173,27 +173,74 @@ public unsafe partial class Mod
         }
     }
 
-    /// <summary>Al empezar un mes: todos los disc chips del inventario pasan al baúl y el resto se corre.</summary>
-    private void GuardarChipsEnBaul()
+    /// <summary>
+    ///     Al empezar un mes: los disc chips del inventario pasan al baúl y el resto se corre. Los que entraron durante
+    ///     la última semana del mes que termina (por ejemplo, el premio de un torneo de la semana 4) se quedan en el
+    ///     inventario un mes más, para que se puedan vender; pasan al baúl al empezar el mes siguiente.
+    /// </summary>
+    private void GuardarChipsEnBaul(uint semanaAnterior)
     {
         var inv = Inventario;
-        var quedan = new List<uint>();
-        var movidos = 0;
-        for (var i = 0; i < Lugares && inv[i] != Vacio; i++)
+        var n = 0;
+        while (n < Lugares && inv[n] != Vacio) n++;
+
+        // Cuántos de cada tipo se quedan: los que hay de más respecto de la foto de la última semana. Solo vale la foto
+        // de la semana desde la que se pasa de mes (si se salteó la última semana, no hay chips nuevos que cuidar).
+        var seQuedan = new Dictionary<uint, int>();
+        if (_data.SemanaFoto == semanaAnterior && EsUltimaSemana(semanaAnterior))
         {
-            if (EsChip(inv[i]))
-            {
-                _data.Baul[(int)inv[i]] = _data.Baul.GetValueOrDefault((int)inv[i]) + 1;
-                movidos++;
-            }
-            else
-                quedan.Add(inv[i]);
+            for (var i = 0; i < n; i++)
+                if (EsChip(inv[i]))
+                    seQuedan[inv[i]] = seQuedan.GetValueOrDefault(inv[i]) + 1;
+            foreach (var id in seQuedan.Keys.ToList())
+                seQuedan[id] = Math.Max(0, seQuedan[id] - _data.ChipsUltimaSemana.GetValueOrDefault((int)id));
         }
 
+        // Se recorre desde el final: los últimos de cada tipo son los que entraron recién.
+        var quedan = new List<uint>();
+        int movidos = 0, retenidos = 0;
+        for (var i = n - 1; i >= 0; i--)
+        {
+            var id = inv[i];
+            if (!EsChip(id))
+                quedan.Add(id);
+            else if (seQuedan.GetValueOrDefault(id) > 0)
+            {
+                seQuedan[id]--;
+                quedan.Add(id);
+                retenidos++;
+            }
+            else
+            {
+                _data.Baul[(int)id] = _data.Baul.GetValueOrDefault((int)id) + 1;
+                movidos++;
+            }
+        }
+
+        _data.ChipsUltimaSemana.Clear();
+        _data.SemanaFoto = -1;
+
+        if (retenidos > 0)
+            Log($"Mes nuevo: {retenidos} disc chips conseguidos en la última semana se quedan en el inventario este mes.",
+                Color.LightGreen);
         if (movidos == 0) return;
+        quedan.Reverse();
         for (var i = 0; i < Lugares; i++) inv[i] = i < quedan.Count ? quedan[i] : Vacio;
         Log($"Mes nuevo: {movidos} disc chips pasaron al baúl ({_data.Baul.Values.Sum()} en total, " +
             $"{_data.Baul.Count} tipos).", Color.LightGreen);
+    }
+
+    /// <summary>Al empezar la última semana del mes: foto de los disc chips del inventario.</summary>
+    private void FotoChipsUltimaSemana(uint semana)
+    {
+        var inv = Inventario;
+        _data.ChipsUltimaSemana.Clear();
+        for (var i = 0; i < Lugares && inv[i] != Vacio; i++)
+            if (EsChip(inv[i]))
+                _data.ChipsUltimaSemana[(int)inv[i]] = _data.ChipsUltimaSemana.GetValueOrDefault((int)inv[i]) + 1;
+        _data.SemanaFoto = semana;
+        if (_config.VerboseLog)
+            Log($"  Última semana del mes: {_data.ChipsUltimaSemana.Values.Sum()} disc chips en el inventario.");
     }
 
     /// <summary>Diagnóstico: los disc chips del baúl vuelven al inventario, en los lugares libres.</summary>
@@ -225,4 +272,7 @@ public unsafe partial class Mod
 
     /// <summary>¿Entre las dos semanas empezó un mes? (el contador va 12 semanas atrás: semana 0 = mes 4, semana 1).</summary>
     private static bool EmpiezaMes(uint antes, uint despues) => (despues + 12) / 4 > (antes + 12) / 4;
+
+    /// <summary>¿Es la semana 4 de su mes? (mismo contador que <see cref="EmpiezaMes" />).</summary>
+    private static bool EsUltimaSemana(uint semana) => (semana + 12) % 4 == 3;
 }
