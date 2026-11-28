@@ -16,6 +16,10 @@
     <Using Include="EditorKokemon.Textos" Static="true" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Vida y life type de cada sub-raza, para los limites de edad (LimitesEdad.cs). -->
+    <EmbeddedResource Include="..\..\configuracion\especies.json" LogicalName="EditorKokemon.especies.json" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Lee WebP (muchas IA guardan WebP con extension .png), PNG, JPG, etc. -->
     <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
   </ItemGroup>

@@ -12,6 +12,10 @@ public static class Exportacion
 {
     public const int Registro = 0x20C, Cabecera = 8;
 
+    // Edad en semanas: en los últimos 4 bytes de la cabecera (el IMonster de MRDX Base la lee en el offset 0 de su
+    // estructura, que empieza 4 bytes antes de las razas).
+    private const int OffEdadEnRegistro = 4;
+
     // Monstruo (desde el final de la cabecera):
     private const int OffGenusMain = 0x00, OffGenusSub = 0x04;
     private const int OffLife = 0x08, OffPower = 0x0A, OffDefense = 0x0C, OffSkill = 0x0E, OffSpeed = 0x10, OffIntelligence = 0x12;
@@ -61,6 +65,7 @@ public static class Exportacion
             Techniques = techs,
             ArenaSpeed = p[OffArenaSpeed], GutsRate = p[OffGutsRate],
             BattleSpecials = U16(p, OffBattleSpecials),
+            AgeWeeks = BitConverter.ToUInt16(r.Slice(OffEdadEnRegistro, 2)),
             Place = donde,
             Raw = Convert.ToBase64String(r[..Registro])
         };

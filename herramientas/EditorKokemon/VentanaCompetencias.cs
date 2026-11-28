@@ -98,6 +98,7 @@ public sealed partial class Ventana
         g3.Controls.Add(new Label { Text = T("Rango:", "Rank:"), AutoSize = true, Margin = new Padding(3, 8, 3, 3) });
         _cRango = Combo(new object[] { SinRango }.Concat(Datos.Rangos).ToArray());
         _cRango.Width = 90;
+        _cRango.SelectedIndexChanged += (_, _) => { if (!_cCargando) MostrarCompetencia(); };
         g3.Controls.Add(_cRango);
         g3.Controls.Add(new Label { Text = T("Entrenador:", "Trainer:"), AutoSize = true, Margin = new Padding(9, 8, 3, 3) });
         _cEntrenador = new TextBox { Width = 90, MaxLength = 8, Text = "Kokemon" };
@@ -144,6 +145,7 @@ public sealed partial class Ventana
         g.Columns.Add(Solo("Nombre", 120));
         g.Columns.Add(Solo("Raza", 150));
         g.Columns.Add(Solo("Rango", 50));
+        g.Columns.Add(Solo("Edad", 60));
         g.Columns.Add(Solo("Total", 55));
         g.Columns.Add(Solo("Origen", 230));
         return g;
@@ -188,7 +190,7 @@ public sealed partial class Ventana
             var origen = (string?)r.Datos["origen"] ?? "exportado";
             var m = MonstruoGuardado.DeJson(r.Datos, origen);
             if (m.Crudo.Length != MonstruoGuardado.Tamano) continue;
-            var i = _cGrabacion.Rows.Add(m.Nombre, m.Raza, m.Rango, m.Total, origen);
+            var i = _cGrabacion.Rows.Add(m.Nombre, m.Raza, m.Rango, m.Edad, m.Total, origen);
             _cGrabacion.Rows[i].Tag = m;
         }
 
@@ -208,7 +210,7 @@ public sealed partial class Ventana
             {
                 var origen = $"{(r == 15 ? "Auto" : $"ranura {r}")} ({fecha}), {m.Lugar}";
                 var mm = new MonstruoGuardado { Crudo = m.Crudo, Lugar = origen };
-                var i = _cGrabacion.Rows.Add(mm.Nombre, mm.Raza, mm.Rango, mm.Total, origen);
+                var i = _cGrabacion.Rows.Add(mm.Nombre, mm.Raza, mm.Rango, mm.Edad, mm.Total, origen);
                 _cGrabacion.Rows[i].Tag = mm;
             }
 
@@ -323,15 +325,29 @@ public sealed partial class Ventana
     private void MostrarCompetencia()
     {
         _cCompetencia.Rows.Clear();
+        // Límites de edad: los participantes que se pasan del tope del rango de la competencia quedan marcados.
+        var rango = _cRango.SelectedItem as string is { } r && r != SinRango ? r : null;
+        var limites = new LimitesEdad(_repo.Raiz);
+        var pasados = new List<string>();
         foreach (var m in _cParticipantes)
         {
-            var i = _cCompetencia.Rows.Add(m.Nombre, m.Raza, m.Rango, m.Total, m.Lugar);
-            _cCompetencia.Rows[i].Tag = m;
+            var i = _cCompetencia.Rows.Add(m.Nombre, m.Raza, m.Rango, m.Edad, m.Total, m.Lugar);
+            var fila = _cCompetencia.Rows[i];
+            fila.Tag = m;
+            if (rango == null || limites.Tope(m.Principal, m.Sub, rango) is not { } tope || m.EdadMeses <= tope) continue;
+            fila.DefaultCellStyle.BackColor = Color.MistyRose;
+            fila.DefaultCellStyle.ForeColor = Color.DarkRed;
+            fila.Cells[3].ToolTipText = T($"Se pasa del tope de edad del rango {rango} para su especie: {LimitesEdad.Texto(tope)}.",
+                $"Over its species' age cap for rank {rango}: {LimitesEdad.Texto(tope)}.");
+            pasados.Add($"{m.Nombre} ({m.Edad} > {LimitesEdad.Texto(tope)})");
         }
 
-        _cAviso.Text = File.Exists(ArchivoCompetencia)
+        _cAviso.Text = (File.Exists(ArchivoCompetencia)
             ? T($"Ranura {SlotElegido}: {_cParticipantes.Count} de {MaxParticipantes} participantes.", $"Slot {SlotElegido}: {_cParticipantes.Count} of {MaxParticipantes} participants.")
-            : T($"Ranura {SlotElegido}: libre ({_cParticipantes.Count} de {MaxParticipantes} participantes, sin guardar).", $"Slot {SlotElegido}: free ({_cParticipantes.Count} of {MaxParticipantes} participants, not saved).");
+            : T($"Ranura {SlotElegido}: libre ({_cParticipantes.Count} de {MaxParticipantes} participantes, sin guardar).", $"Slot {SlotElegido}: free ({_cParticipantes.Count} of {MaxParticipantes} participants, not saved).")) +
+            (pasados.Count > 0
+                ? T($" Se pasan del tope de edad del rango {rango}: {string.Join(", ", pasados)}.", $" Over the rank {rango} age cap: {string.Join(", ", pasados)}.")
+                : "");
     }
 
     private void AgregarParticipante(MonstruoGuardado? m)

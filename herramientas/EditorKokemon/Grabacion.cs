@@ -23,6 +23,11 @@ public sealed class MonstruoGuardado
     public string Rango => Crudo[Ini + 0x18A] is var r && r < 6 ? "EDCBAS"[r].ToString() : "?";
     public int Total => Enumerable.Range(0, 6).Sum(i => BitConverter.ToUInt16(Crudo, Ini + 0x08 + i * 2));
 
+    /// <summary>Edad en semanas (48 por año): los últimos 4 bytes de la cabecera, como la exporta Rivales Kokemon.</summary>
+    public int EdadSemanas => BitConverter.ToUInt16(Crudo, 4);
+    public int EdadMeses => EdadSemanas / 4;
+    public string Edad => LimitesEdad.Texto(EdadMeses);
+
     public string Nombre
     {
         get
