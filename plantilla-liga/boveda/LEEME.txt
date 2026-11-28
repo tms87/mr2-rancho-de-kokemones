@@ -1,0 +1,8 @@
+Bóveda de la liga
+
+Monstruos guardados de los exportados (los del administrador o los que subieron los jugadores), un archivo
+.json por monstruo, con el mismo formato que los exportados.
+
+Desde acá se suman a la lista de rivales o se eligen como participantes de una competencia. No se copian
+a la instalación de los jugadores: es solo para el administrador.
+Los arma el Editor Kokemon (pestaña Bóveda).

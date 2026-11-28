@@ -703,9 +703,16 @@ public sealed partial class Ventana : Form
         }
     }
 
+    /// <summary>
+    ///     Las rutas del contenido que están en disco o en git. Con una que no está en ningún lado (boveda\ hasta que se
+    ///     guarda el primer monstruo) git add y git commit fallan.
+    /// </summary>
+    private string[] RutasContenido() => _repo.Contenido
+        .Where(p => Path.Exists(Path.Combine(_repo.Raiz, p)) || Git("ls-files", "--", p).Salida != "").ToArray();
+
     private void ActualizarEstadoGit()
     {
-        var (_, estado) = Git(["status", "--porcelain", "--", .. _repo.Contenido]);
+        var (_, estado) = Git(["status", "--porcelain", "--", .. RutasContenido()]);
         var (_, rama) = Git("branch", "--show-current");
         _gEstado.Text = T($"Rama: {rama}\r\n\r\n", $"Branch: {rama}\r\n\r\n") + (estado == "" ? T("No hay cambios de contenido para subir.", "There are no content changes to upload.") :
             T("Cambios para subir (M = modificado, ?? = nuevo, D = borrado):\r\n", "Changes to upload (M = modified, ?? = new, D = deleted):\r\n") + estado.Replace("\n", "\r\n"));
@@ -717,7 +724,7 @@ public sealed partial class Ventana : Form
         if (problemas.Count > 0) { MessageBox.Show(T("Antes de subir, corregí:\n", "Before uploading, fix:\n") + string.Join("\n", problemas), T("Subir", "Upload")); return; }
         var (_, rama) = Git("branch", "--show-current");
         if (rama != "main") { MessageBox.Show(T($"Estás en la rama \"{rama}\". El lanzador baja el contenido de main.", $"You are on branch \"{rama}\". The launcher downloads the content from main."), T("Subir", "Upload")); return; }
-        var (_, estado) = Git(["status", "--porcelain", "--", .. _repo.Contenido]);
+        var (_, estado) = Git(["status", "--porcelain", "--", .. RutasContenido()]);
         if (estado == "") { MessageBox.Show(T("No hay cambios de contenido para subir.", "There are no content changes to upload."), T("Subir", "Upload")); return; }
         if (MessageBox.Show(T("¿Subir estos cambios a GitHub (main)?\n\n", "Upload these changes to GitHub (main)?\n\n") + estado, T("Subir", "Upload"), MessageBoxButtons.YesNo) != DialogResult.Yes) return;
 
@@ -727,8 +734,9 @@ public sealed partial class Ventana : Form
         {
             var mensaje = _gMensaje.Text.Trim() == "" ? T("Contenido de la liga", "League content") : _gMensaje.Text.Trim();
             var pasos = new List<string[]>();
-            pasos.Add(new[] { "add", "-A", "--" }.Concat(_repo.Contenido).ToArray());
-            pasos.Add(new[] { "commit", "-m", mensaje, "--" }.Concat(_repo.Contenido).ToArray());
+            var rutas = RutasContenido();
+            pasos.Add(new[] { "add", "-A", "--" }.Concat(rutas).ToArray());
+            pasos.Add(new[] { "commit", "-m", mensaje, "--" }.Concat(rutas).ToArray());
             pasos.Add(new[] { "pull", "--rebase", "--autostash" });
             pasos.Add(new[] { "push", "origin", "main" });
             foreach (var paso in pasos)

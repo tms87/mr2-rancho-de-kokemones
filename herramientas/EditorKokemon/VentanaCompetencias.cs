@@ -186,9 +186,16 @@ public sealed partial class Ventana
             _cGrabacion.Rows[i].Tag = m;
         }
 
-        _cAviso.Text = _cGrabacion.Rows.Count > 0
-            ? T($"{_cGrabacion.Rows.Count} monstruos en la bóveda.", $"{_cGrabacion.Rows.Count} monsters in the vault.")
-            : T("La bóveda está vacía: guardá monstruos de los exportados en la pestaña Bóveda.", "The vault is empty: save monsters from the exports in the Vault tab.");
+        var sinDatos = _repo.LeerRivales(_repo.Boveda).Count - _cGrabacion.Rows.Count;
+        var aviso = sinDatos > 0
+            ? T($" {sinDatos} no aparecen porque son de un exportado viejo, sin los datos completos del monstruo.",
+                $" {sinDatos} don't show up because they come from an old export, without the monster's full data.")
+            : "";
+        _cAviso.Text = (_cGrabacion.Rows.Count > 0
+            ? T($"{_cGrabacion.Rows.Count} monstruos de la bóveda.", $"{_cGrabacion.Rows.Count} monsters from the vault.")
+            : sinDatos > 0
+                ? T("Ningún monstruo de la bóveda sirve para una competencia.", "No monster in the vault can go into a competition.")
+                : T("La bóveda está vacía: guardá monstruos de los exportados en la pestaña Bóveda.", "The vault is empty: save monsters from the exports in the Vault tab.")) + aviso;
     }
 
     private void LeerGrabacion()
