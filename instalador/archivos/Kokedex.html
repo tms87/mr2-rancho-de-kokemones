@@ -203,9 +203,10 @@ html[data-pestana="liga"] #q,html[data-pestana="liga"] #abrirTodo,html[data-pest
         <h3>Editor Kokemon</h3>
         <p>Se abre con <b>Editor Kokemon.bat</b>, en la carpeta de la liga.</p>
         <ul>
-          <li><b>Rivales:</b> la lista de cada liga (E a S). <i>Recibidos (GitHub)</i> trae los exportados que subieron los jugadores<span data-si="liga.repo"> (<a data-href="exportados" target="_blank" rel="noopener">issues con la etiqueta <code>exportado</code></a>)</span>, que se bajan al abrir el editor; marcás los que querés y los agregás como rivales. Descartar uno cierra su issue.</li>
+          <li><b>Bóveda:</b> arriba, los archivos de exportados (los tuyos, o con <i>Recibidos (GitHub)</i> los que subieron los jugadores<span data-si="liga.repo">, <a data-href="exportados" target="_blank" rel="noopener">issues con la etiqueta <code>exportado</code></a></span>, que se bajan al abrir el editor). Elegís un archivo a la izquierda, ves sus monstruos a la derecha y guardás en la bóveda los que te interesan; descartar un archivo recibido cierra su issue. Abajo está la bóveda: desde ahí los sumás como rivales, o los elegís en <b>Competencias</b>.</li>
+          <li><b>Rivales:</b> la lista de cada liga (E a S), con la versión y la liga de cada uno.</li>
           <li><b>Torneos</b> y <b>Banners:</b> los torneos nuevos del calendario, con su nombre, premio, bonus y banner.</li>
-          <li><b>Competencias:</b> las grabaciones de las ranuras 8 a 14, con los participantes sacados de una grabación o de los exportados (hasta 20 por grabación).</li>
+          <li><b>Competencias:</b> las grabaciones de las ranuras 8 a 14, con los participantes sacados de una grabación o de la bóveda (hasta 20 por grabación).</li>
           <li><b>Subir a GitHub:</b> publica los cambios para todos.</li>
         </ul>
         <h3>Versión del Rancho y configuración</h3>
@@ -246,9 +247,10 @@ html[data-pestana="liga"] #q,html[data-pestana="liga"] #abrirTodo,html[data-pest
         <h3>Kokemon Editor</h3>
         <p>Open it with <b>Editor Kokemon.bat</b>, in the league folder.</p>
         <ul>
-          <li><b>Rivals:</b> each league's list (E to S). <i>Received (GitHub)</i> brings the exports players uploaded<span data-si="liga.repo"> (<a data-href="exportados" target="_blank" rel="noopener">issues labeled <code>exportado</code></a>)</span>, downloaded when the editor opens; check the ones you want and add them as rivals. Discarding one closes its issue.</li>
+          <li><b>Vault:</b> at the top, the export files (yours, or with <i>Received (GitHub)</i> the ones players uploaded<span data-si="liga.repo">, <a data-href="exportados" target="_blank" rel="noopener">issues labeled <code>exportado</code></a></span>, downloaded when the editor opens). Pick a file on the left, see its monsters on the right and save the ones you want in the vault; discarding a received file closes its issue. The vault is below: from there you add them as rivals, or pick them in <b>Competitions</b>.</li>
+          <li><b>Rivals:</b> each league's list (E to S), with each one's version and league.</li>
           <li><b>Tournaments</b> and <b>Banners:</b> the calendar's new tournaments, with their name, prize, bonus and banner.</li>
-          <li><b>Competitions:</b> the recordings for slots 8 to 14, with participants taken from a save or from the exports (up to 20 per recording).</li>
+          <li><b>Competitions:</b> the recordings for slots 8 to 14, with participants taken from a save or from the vault (up to 20 per recording).</li>
           <li><b>Upload to GitHub:</b> publishes the changes for everyone.</li>
         </ul>
         <h3>Rancho version and settings</h3>
@@ -362,14 +364,14 @@ html[data-pestana="liga"] #q,html[data-pestana="liga"] #abrirTodo,html[data-pest
         <li data-si="RanchRules.YearlyBackup">Cada enero se hace una copia automática en las ranuras 1 a 7, rotando. Son una red de seguridad, no para hacer trampa.</li>
         <li data-si="RanchRules.YearlyBackup"><b>Las copias anuales son las que se usan para competir en el modo versus.</b></li>
         <li><b>Las ranuras 8 a 14 son para competencias:</b> tienen los participantes de cada competencia (en el congelador, con el entrenador "Kokemon"). Las carga el Administrador de la Liga Kokemon, llegan con las actualizaciones y aparecen después del primer guardado de cada sesión. En el modo VS elegís esa ranura y quedan registrados. Si cargás una para jugar, no se guarda nada (tampoco el autoguardado): la próxima vez que la cargues está igual, y tu partida (Auto) no se toca.</li>
-        <li class="admin"><span class="tag-admin">Admin</span>Las armás en la pestaña <b>Competencias</b> del Editor Kokemon: elegís la ranura, el nombre y el número de grabación, y sumás participantes de una grabación o de los exportados. Varias grabaciones de la misma competencia comparten rango y reglas. Se publican con <b>Subir a GitHub</b>.</li>
+        <li class="admin"><span class="tag-admin">Admin</span>Las armás en la pestaña <b>Competencias</b> del Editor Kokemon: elegís la ranura, el nombre y el número de grabación, y sumás participantes de una grabación o de la bóveda. Varias grabaciones de la misma competencia comparten rango y reglas. Se publican con <b>Subir a GitHub</b>.</li>
       </ul>
       <ul lang="en">
         <li>Whatever slot you pick, <b>the game always saves to the Auto slot</b>, so you can't save before something and reload.</li>
         <li data-si="RanchRules.YearlyBackup">Every January an automatic copy goes to slots 1 to 7, rotating. They are a safety net, not a way to cheat.</li>
         <li data-si="RanchRules.YearlyBackup"><b>The yearly copies are the ones used to compete in versus mode.</b></li>
         <li><b>Slots 8 to 14 are for competitions:</b> they hold each competition's participants (in the freezer, with the trainer "Kokemon"). The Kokemon League admin loads them; they arrive with the updates and appear after the first save of each session. In VS mode you pick that slot and they get registered. If you load one to play, nothing is saved (not even the autosave): next time you load it, it's the same, and your game (Auto) is not touched.</li>
-        <li class="admin"><span class="tag-admin">Admin</span>You build them in the Kokemon Editor's <b>Competitions</b> tab: pick the slot, the name and the recording number, and add participants from a save or from the exports. Several recordings of the same competition share rank and rules. They are published with <b>Upload to GitHub</b>.</li>
+        <li class="admin"><span class="tag-admin">Admin</span>You build them in the Kokemon Editor's <b>Competitions</b> tab: pick the slot, the name and the recording number, and add participants from a save or from the vault. Several recordings of the same competition share rank and rules. They are published with <b>Upload to GitHub</b>.</li>
       </ul>
     </div>
   </details>
@@ -401,7 +403,7 @@ html[data-pestana="liga"] #q,html[data-pestana="liga"] #abrirTodo,html[data-pest
         <li data-si="Leagues.ExportOnSave"><b>Al empezar cada año, tu monstruo y los del congelador se exportan</b> (junto con la copia anual) en un archivo con la fecha del juego y tu entrenador, por ejemplo <code>1021-01-1 Gareth.json</code>.</li>
         <li><b>Para exportar cuando quieras, "MR2 Exportar grabacion"</b>: elegís una o más ranuras (también de grabaciones de antes del Rancho) y exporta sus monstruos igual que al empezar el año. Si ya hay un exportado con los mismos monstruos, no lo repite.</li>
         <li data-si="Leagues.ExportOnSave,liga.repo"><b>Para compartirlos, usá "MR2 Subir exportados"</b> (acceso directo en el escritorio): elegís qué exportados subir y le llegan al administrador de la liga, que puede sumarlos como rivales o a una competencia. La primera vez te pide la clave que te pasa el administrador por privado (es personal: no la compartas). Si la clave vence o no sirve, te avisa y te deja cargar otra.</li>
-        <li class="admin" data-si="liga.repo"><span class="tag-admin">Admin</span>Cada jugador necesita su clave (ver <a href="#administrar">Administrar la liga</a>). Lo que suben te llega como issues con la etiqueta <code>exportado</code>; en la pestaña <b>Rivales</b> del Editor Kokemon, con <i>Recibidos (GitHub)</i>, elegís cuáles sumar a la lista de cada liga.</li>
+        <li class="admin" data-si="liga.repo"><span class="tag-admin">Admin</span>Cada jugador necesita su clave (ver <a href="#administrar">Administrar la liga</a>). Lo que suben te llega como issues con la etiqueta <code>exportado</code>; en la pestaña <b>Bóveda</b> del Editor Kokemon, con <i>Recibidos (GitHub)</i>, guardás los que te interesan y después decidís cuáles van como rivales o a una competencia.</li>
         <li>FIMBA, los 4 grandes y los torneos especiales no cambian.</li>
       </ul>
       <ul lang="en">
@@ -410,7 +412,7 @@ html[data-pestana="liga"] #q,html[data-pestana="liga"] #abrirTodo,html[data-pest
         <li data-si="Leagues.ExportOnSave"><b>At the start of each year your monster and the ones in the freezer are exported</b> (along with the yearly copy) to a file named with the game date and your trainer, for example <code>1021-01-1 Gareth.json</code>.</li>
         <li><b>To export whenever you want, "MR2 Exportar grabacion"</b>: pick one or more slots (also saves from before the Rancho) and it exports their monsters just like at the start of the year. If there is already an export with the same monsters, it doesn't repeat it.</li>
         <li data-si="Leagues.ExportOnSave,liga.repo"><b>To share them, use "MR2 Subir exportados"</b> (desktop shortcut): pick which exports to upload and they reach the league admin, who can add them as rivals or to a competition. The first time it asks for the key the admin sends you privately (it's personal: don't share it). If the key expires or stops working, it tells you and lets you enter another one.</li>
-        <li class="admin" data-si="liga.repo"><span class="tag-admin">Admin</span>Each player needs their own key (see <a href="#administrar">Running the league</a>). Their uploads reach you as issues labeled <code>exportado</code>; in the Kokemon Editor's <b>Rivals</b> tab, with <i>Received (GitHub)</i>, you pick which ones join each league's list.</li>
+        <li class="admin" data-si="liga.repo"><span class="tag-admin">Admin</span>Each player needs their own key (see <a href="#administrar">Running the league</a>). Their uploads reach you as issues labeled <code>exportado</code>; in the Kokemon Editor's <b>Vault</b> tab, with <i>Received (GitHub)</i>, you save the ones you want and later decide which go in as rivals or into a competition.</li>
         <li>FIMBA, the big 4 and the special tournaments don't change.</li>
       </ul>
     </div>

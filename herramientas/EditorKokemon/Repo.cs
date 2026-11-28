@@ -83,8 +83,11 @@ public sealed class Repo
     public string Imagenes => Path.Combine(Raiz, @"torneos\imagenes");
     public string Competencias => Path.Combine(Raiz, "competencias");
 
+    /// <summary>Monstruos guardados de los exportados, a la espera de usarse como rivales o en una competencia.</summary>
+    public string Boveda => Path.Combine(Raiz, "boveda");
+
     /// <summary>Carpetas y archivos que sube el botón "Subir" (el contenido de la liga).</summary>
-    public string[] Contenido => ["rivales", "torneos", "competencias", "liga.json"];
+    public string[] Contenido => ["rivales", "torneos", "competencias", "boveda", "liga.json"];
 
     /// <summary>Idioma de la liga (liga.json): el del editor.</summary>
     public string Idioma { get; }
