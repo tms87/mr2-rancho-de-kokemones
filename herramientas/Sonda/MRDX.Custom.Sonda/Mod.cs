@@ -49,7 +49,7 @@ public unsafe class Mod : ModBase
         if (game != null) game.OnGameSceneChanged += escena => Log($"Escena: {escena}", Color.Cyan);
 
         new Thread(Bucle) { IsBackground = true, Name = "Sonda" }.Start();
-        Log($"Sonda activa: inventario en 0x{_exeBase + Inventario:X}, capacidad en 0x{_exeBase + Capacidad:X}.", Color.LightGreen);
+        Log("Sonda activa: comida del mes (fichas de Potato y Tablets, efectos según el gusto).", Color.LightGreen);
     }
 
     public Mod()
@@ -77,18 +77,38 @@ public unsafe class Mod : ModBase
         return -1; // EXCEPTION_CONTINUE_EXECUTION
     }
 
+    // Sesión 5: la comida del mes. La tabla de objetos (item_dat.bin) está en memoria desde el puntero exe+0x36E294;
+    // los efectos de la comida según el gusto están 0x122C bytes más adelante (6 comidas x 3 gustos x 3 bytes) y no
+    // hay otra copia en memoria (sesión 4). Se vigilan las 3 filas de Tablets completas (la fila que se lee depende
+    // del gusto del monstruo) y la ficha de Tablets (nombre y precio, que muestra la ruleta).
+    private const uint PunteroTabla = 0x36E294;
+    private const uint DesdeTablaAEfectos = 0x122C;
+    private static readonly byte[] InicioEfectos = [0x00, 0x00, 0x01, 0x04, 0x03, 0xFC, 0x10, 0x04, 0xF6];
+
+    private uint[]? Direcciones(out string detalle)
+    {
+        detalle = "";
+        var tabla = *(uint*)(_exeBase + PunteroTabla);
+        if (tabla == 0) return null;
+        var efectos = tabla + DesdeTablaAEfectos;
+        var ok = true;
+        for (var i = 0; i < InicioEfectos.Length && ok; i++) ok = ((byte*)efectos)[i] == InicioEfectos[i];
+        if (!ok)
+        {
+            detalle = $"tabla de objetos en {Rel(tabla)}, pero los efectos de comida no están donde se esperaban";
+            return null;
+        }
+
+        var tablets = efectos + 15 * 3; // filas de Tablets: 45 a 53
+        var w = tablets & ~3u;
+        detalle = $"tabla de objetos {Rel(tabla)}, efectos de comida {Rel(efectos)}, filas de Tablets {Rel(tablets)}";
+        return [w, w + 4, w + 8, tabla + 5 * 8]; // DR0-DR2: filas de Tablets; DR3: ficha de Tablets
+    }
+
     private void Bucle()
     {
         var ctx = (byte*)NativeMemory.AlignedAlloc(0x2CC + 16, 16);
-        // Sesión 2: la combinación (solo el inventario: vigilar la memoria del laboratorio cerraba el juego, porque
-        // se reutiliza para la lista de resultados).
-        var dr = new[]
-        {
-            (uint)(_exeBase + Inventario), // DR0: lugar 1
-            (uint)(_exeBase + Inventario + 6 * 4), // DR1: lugar 7 (Old Sheath)
-            (uint)(_exeBase + Inventario + 12 * 4), // DR2: lugar 13 (el último)
-            (uint)(_exeBase + Inventario + 13 * 4) // DR3: lugar 14 (la marca de fin)
-        };
+        uint[]? dr = null;
         // L0-L3 activados; RW = 11 (lectura o escritura); LEN = 11 (4 bytes).
         const uint dr7 = 0x55 | (0xFu << 16) | (0xFu << 20) | (0xFu << 24) | (0xFu << 28);
         var mio = GetCurrentThreadId();
@@ -96,6 +116,17 @@ public unsafe class Mod : ModBase
 
         while (true)
         {
+            if (dr == null)
+            {
+                dr = Direcciones(out var detalle);
+                if (detalle != "") Log(detalle, dr == null ? Color.Orange : Color.LightGreen);
+                if (dr == null)
+                {
+                    Thread.Sleep(1000);
+                    continue;
+                }
+            }
+
             try
             {
                 foreach (ProcessThread t in Process.GetCurrentProcess().Threads)
@@ -189,4 +220,19 @@ public unsafe class Mod : ModBase
     [DllImport("kernel32")] private static extern bool SetThreadContext(nint h, void* ctx);
     [DllImport("kernel32")] private static extern bool CloseHandle(nint h);
     [DllImport("kernel32")] private static extern uint GetCurrentThreadId();
+    [DllImport("kernel32")] private static extern nint VirtualQuery(nint address, ref MemoryBasicInformation info, nint length);
+    [DllImport("kernel32")] private static extern nint GetCurrentProcess();
+    [DllImport("kernel32")] private static extern bool ReadProcessMemory(nint process, nint address, byte* buffer, nint size, out nint read);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MemoryBasicInformation
+    {
+        public nint BaseAddress;
+        public nint AllocationBase;
+        public uint AllocationProtect;
+        public nint RegionSize;
+        public uint State;
+        public uint Protect;
+        public uint Type;
+    }
 }

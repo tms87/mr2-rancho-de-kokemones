@@ -45,8 +45,10 @@ else { try {
     $url = (git -C $raiz remote get-url origin) 2>$null
     if ($url -match 'github\.com[:/]([^/]+/[^/]+?)(\.git)?$') {
         $repo = $Matches[1]
-        $issues = @(Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/issues?labels=exportado&state=open&per_page=100" `
-                -Headers @{ 'User-Agent' = 'rancho-de-kokemones-editor'; Accept = 'application/vnd.github+json' } -TimeoutSec 20)
+        $respuesta = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/issues?labels=exportado&state=open&per_page=100" `
+                -Headers @{ 'User-Agent' = 'rancho-de-kokemones-editor'; Accept = 'application/vnd.github+json' } -TimeoutSec 20
+        # Windows PowerShell devuelve la lista como un solo objeto: pasarla por el pipeline la separa en issues.
+        $issues = @($respuesta | ForEach-Object { $_ })
         New-Item -ItemType Directory -Force $recibidos | Out-Null
         $abiertos = @()
         foreach ($i in $issues) {
