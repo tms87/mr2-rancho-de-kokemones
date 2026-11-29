@@ -50,7 +50,8 @@ public sealed partial class Ventana
     /// <summary>Abre el archivo elegido con el programa que tenga asociado Windows (para mirarlo entero).</summary>
     private void AbrirArchivo()
     {
-        if (_listaArchivos.SelectedItem is not ArchivoExportado a) { MessageBox.Show(T("Elegí un archivo de la lista.", "Pick a file from the list."), T("Bóveda", "Vault")); return; }
+        if (_listaArchivos.SelectedItem is not ArchivoExportado a) { Avisar(_avisoArchivos, T("Elegí un archivo de la lista.", "Pick a file from the list.")); return; }
+        _avisoArchivos.Text = "";
         try
         {
             Process.Start(new ProcessStartInfo(a.Ruta) { UseShellExecute = true });
@@ -64,16 +65,16 @@ public sealed partial class Ventana
 
     private void DescartarArchivo()
     {
-        if (_listaArchivos.SelectedItem is not ArchivoExportado a) { MessageBox.Show(T("Elegí un archivo de la lista.", "Pick a file from the list."), T("Bóveda", "Vault")); return; }
+        if (_listaArchivos.SelectedItem is not ArchivoExportado a) { Avisar(_avisoArchivos, T("Elegí un archivo de la lista.", "Pick a file from the list.")); return; }
+        _avisoArchivos.Text = "";
         var archivo = a.Ruta;
         var nombre = a.Nombre;
         var monstruos = _exportados.Where(x => x.Archivo == archivo).Select(x => x.Nombre).ToList();
         var issue = Regex.Match(nombre, @"^#(\d+) ");
         if (issue.Success && _repo.RepoGitHub == null)
         {
-            MessageBox.Show(T($"{nombre} vino de un issue de GitHub, pero esta carpeta no está conectada al repositorio de la liga (no tiene remoto origin): no se puede cerrar el issue.",
-                    $"{nombre} came from a GitHub issue, but this folder isn't connected to the league repository (no origin remote): the issue can't be closed."),
-                T("Descartar", "Discard"));
+            Avisar(_avisoArchivos, T($"{nombre} vino de un issue de GitHub, pero esta carpeta no está conectada al repositorio de la liga (no tiene remoto origin): no se puede cerrar el issue.",
+                $"{nombre} came from a GitHub issue, but this folder isn't connected to the league repository (no origin remote): the issue can't be closed."));
             return;
         }
 
@@ -90,7 +91,7 @@ public sealed partial class Ventana
                 T("Revisado en el Editor Kokemon: ", "Reviewed in the Kokemon Editor: ") + (monstruos.Any(m => _lista.Concat(_boveda).Any(x => x.Nombre == m)) ? T("incorporado.", "added.") : T("descartado.", "discarded.")));
             if (codigo != 0)
             {
-                MessageBox.Show(T("No se pudo cerrar el issue en GitHub:\n", "Could not close the issue on GitHub:\n") + salida + T("\n\n(¿Está instalado GitHub CLI y con la sesión iniciada? gh auth login)", "\n\n(Is GitHub CLI installed and signed in? gh auth login)"), T("Descartar", "Discard"));
+                Avisar(_avisoArchivos, T("No se pudo cerrar el issue en GitHub: ", "Could not close the issue on GitHub: ") + salida + T(" (¿Está instalado GitHub CLI y con la sesión iniciada? gh auth login)", " (Is GitHub CLI installed and signed in? gh auth login)"));
                 return;
             }
         }
@@ -104,6 +105,7 @@ public sealed partial class Ventana
         }
 
         CargarRivales();
+        Avisar(_avisoArchivos, T($"Descartado {nombre}.", $"Discarded {nombre}."));
     }
 
     private (int Codigo, string Salida) Gh(params string[] args)

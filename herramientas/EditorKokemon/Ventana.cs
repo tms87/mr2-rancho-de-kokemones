@@ -41,6 +41,7 @@ public sealed partial class Ventana : Form
 
     private DataGridView _gridLista = null!;
     private List<Rival> _lista = [];
+    private Label _rAviso = null!;
 
     private TabPage PestanaRivales()
     {
@@ -69,6 +70,8 @@ public sealed partial class Ventana : Form
         var abajo = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill };
         abajo.Controls.Add(Boton(T("Guardar cambios (versión y liga)", "Save changes (version and league)"), GuardarLista));
         abajo.Controls.Add(Boton(T("Quitar el seleccionado", "Remove the selected one"), QuitarRival));
+        _rAviso = Aviso();
+        abajo.Controls.Add(_rAviso);
         tabla.Controls.Add(abajo);
 
         p.Controls.Add(tabla);
@@ -157,6 +160,7 @@ public sealed partial class Ventana : Form
     {
         _gridLista.EndEdit();
         var cambios = 0;
+        var problemas = new List<string>();
         var claves = _lista.Concat(_repo.LeerRivales(_repo.Originales)).Select(x => Clave(x.Nombre, x.Version)).ToList();
         foreach (DataGridViewRow fila in _gridLista.Rows)
         {
@@ -165,12 +169,12 @@ public sealed partial class Ventana : Form
             var version = (fila.Cells["Version"].Value as string ?? "").Trim();
             var liga = fila.Cells["Liga"].Value as string ?? r.Liga;
             if (nombre == r.Nombre && version == r.Version && liga == r.Liga) continue;
-            if (nombre == "" || nombre.Length > 12) { MessageBox.Show(T($"{r.Nombre}: el nombre tiene que tener de 1 a 12 letras.", $"{r.Nombre}: the name must have 1 to 12 letters.")); continue; }
+            if (nombre == "" || nombre.Length > 12) { problemas.Add(T($"{r.Nombre}: el nombre tiene que tener de 1 a 12 letras.", $"{r.Nombre}: the name must have 1 to 12 letters.")); continue; }
             var antes = Clave(r.Nombre, r.Version);
             var despues = Clave(nombre, version);
             if (despues != antes && claves.Contains(despues))
             {
-                MessageBox.Show(T($"{nombre} ({version}): ya hay un rival con ese nombre y versión.", $"{nombre} ({version}): there is already a rival with that name and version."));
+                problemas.Add(T($"{nombre} ({version}): ya hay un rival con ese nombre y versión.", $"{nombre} ({version}): there is already a rival with that name and version."));
                 continue;
             }
 
@@ -196,16 +200,19 @@ public sealed partial class Ventana : Form
         }
 
         CargarRivales();
-        MessageBox.Show(T($"{cambios} rival(es) guardado(s).", $"{cambios} rival(s) saved."), T("Rivales", "Rivals"));
+        Avisar(_rAviso, T($"{cambios} rival(es) guardado(s).", $"{cambios} rival(s) saved.") +
+                        (problemas.Count > 0 ? T("\nNo se guardaron:\n", "\nNot saved:\n") + string.Join("\n", problemas) : ""));
     }
 
     private void QuitarRival()
     {
-        if (_gridLista.CurrentRow?.Tag is not Rival r) return;
+        if (_gridLista.CurrentRow?.Tag is not Rival r) { Avisar(_rAviso, T("Elegí un rival de la lista.", "Pick a rival from the list.")); return; }
         if (MessageBox.Show(T($"¿Quitar a {r.Etiqueta} de la lista de rivales?", $"Remove {r.Etiqueta} from the rivals list?"), T("Rivales", "Rivals"), MessageBoxButtons.YesNo) != DialogResult.Yes) return;
         File.Delete(r.Archivo);
         // El monstruo sigue en la bóveda.
         CargarRivales();
+        Avisar(_rAviso, T($"{r.Etiqueta} quitado de los rivales.", $"{r.Etiqueta} removed from the rivals.") +
+                        (r.BovedaId != null ? T(" Sigue en la bóveda.", " It stays in the vault.") : ""));
     }
 
     // =====================================================================================
@@ -475,7 +482,7 @@ public sealed partial class Ventana : Form
                 : new JsonArray(grupos.Select(g => (JsonNode)new JsonArray(g.Select(Item).ToArray())).ToArray());
         }
 
-        if (errores.Count > 0) { _tAviso.Text = string.Join("\n", errores); return; }
+        if (errores.Count > 0) { Avisar(_tAviso, string.Join("\n", errores)); return; }
 
         // Se reescribe el torneo con un orden fijo, conservando campos avanzados ("id", "meses", "imagenNombre", ...).
         var nuevo = new JsonObject { ["nombre"] = nombre, ["plantilla"] = pl!.Id };
@@ -492,9 +499,7 @@ public sealed partial class Ventana : Form
 
         _torneos.Torneos[_listaTorneos.SelectedIndex] = nuevo;
         ListarTorneos();
-        _tAviso.ForeColor = Color.DarkGreen;
-        _tAviso.Text = T("Aplicado. Acordate de \"Guardar torneos.json\".", "Applied. Remember to \"Save torneos.json\".");
-        _tAviso.ForeColor = Color.DarkGreen;
+        Avisar(_tAviso, T("Aplicado. Acordate de \"Guardar torneos.json\".", "Applied. Remember to \"Save torneos.json\"."));
     }
 
     private void AgregarTorneo(bool duplicar)
@@ -524,6 +529,7 @@ public sealed partial class Ventana : Form
         if (MessageBox.Show(T($"¿Borrar \"{t["nombre"]}\"?", $"Delete \"{t["nombre"]}\"?"), T("Torneos", "Tournaments"), MessageBoxButtons.YesNo) != DialogResult.Yes) return;
         _torneos.Torneos.RemoveAt(_listaTorneos.SelectedIndex);
         ListarTorneos();
+        Avisar(_tAviso, T($"\"{t["nombre"]}\" borrado. Falta guardar torneos.json.", $"\"{t["nombre"]}\" deleted. torneos.json still needs saving."));
     }
 
     private void GuardarTorneos()
@@ -533,7 +539,7 @@ public sealed partial class Ventana : Form
             MessageBox.Show(T("Hay problemas:\n", "There are problems:\n") + string.Join("\n", problemas) + T("\n\n¿Guardar igual?", "\n\nSave anyway?"), T("Torneos", "Tournaments"), MessageBoxButtons.YesNo) != DialogResult.Yes)
             return;
         _torneos.Guardar(_repo.Torneos);
-        MessageBox.Show(T("torneos.json guardado.", "torneos.json saved."), T("Torneos", "Tournaments"));
+        Avisar(_tAviso, T("torneos.json guardado.", "torneos.json saved."));
     }
 
     private List<string> ValidarTorneos()
@@ -598,7 +604,7 @@ public sealed partial class Ventana : Form
         t.Controls.Add(fila);
         _bVista = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.FromArgb(30, 30, 30) };
         t.Controls.Add(_bVista);
-        _bEstado = new Label { AutoSize = true };
+        _bEstado = Aviso();
         t.Controls.Add(_bEstado);
         p.Controls.Add(t);
         p.Enter += (_, _) =>
@@ -634,9 +640,7 @@ public sealed partial class Ventana : Form
         }
         catch (Exception e)
         {
-            _bEstado.Text = T("No se pudo procesar: ", "Could not process: ") + e.Message;
-            Cursor = Cursors.Default;
-            MessageBox.Show(T($"No se pudo procesar {Path.GetFileName(d.FileName)}:\n\n{e.Message}", $"Could not process {Path.GetFileName(d.FileName)}:\n\n{e.Message}"), "Banners", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            _bEstado.Text = T($"No se pudo procesar {Path.GetFileName(d.FileName)}: ", $"Could not process {Path.GetFileName(d.FileName)}: ") + e.Message;
         }
         finally { Cursor = Cursors.Default; }
     }
@@ -668,6 +672,7 @@ public sealed partial class Ventana : Form
     // =====================================================================================
 
     private TextBox _gEstado = null!, _gMensaje = null!;
+    private Label _gAviso = null!;
 
     private TabPage PestanaSubir()
     {
@@ -693,6 +698,8 @@ public sealed partial class Ventana : Form
         fila.Controls.Add(_gMensaje);
         fila.Controls.Add(Boton(T("Actualizar", "Refresh"), ActualizarEstadoGit));
         fila.Controls.Add(Boton(T("Subir a GitHub", "Upload to GitHub"), Subir));
+        _gAviso = Aviso();
+        fila.Controls.Add(_gAviso);
         t.Controls.Add(fila);
         p.Controls.Add(t);
         return p;
@@ -733,12 +740,13 @@ public sealed partial class Ventana : Form
     private void Subir()
     {
         var problemas = ValidarTorneos();
-        if (problemas.Count > 0) { MessageBox.Show(T("Antes de subir, corregí:\n", "Before uploading, fix:\n") + string.Join("\n", problemas), T("Subir", "Upload")); return; }
+        if (problemas.Count > 0) { Avisar(_gAviso, T("Antes de subir, corregí: ", "Before uploading, fix: ") + string.Join("; ", problemas)); return; }
         var (_, rama) = Git("branch", "--show-current");
-        if (rama != "main") { MessageBox.Show(T($"Estás en la rama \"{rama}\". El lanzador baja el contenido de main.", $"You are on branch \"{rama}\". The launcher downloads the content from main."), T("Subir", "Upload")); return; }
+        if (rama != "main") { Avisar(_gAviso, T($"Estás en la rama \"{rama}\". El lanzador baja el contenido de main.", $"You are on branch \"{rama}\". The launcher downloads the content from main.")); return; }
         var (_, estado) = Git(["status", "--porcelain", "--", .. RutasContenido()]);
-        if (estado == "") { MessageBox.Show(T("No hay cambios de contenido para subir.", "There are no content changes to upload."), T("Subir", "Upload")); return; }
+        if (estado == "") { Avisar(_gAviso, T("No hay cambios de contenido para subir.", "There are no content changes to upload.")); return; }
         if (MessageBox.Show(T("¿Subir estos cambios a GitHub (main)?\n\n", "Upload these changes to GitHub (main)?\n\n") + estado, T("Subir", "Upload"), MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+        _gAviso.Text = "";
 
         Cursor = Cursors.WaitCursor;
         var log = new List<string>();
@@ -758,12 +766,11 @@ public sealed partial class Ventana : Form
                 if (codigo != 0) throw new Exception(T($"git {paso[0]} falló", $"git {paso[0]} failed"));
             }
 
-            MessageBox.Show(T("Listo: subido a GitHub. Los jugadores lo reciben la próxima vez que abran el juego.", "Done: uploaded to GitHub. Players get it the next time they open the game."), T("Subir", "Upload"));
+            Avisar(_gAviso, T("Listo: subido a GitHub. Los jugadores lo reciben la próxima vez que abran el juego.", "Done: uploaded to GitHub. Players get it the next time they open the game."));
         }
         catch (Exception e)
         {
-            MessageBox.Show(T("No se pudo subir: ", "Could not upload: ") + e.Message + T("\n\nMirá el detalle en la pestaña.", "\n\nSee the details in the tab."), T("Subir", "Upload"));
-
+            Avisar(_gAviso, T("No se pudo subir: ", "Could not upload: ") + e.Message + T(". El detalle está en el cuadro de arriba.", ". The details are in the box above."));
         }
         finally
         {
@@ -782,6 +789,17 @@ public sealed partial class Ventana : Form
         var b = new Button { Text = texto, AutoSize = true, Padding = new Padding(6, 2, 6, 2) };
         b.Click += (_, _) => accion();
         return b;
+    }
+
+    // Los avisos van en rojo al lado de los botones, no en ventanas: una ventana bloquea el editor hasta que se cierra.
+
+    private static Label Aviso(int ancho = 800) =>
+        new() { AutoSize = true, ForeColor = Color.DarkRed, Margin = new Padding(12, 8, 3, 3), MaximumSize = new Size(ancho, 0) };
+
+    private static void Avisar(Label aviso, string texto)
+    {
+        aviso.ForeColor = Color.DarkRed;
+        aviso.Text = texto;
     }
 
     private static ComboBox Combo(object[] items)

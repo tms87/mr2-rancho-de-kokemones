@@ -14,7 +14,7 @@ public sealed partial class Ventana
 {
     private DataGridView _gridExportados = null!, _gridBoveda = null!;
     private ListBox _listaArchivos = null!;
-    private Label _tituloArchivo = null!;
+    private Label _tituloArchivo = null!, _avisoArchivos = null!, _avisoExportados = null!, _avisoBoveda = null!;
     private TextBox _carpetaExportados = null!;
     private List<Rival> _exportados = [], _boveda = [];
 
@@ -62,6 +62,8 @@ public sealed partial class Ventana
         var botonesArchivo = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill };
         botonesArchivo.Controls.Add(Boton(T("Abrir", "Open"), AbrirArchivo));
         botonesArchivo.Controls.Add(Boton(T("Descartar", "Discard"), DescartarArchivo));
+        _avisoArchivos = Aviso(300);
+        botonesArchivo.Controls.Add(_avisoArchivos);
         izq.Controls.Add(botonesArchivo);
         division.Panel1.Controls.Add(izq);
 
@@ -82,6 +84,8 @@ public sealed partial class Ventana
         der.Controls.Add(_gridExportados);
         var botonesMonstruo = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill };
         botonesMonstruo.Controls.Add(Boton(T("Guardar los marcados en la bóveda ↓", "Save the checked ones in the vault ↓"), GuardarEnBoveda));
+        _avisoExportados = Aviso();
+        botonesMonstruo.Controls.Add(_avisoExportados);
         der.Controls.Add(botonesMonstruo);
         division.Panel2.Controls.Add(der);
         tabla.Controls.Add(division);
@@ -104,6 +108,8 @@ public sealed partial class Ventana
         var abajo = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill };
         abajo.Controls.Add(Boton(T("Agregar los marcados a la lista de rivales", "Add the checked ones to the rivals list"), AgregarRivales));
         abajo.Controls.Add(Boton(T("Quitar de la bóveda", "Remove from the vault"), QuitarDeBoveda));
+        _avisoBoveda = Aviso();
+        abajo.Controls.Add(_avisoBoveda);
         abajo.Controls.Add(new Label
         {
             AutoSize = true, Margin = new Padding(12, 8, 3, 3),
@@ -141,6 +147,7 @@ public sealed partial class Ventana
     private void MostrarArchivo()
     {
         _gridExportados.Rows.Clear();
+        _avisoExportados.Text = "";
         if (_listaArchivos.SelectedItem is not ArchivoExportado a)
         {
             _tituloArchivo.Text = T("Monstruos: (no hay archivos de exportados en la carpeta)", "Monsters: (no export files in the folder)");
@@ -181,12 +188,12 @@ public sealed partial class Ventana
         MostrarArchivo();
         if (guardados.Count == 0 && repetidos.Count == 0)
         {
-            MessageBox.Show(T("Marcá en la columna Guardar los monstruos que querés pasar a la bóveda.", "Check, in the Save column, the monsters you want to put in the vault."), T("Bóveda", "Vault"));
+            Avisar(_avisoExportados, T("Marcá en la columna Guardar los monstruos que querés pasar a la bóveda.", "Check, in the Save column, the monsters you want to put in the vault."));
             return;
         }
 
-        MessageBox.Show((guardados.Count > 0 ? T($"Guardados en la bóveda: {string.Join(", ", guardados)}.", $"Saved in the vault: {string.Join(", ", guardados)}.") : T("No se guardó ninguno.", "None was saved."))
-                        + (repetidos.Count > 0 ? T($"\n\nYa estaban: {string.Join(", ", repetidos)}.", $"\n\nAlready there: {string.Join(", ", repetidos)}.") : ""), T("Bóveda", "Vault"));
+        Avisar(_avisoExportados, (guardados.Count > 0 ? T($"Guardados en la bóveda: {string.Join(", ", guardados)}.", $"Saved in the vault: {string.Join(", ", guardados)}.") : T("No se guardó ninguno.", "None was saved."))
+                                 + (repetidos.Count > 0 ? T($" Ya estaban: {string.Join(", ", repetidos)}.", $" Already there: {string.Join(", ", repetidos)}.") : ""));
     }
 
     // ---- Bóveda ----
@@ -243,8 +250,8 @@ public sealed partial class Ventana
         }
 
         CargarRivales();
-        MessageBox.Show((agregados.Count > 0 ? T($"Agregados a los rivales: {string.Join(", ", agregados)}.", $"Added to the rivals: {string.Join(", ", agregados)}.") : T("No se agregó ninguno.", "None was added."))
-                        + (problemas.Count > 0 ? T("\n\nNo se agregaron:\n", "\n\nNot added:\n") + string.Join("\n", problemas) : ""), T("Rivales", "Rivals"));
+        Avisar(_avisoBoveda, (agregados.Count > 0 ? T($"Agregados a los rivales: {string.Join(", ", agregados)}.", $"Added to the rivals: {string.Join(", ", agregados)}.") : T("No se agregó ninguno.", "None was added."))
+                             + (problemas.Count > 0 ? T("\nNo se agregaron:\n", "\nNot added:\n") + string.Join("\n", problemas) : ""));
     }
 
     private void QuitarDeBoveda()
@@ -252,7 +259,7 @@ public sealed partial class Ventana
         _gridBoveda.EndEdit();
         var marcados = _gridBoveda.Rows.Cast<DataGridViewRow>().Where(f => f.Cells["Marcar"].Value is true).Select(f => f.Tag).OfType<Rival>().ToList();
         if (marcados.Count == 0 && _gridBoveda.CurrentRow?.Tag is Rival actual) marcados.Add(actual);
-        if (marcados.Count == 0) { MessageBox.Show(T("Elegí un monstruo de la bóveda.", "Pick a monster from the vault."), T("Bóveda", "Vault")); return; }
+        if (marcados.Count == 0) { Avisar(_avisoBoveda, T("Elegí un monstruo de la bóveda.", "Pick a monster from the vault.")); return; }
 
         // Los rivales y los participantes de las competencias leen sus datos de la bóveda: los que se usan no se quitan.
         _usos = _repo.Usos();
@@ -262,7 +269,7 @@ public sealed partial class Ventana
             ? T($"No se quitan, porque se usan (primero sacalos de los rivales o de la competencia): {string.Join(", ", usados.Select(m => m.Nombre))}.",
                 $"Not removed, because they are in use (first take them out of the rivals or the competition): {string.Join(", ", usados.Select(m => m.Nombre))}.")
             : "";
-        if (marcados.Count == 0) { MessageBox.Show(aviso, T("Bóveda", "Vault")); return; }
+        if (marcados.Count == 0) { Avisar(_avisoBoveda, aviso); return; }
 
         var nombres = string.Join(", ", marcados.Select(m => m.Nombre));
         if (MessageBox.Show(T($"¿Quitar de la bóveda: {nombres}?", $"Remove from the vault: {nombres}?") + (aviso != "" ? "\n\n" + aviso : ""),
@@ -270,6 +277,7 @@ public sealed partial class Ventana
         foreach (var m in marcados) File.Delete(m.Archivo);
         CargarBoveda();
         MostrarArchivo();
+        Avisar(_avisoBoveda, T($"Quitados de la bóveda: {nombres}.", $"Removed from the vault: {nombres}.") + (aviso != "" ? " " + aviso : ""));
     }
 
     /// <summary>Los de la bóveda con el monstruo completo, para elegirlos como participantes de una competencia.</summary>
@@ -302,12 +310,12 @@ public sealed partial class Ventana
         try
         {
             var (archivos, nuevos) = _repo.MigrarABoveda();
-            MessageBox.Show(T($"Listo: {archivos} archivos pasaron a usar la bóveda y se guardaron {nuevos} monstruos en ella. Revisá los cambios en \"Subir a GitHub\".",
-                $"Done: {archivos} files now use the vault and {nuevos} monsters were saved in it. Check the changes in \"Upload to GitHub\"."), T("Bóveda", "Vault"));
+            Avisar(_avisoBoveda, T($"Listo: {archivos} archivos pasaron a usar la bóveda y se guardaron {nuevos} monstruos en ella. Revisá los cambios en \"Subir a GitHub\".",
+                $"Done: {archivos} files now use the vault and {nuevos} monsters were saved in it. Check the changes in \"Upload to GitHub\"."));
         }
         catch (Exception e)
         {
-            MessageBox.Show(T("No se pudo pasar todo a la bóveda: ", "Could not move everything to the vault: ") + e.Message, T("Bóveda", "Vault"));
+            Avisar(_avisoBoveda, T("No se pudo pasar todo a la bóveda: ", "Could not move everything to the vault: ") + e.Message);
         }
 
         return true;

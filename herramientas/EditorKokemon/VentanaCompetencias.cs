@@ -16,7 +16,7 @@ public sealed partial class Ventana
     private NumericUpDown _cNumero = null!;
     private DataGridView _cGrabacion = null!, _cCompetencia = null!;
     private TextBox _cEntrenador = null!, _cReglas = null!;
-    private Label _cAviso = null!;
+    private Label _cAviso = null!, _cGuardado = null!;
     private readonly List<MonstruoGuardado> _cParticipantes = [];
     private bool _cCargando;
     private const int MaxParticipantes = 20;
@@ -123,6 +123,8 @@ public sealed partial class Ventana
         g4.Controls.Add(Boton("▼", () => Mover(1)));
         g4.Controls.Add(Boton(T("Guardar grabación", "Save recording"), GuardarCompetencia));
         g4.Controls.Add(Boton(T("Borrar grabación", "Delete recording"), BorrarCompetencia));
+        _cGuardado = Aviso(500);
+        g4.Controls.Add(_cGuardado);
         der.Controls.Add(g4);
         t.Controls.Add(der, 1, 1);
 
@@ -297,6 +299,7 @@ public sealed partial class Ventana
     private void CargarCompetencia()
     {
         _cParticipantes.Clear();
+        if (_cGuardado != null) _cGuardado.Text = "";
         _cNombre.Text = "";
         _cNumero.Value = 1;
         _cRango.SelectedItem = SinRango;
@@ -449,11 +452,10 @@ public sealed partial class Ventana
         CargarBoveda(); // cambió dónde se usa cada monstruo
         CargarListaCompetencias(SlotElegido);
         MostrarCompetencia();
-        MessageBox.Show(T($"Guardada la grabación #{numero} de \"{nombre}\" en la ranura {SlotElegido} ({_cParticipantes.Count} participantes).", $"Saved recording #{numero} of \"{nombre}\" in slot {SlotElegido} ({_cParticipantes.Count} participants).") +
-                        (aBoveda.Count > 0 ? T($"\nSe guardaron en la bóveda: {string.Join(", ", aBoveda)}.", $"\nSaved in the vault: {string.Join(", ", aBoveda)}.") : "") +
-                        (actualizadas > 0 ? T($"\nTambién se actualizaron el rango y las reglas en sus otras {actualizadas} grabaciones.", $"\nThe rank and rules were also updated in its other {actualizadas} recordings.") : "") +
-                        T("\n\nSubila con la pestaña \"Subir a GitHub\". En el juego, la ranura se arma después del primer guardado de la sesión.", "\n\nUpload it with the \"Upload to GitHub\" tab. In the game, the slot is built after the session's first save."),
-            T("Competencias", "Competitions"));
+        Avisar(_cGuardado, T($"Guardada la grabación #{numero} de \"{nombre}\" en la ranura {SlotElegido} ({_cParticipantes.Count} participantes).", $"Saved recording #{numero} of \"{nombre}\" in slot {SlotElegido} ({_cParticipantes.Count} participants).") +
+                           (aBoveda.Count > 0 ? T($" Se guardaron en la bóveda: {string.Join(", ", aBoveda)}.", $" Saved in the vault: {string.Join(", ", aBoveda)}.") : "") +
+                           (actualizadas > 0 ? T($" También se actualizaron el rango y las reglas en sus otras {actualizadas} grabaciones.", $" The rank and rules were also updated in its other {actualizadas} recordings.") : "") +
+                           T("\nSubila con la pestaña \"Subir a GitHub\". En el juego, la ranura se arma después del primer guardado de la sesión.", "\nUpload it with the \"Upload to GitHub\" tab. In the game, the slot is built after the session's first save."));
     }
 
     private static void Escribir(string archivo, JsonObject o) =>
