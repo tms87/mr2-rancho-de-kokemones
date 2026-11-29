@@ -31,6 +31,10 @@ $leagues = Join-Path $fuente 'mods\Leagues'
 $especies = Join-Path $fuente 'configuracion\especies.json'
 $ultimo = (@(Get-ChildItem $codigo -File) + @(Get-ChildItem (Join-Path $leagues 'MRDX.Custom.Leagues') -Filter *.cs -File -ErrorAction SilentlyContinue) + @(Get-Item $especies -ErrorAction SilentlyContinue) | Measure-Object LastWriteTime -Maximum).Maximum
 if (-not (Test-Path $exe) -or (Get-Item $exe).LastWriteTime -lt $ultimo) {
+    if (Test-Path $exe) {
+        try { [IO.File]::Open($exe, 'Open', 'ReadWrite', 'None').Close() }
+        catch { Salir (T 'Hay un Editor Kokemon abierto con esta compilacion: cerralo y volve a abrir el editor.' 'An Editor Kokemon from this build is open: close it and open the editor again.') }
+    }
     Write-Host (T 'Compilando el editor...' 'Building the editor...')
     $src = Join-Path $trabajo 'src'
     if (Test-Path $src) { Remove-Item $src -Recurse -Force }
@@ -42,7 +46,7 @@ if (-not (Test-Path $exe) -or (Get-Item $exe).LastWriteTime -lt $ultimo) {
     if (Test-Path (Join-Path $leagues 'lib')) { Copy-Item (Join-Path $leagues 'lib\*') (Join-Path $src 'mods\Leagues\lib') -Recurse -Force }
     if (Test-Path $especies) { Copy-Item $especies (Join-Path $src 'configuracion') -Force }
     dotnet build (Join-Path $src 'herramientas\EditorKokemon\EditorKokemon.csproj') -c Release -v q -nologo -o (Join-Path $trabajo 'build')
-    if ($LASTEXITCODE -ne 0) { Salir (T 'No se pudo compilar el editor (falta el .NET SDK 9?).' 'Could not build the editor (is the .NET SDK 9 missing?).') }
+    if ($LASTEXITCODE -ne 0) { Salir (T 'No se pudo compilar el editor: revisa los errores de arriba (necesita el .NET SDK 9).' 'Could not build the editor: check the errors above (it needs the .NET SDK 9).') }
 }
 
 # ---- Exportados recibidos ----
