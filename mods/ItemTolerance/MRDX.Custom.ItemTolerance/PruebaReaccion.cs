@@ -116,4 +116,97 @@ public unsafe partial class Mod
             string.Join(", ", elegidos.Select(e => $"#{e.Objeto} {Objetos.NombreDe((int)e.Objeto)} (reacción {e.Reaccion})")) +
             ". Dar uno por semana y anotar qué animación hace.", Color.Orange);
     }
+
+    // ------------------------------------------------------------------
+    // Registro de la reacción al dar un objeto (con la opción activada, en cualquier ranura).
+    // Anota la reacción que tiene el objeto en la tabla y una foto de la estructura que recibe la función del
+    // objeto (p1); después compara esa estructura a los 0,3 s, 1,5 s y 4 s para encontrar dónde guarda el juego la
+    // animación que eligió (se marcan los valores de 25 a 31).
+    // ------------------------------------------------------------------
+
+    private const int FotoBytes = 0x200;
+    private static readonly int[] MomentosFoto = [300, 1500, 4000];
+    private byte[]? _foto;
+    private int _fotoDir, _fotoPaso;
+    private readonly System.Diagnostics.Stopwatch _fotoReloj = new();
+
+    private static int? ReaccionEnTabla(uint obj, out string bytes)
+    {
+        bytes = "";
+        var tabla = TablaObjetos;
+        if (tabla == null || obj >= Vacio) return null;
+        var efectos = tabla + DeTablaAEfectos;
+        var reg = efectos + *(uint*)(efectos + tabla[obj * 8 + 6] * 4);
+        int? reac = null;
+        var k = 0;
+        for (; k < 10 * 8 && *(ushort*)(reg + k) != 0xFFFF; k += 8)
+            if (*(ushort*)(reg + k) == 5) reac = *(ushort*)(reg + k + 4);
+        bytes = Bytes(reg, k + 2);
+        return reac;
+    }
+
+    private static string NombreReaccion(int? r) => r switch
+    {
+        null => "ninguna",
+        25 => "25 se pone contento",
+        27 => "27 se arrepiente",
+        28 => "28 se enoja",
+        29 => "29 se decepciona",
+        31 => "31 se deprime",
+        _ => $"{r} (sin nombre conocido)"
+    };
+
+    private void RegistrarObjetoDado(int p1, byte obj)
+    {
+        if (!_config.PruebaReacciones) return;
+        try
+        {
+            var reac = ReaccionEnTabla(obj, out var bytes);
+            Log($"[reacción] Objeto dado #{obj} {Objetos.NombreDe(obj)}: reacción en la tabla: {NombreReaccion(reac)}. " +
+                $"Registro: {bytes}.", Color.Orange);
+            _foto = new byte[FotoBytes];
+            Marshal.Copy((nint)p1, _foto, 0, FotoBytes);
+            _fotoDir = p1;
+            _fotoPaso = 0;
+            _fotoReloj.Restart();
+            var marcas = Marcas(_foto);
+            Log($"[reacción] p1 = 0x{p1:X8}. Valores de 25 a 31 en p1 al darlo: {(marcas.Length > 0 ? marcas : "ninguno")}.", Color.Orange);
+        }
+        catch (Exception e)
+        {
+            Log($"[reacción] Error al registrar: {e.Message}", Color.Red);
+        }
+    }
+
+    // Lugares (de 2 bytes) con un valor de 25 a 31, como "+0x4C=27".
+    private static string Marcas(byte[] b) => string.Join(", ",
+        Enumerable.Range(0, b.Length / 2).Select(i => (i * 2, (int)BitConverter.ToUInt16(b, i * 2)))
+            .Where(x => x.Item2 is >= 25 and <= 31).Select(x => $"+0x{x.Item1:X}={x.Item2}"));
+
+    private void SeguirFotoReaccion()
+    {
+        if (_foto == null || !_fotoReloj.IsRunning || _fotoPaso >= MomentosFoto.Length) return;
+        if (_fotoReloj.ElapsedMilliseconds < MomentosFoto[_fotoPaso]) return;
+        try
+        {
+            var ahora = new byte[FotoBytes];
+            Marshal.Copy((nint)_fotoDir, ahora, 0, FotoBytes);
+            var cambios = new List<string>();
+            for (var i = 0; i < FotoBytes; i += 2)
+            {
+                int a = BitConverter.ToUInt16(_foto, i), b = BitConverter.ToUInt16(ahora, i);
+                if (a != b) cambios.Add($"+0x{i:X}: {a}→{b}{(b is >= 25 and <= 31 ? " ◀" : "")}");
+            }
+
+            Log($"[reacción] p1 a los {MomentosFoto[_fotoPaso]} ms: {(cambios.Count > 0 ? string.Join(", ", cambios.Take(60)) : "sin cambios")}" +
+                (cambios.Count > 60 ? $" (y {cambios.Count - 60} más)" : "") + ".", Color.Orange);
+            _foto = ahora;
+        }
+        catch (Exception e)
+        {
+            Log($"[reacción] Error al comparar: {e.Message}", Color.Red);
+        }
+
+        if (++_fotoPaso >= MomentosFoto.Length) _fotoReloj.Reset();
+    }
 }

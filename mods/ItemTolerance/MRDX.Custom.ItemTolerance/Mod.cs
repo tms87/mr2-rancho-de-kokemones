@@ -148,6 +148,7 @@ public partial class Mod : ModBase
         {
             var itemId = *(byte*)(p1 + 76);
             _sinceItem.Restart();
+            RegistrarObjetoDado(p1, itemId);
             var m = _game!.Monster;
 
             if (_config.VerboseLog)
@@ -265,6 +266,8 @@ public partial class Mod : ModBase
             _pruebaComidaReloj.Reset();
             PrepararPruebaComidas();
         }
+
+        SeguirFotoReaccion();
 
         if (_pruebaReaccionReloj.IsRunning && _pruebaReaccionReloj.ElapsedMilliseconds > 3000)
         {
