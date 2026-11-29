@@ -18,9 +18,17 @@ public sealed partial class Ventana
     private TextBox _carpetaExportados = null!;
     private List<Rival> _exportados = [], _boveda = [];
 
-    private static string CarpetaExportadosPorDefecto() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+    /// <summary>
+    ///     Mis exportados: los del mod Leagues de la instalación del juego. Para desarrollo, un exportados-local.txt en la
+    ///     raíz de la liga (no se sube: está en .gitignore) con otra carpeta, por ejemplo la del Reloaded-II de desarrollo.
+    /// </summary>
+    private string CarpetaExportadosPorDefecto()
+    {
+        var local = Path.Combine(_repo.Raiz, "exportados-local.txt");
+        if (File.Exists(local) && File.ReadAllText(local).Trim() is { Length: > 0 } ruta) return Environment.ExpandEnvironmentVariables(ruta);
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             @"MR2-Rancho-de-Kokemones\Reloaded-II\User\Mods\MRDX.Custom.Leagues\Exportados");
+    }
 
     private TabPage PestanaBoveda()
     {
