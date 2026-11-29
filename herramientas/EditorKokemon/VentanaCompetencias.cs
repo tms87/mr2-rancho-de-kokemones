@@ -190,8 +190,8 @@ public sealed partial class Ventana
 
         var sinDatos = _repo.LeerRivales(_repo.Boveda).Count - _cGrabacion.Rows.Count;
         var aviso = sinDatos > 0
-            ? T($" {sinDatos} no aparecen porque son de un exportado viejo, sin los datos completos del monstruo.",
-                $" {sinDatos} don't show up because they come from an old export, without the monster's full data.")
+            ? T($" {sinDatos} no aparecen porque no tienen el monstruo completo de la grabación (vienen de rivales o de un exportado viejo): para usarlos, guardalos en la bóveda desde un exportado nuevo o una grabación.",
+                $" {sinDatos} don't show up because they lack the full monster from the save (they come from rivals or an old export): to use them, save them to the vault from a new export or a save.")
             : "";
         _cAviso.Text = (_cGrabacion.Rows.Count > 0
             ? T($"{_cGrabacion.Rows.Count} monstruos de la bóveda.", $"{_cGrabacion.Rows.Count} monsters from the vault.")
