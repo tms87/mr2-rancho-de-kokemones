@@ -47,7 +47,7 @@ public sealed record Efecto(
 
 public static class Objetos
 {
-    // Irritater, Troron y Manseitan pasaron a la tabla de consumibles (Consumibles.Datos.cs).
+    // Irritater, Troron, Manseitan y Larox pasaron a la tabla de consumibles (Consumibles.Datos.cs).
     // Clave: el nombre del objeto con solo letras y números, en minúsculas ("Half—Eaten" → "halfeaten").
     private static readonly Dictionary<string, Efecto> Efectos = new()
     {
@@ -62,7 +62,6 @@ public static class Objetos
 
         // Entrenamiento: restan menos vida y suman intoxicación fija.
         ["paradoxine"] = new("Paradoxine", VidaMin: 3, VidaMax: 10, IntoxMin: 6, IntoxMax: 6),
-        ["larox"] = new("Larox", VidaMin: 0, VidaMax: 4),
         // Torneo: no restan vida; suman intoxicación al azar entre 1 y 5.
         ["teromeamn"] = new("Teromeamn", SinVida: true, IntoxMin: 1, IntoxMax: 5),
         ["kasseitan"] = new("Kasseitan", SinVida: true, IntoxMin: 1, IntoxMax: 5),

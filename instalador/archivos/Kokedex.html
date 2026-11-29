@@ -764,7 +764,8 @@ const RANCHO = {
   23:{precio:200,pisa:[18,19],fx:[{"k":"p19","v":2}]},
   31:{precio:20,pisa:[],fx:[]},
   32:{precio:100,pisa:[15],fx:[{"k":"p15","v":-20,"pct":1},{"k":"tox","v":-2,"ch":30}]},
-  35:{precio:3000,pisa:[10,11,21,7],fx:[{"k":"tox","v":5},{"k":"p7","v":5,"v2":15},{"k":"p10","v":2,"v2":12},{"k":"p11","v":-2,"v2":-10}]},
+  35:{precio:3000,pisa:[10,11,21,7],fx:[{"k":"tox","v":5},{"k":"p21","v":-1,"v2":-5},{"k":"p7","v":5,"v2":15},{"k":"p10","v":2,"v2":12},{"k":"p11","v":-2,"v2":-10}]},
+  36:{precio:2200,pisa:[21],fx:[{"k":"p21","v":-2,"v2":-5}]},
   38:{precio:1200,pisa:[18,19,21],fx:[{"k":"p19","v":-5,"v2":5},{"k":"p18","v":-5,"v2":5},{"k":"tox","v":2},{"k":"p21","v":-1,"v2":-6}]},
   41:{precio:500,pisa:[],fx:[]},
   58:{precio:200,pisa:[20],fx:[{"k":"p20","v":5},{"k":"af","v":-2}]},
@@ -796,7 +797,7 @@ const RANCHO = {
 // FIN-RANCHO-CONSUMIBLES
 const toxRancho = id => (RANCHO[id]?.fx || []).filter(e => e.k === "tox");
 // Resta de vida al azar: [mínimo, máximo] en semanas.
-const VIDA = {41:[3,10],38:[1,6],36:[0,4]};
+const VIDA = {41:[3,10],38:[1,6],36:[2,5],35:[1,5]};
 const SIN_VIDA = new Set([34, 37, 39]); // los de torneo no restan vida
 const INTOX_AZAR = {es:"+1 a +5 (al azar)",en:"+1 to +5 (random)"};
 const INTOX = {34:INTOX_AZAR,37:INTOX_AZAR,39:INTOX_AZAR,38:"+2",41:"+6"};
