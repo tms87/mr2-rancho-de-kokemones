@@ -758,8 +758,45 @@ const DETOX = {
   26:{es:"−50 % o −100 %",en:"−50 % or −100 %"},
   27:{es:"−25 % o −50 %",en:"−25 % or −50 %"},
 };
+// RANCHO-CONSUMIBLES (generado por herramientas/consumibles/generar_v1.py)
+const RANCHO = {
+  15:{precio:120,pisa:[17,18],fx:[{"k":"p18","v":4},{"k":"p17","v":-2,"v2":-8}]},
+  23:{precio:200,pisa:[18,19],fx:[{"k":"p19","v":2}]},
+  31:{precio:20,pisa:[],fx:[]},
+  32:{precio:100,pisa:[15],fx:[{"k":"p15","v":-20,"pct":1},{"k":"tox","v":-2,"ch":30}]},
+  35:{precio:3000,pisa:[10,11,21,7],fx:[{"k":"tox","v":5},{"k":"p7","v":5,"v2":15},{"k":"p10","v":2,"v2":12},{"k":"p11","v":-2,"v2":-10}]},
+  38:{precio:1200,pisa:[18,19,21],fx:[{"k":"p19","v":-5,"v2":5},{"k":"p18","v":-5,"v2":5},{"k":"tox","v":2},{"k":"p21","v":-1,"v2":-6}]},
+  41:{precio:500,pisa:[],fx:[]},
+  58:{precio:200,pisa:[20],fx:[{"k":"p20","v":5},{"k":"af","v":-2}]},
+  59:{precio:300,pisa:[15,17,19],fx:[{"k":"p17","v":-10},{"k":"p19","v":-5},{"k":"p15","v":-5},{"k":"tox","v":-2,"ch":20}]},
+  61:{precio:100,pisa:[20],fx:[{"k":"p20","v":-5},{"k":"tox","v":-1,"ch":20},{"k":"af","v":-1}]},
+  64:{precio:1000,pisa:[17],fx:[{"k":"p17","v":-3}]},
+  67:{precio:1300,pisa:[15,17],fx:[{"k":"p17","v":-3},{"k":"p15","v":-3}]},
+  68:{precio:500,pisa:[17,20],fx:[{"k":"p17","v":-5,"ch":50},{"k":"p20","v":-5}]},
+  69:{precio:20,pisa:[19,20],fx:[{"k":"p19","v":2},{"k":"p20","v":-5}]},
+  71:{precio:700,pisa:[17],fx:[{"k":"p17","v":-10}]},
+  72:{precio:500,pisa:[17],fx:[{"k":"p17","v":-5}]},
+  74:{precio:250,pisa:[17,18,19],fx:[{"k":"p17","v":-4},{"k":"p19","v":6},{"k":"p18","v":-2}]},
+  76:{precio:200,pisa:[17],fx:[{"k":"p17","v":-5}]},
+  78:{precio:1000,pisa:[17,20],fx:[{"k":"p17","v":-15,"v2":-5},{"k":"p20","v":-15,"v2":-5}]},
+  112:{precio:700,pisa:[15,19,20],fx:[{"k":"p19","v":-3},{"k":"p20","v":3},{"k":"p15","v":-20},{"k":"af","v":5}]},
+  113:{precio:700,pisa:[17,18],fx:[{"k":"p17","v":-5},{"k":"p18","v":10}]},
+  116:{precio:100,pisa:[20],fx:[{"k":"p20","v":8}]},
+  118:{precio:40,pisa:[20],fx:[{"k":"p20","v":10}]},
+  119:{precio:20,pisa:[18,19,20],fx:[{"k":"p19","v":2},{"k":"p18","v":2},{"k":"p20","v":-5}]},
+  121:{precio:700,pisa:[17,20],fx:[{"k":"p17","v":-5},{"k":"p20","v":-3}]},
+  136:{precio:60,pisa:[20],fx:[{"k":"p20","v":-5},{"k":"tox","v":-6,"v2":1}]},
+  137:{precio:20,pisa:[17,18,20],fx:[{"k":"p18","v":5},{"k":"p20","v":5}]},
+  139:{precio:340,pisa:[20,21],fx:[{"k":"af","v":-2},{"k":"p21","v":2}]},
+  140:{precio:20,pisa:[19],fx:[{"k":"p19","v":3}]},
+  141:{precio:20,pisa:[19],fx:[{"k":"p19","v":5}]},
+  142:{precio:20,pisa:[19],fx:[{"k":"p19","v":8}]},
+  143:{precio:100,pisa:[20],fx:[{"k":"p20","v":10}]},
+};
+// FIN-RANCHO-CONSUMIBLES
+const toxRancho = id => (RANCHO[id]?.fx || []).filter(e => e.k === "tox");
 // Resta de vida al azar: [mínimo, máximo] en semanas.
-const VIDA = {41:[3,10],38:[1,3],36:[0,4],35:[0,5]};
+const VIDA = {41:[3,10],38:[1,6],36:[0,4]};
 const SIN_VIDA = new Set([34, 37, 39]); // los de torneo no restan vida
 const INTOX_AZAR = {es:"+1 a +5 (al azar)",en:"+1 to +5 (random)"};
 const INTOX = {34:INTOX_AZAR,37:INTOX_AZAR,39:INTOX_AZAR,38:"+2",41:"+6"};
@@ -779,6 +816,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":
 const signo = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v);
 function clase(bueno, v){ if (!bueno) return "neu"; return (v * bueno > 0) ? "pos" : "neg"; }
 function precio(it){
+  if (RANCHO[it.id]) it = {...it, buy: it.buy >= 0 ? RANCHO[it.id].precio : -1, sel: Math.floor(RANCHO[it.id].precio / 2)};
   const c = it.buy >= 0 ? `${L({es:"Compra",en:"Buy"})} <b>${num(it.buy)} G</b>` : L({es:"No se compra",en:"Not sold in shops"});
   const v = it.sel >= 0 ? `${L({es:"Venta",en:"Sell"})} <b>${num(it.sel)} G</b>` : L({es:"No se vende",en:"Can't be sold"});
   return `<div class="price"><span>${c}</span><span>${v}</span></div>`;
@@ -800,12 +838,28 @@ function cuando(it){
   return "";
 }
 
+// Un efecto de la tabla de consumibles del Rancho (fijo, rango, %, chance; intoxicación y antifatiga).
+function lineaRancho(it, e){
+  const A = L({es:"a",en:"to"});
+  const [nombre, bueno] = e.k === "tox" ? [T_INTOX, -1] : e.k === "af" ? [T_ACOST, -1] : PARAM[+e.k.slice(1)] || [e.k, 0];
+  const u = e.pct ? " %" : e.k === "p21" ? " " + L(SEM) : "";
+  let val, ref = e.v;
+  if (e.k === "p21" && VIDA[it.id]){ const [a,b] = VIDA[it.id]; val = `${a ? "−"+a : "0"} ${A} −${b} ${L(SEM)} (${L(AZAR)})`; }
+  else if (e.v2 != null){ const lo = Math.min(e.v, e.v2), hi = Math.max(e.v, e.v2); ref = lo + hi;
+    val = `${signo(lo)} ${A} ${signo(hi)}${u} (${L(AZAR)})`; }
+  else val = signo(e.v) + u;
+  if (e.ch) val += L({es:` (${e.ch} % de chance)`,en:` (${e.ch} % chance)`});
+  return linea(nombre, val, clase(bueno, ref));
+}
+
 // Efectos de un objeto normal (no de combinación) como lista.
 function listaEfectos(it){
   const out = []; let reac = "", entreno = [];
+  const rancho = RANCHO[it.id], pisa = new Set(rancho?.pisa || []);
   for (const f of it.fx){
     if (f[0] === 1 || f[0] === 4){
       const [t, ind, p, v] = f; const par = PARAM[p] || ["#"+p, 0];
+      if (t === 1 && pisa.has(p)) continue; // lo reemplaza el Rancho
       let val = signo(v) + (ind ? " %" : (p === 21 ? " " + L(SEM) : ""));
       if (p === 21 && SIN_VIDA.has(it.id)) continue;
       if (p === 21 && VIDA[it.id]){ const [a,b] = VIDA[it.id]; val = `${a ? "−"+a : "0"} ${L({es:"a",en:"to"})} −${b} ${L(SEM)} (${L(AZAR)})`; }
@@ -813,8 +867,10 @@ function listaEfectos(it){
       (t === 4 ? entreno : out).push(li);
     } else if (f[0] === 5) reac = L(REACCION[f[2]]);
   }
-  if (DETOX[it.id]) out.push(linea(T_INTOX, DETOX[it.id], "pos"));
-  if (INTOX[it.id]) out.push(linea(T_INTOX, INTOX[it.id], "neg"));
+  for (const e of rancho?.fx || []) out.push(lineaRancho(it, e));
+  const tox = toxRancho(it.id).length > 0;
+  if (DETOX[it.id] && !tox) out.push(linea(T_INTOX, DETOX[it.id], "pos"));
+  if (INTOX[it.id] && !tox) out.push(linea(T_INTOX, INTOX[it.id], "neg"));
   if (it.id === 23){ out.push(linea(T_INTOX, "+1", "neg")); out.push(linea(T_ACOST, "+2", "neg")); }
   return {out, entreno, reac};
 }
@@ -925,11 +981,12 @@ function notasReglas(it){
     n.push({es:`Semanas que resta en promedio: joven ${fmt1(promedioVida(v,0))}, a mitad de vida ${fmt1(promedioVida(v,.5))}, al final ${fmt1(promedioVida(v,1))}. <a href="#modVida">Cómo funciona</a>.`,
       en:`Average weeks taken: young ${fmt1(promedioVida(v,0))}, mid-life ${fmt1(promedioVida(v,.5))}, at the end ${fmt1(promedioVida(v,1))}. <a href="#modVida">How it works</a>.`}); }
   const semanas = cfg("ItemTolerance.LifespanWeeksLost");
-  if (INTOX[it.id]) n.push({es:`Item tóxico: cada punto de intoxicación tira por separado la chance de perder ${semanas} semana(s) de Lifespan. ${r}`,
+  const tr = toxRancho(it.id);
+  if (INTOX[it.id] || tr.some(e => Math.max(e.v, e.v2 ?? e.v) > 0)) n.push({es:`Item tóxico: cada punto de intoxicación tira por separado la chance de perder ${semanas} semana(s) de Lifespan. ${r}`,
     en:`Toxic item: each toxicity point rolls separately the chance of losing ${semanas} week(s) of lifespan. ${r}`});
   if (it.id === 23) n.push({es:`Item tóxico: cada intoxicación puede costarle ${semanas} semana(s) de Lifespan, y con acostumbramiento antifatiga baja menos el Fatigue. ${r}`,
     en:`Toxic item: each toxicity can cost ${semanas} week(s) of lifespan, and with anti-fatigue habit it lowers fatigue less. ${r}`});
-  if (DETOX[it.id]) n.push({es:`Baja la intoxicación y con eso el riesgo de perder Lifespan. ${r}`,en:`Lowers toxicity, and with it the risk of losing lifespan. ${r}`});
+  if (DETOX[it.id] || tr.some(e => Math.min(e.v, e.v2 ?? e.v) < 0)) n.push({es:`Baja la intoxicación y con eso el riesgo de perder Lifespan. ${r}`,en:`Lowers toxicity, and with it the risk of losing lifespan. ${r}`});
   if (it.isChip) n.push({es:`<b>Se guardan en el baúl:</b> al empezar cada mes pasan del inventario al baúl, dejan de ocupar lugar y ya no se pueden vender (los de la última semana, un mes después). <a href="#reglaBaul">Reglas</a>.`,
     en:`<b>They go to the chest:</b> at the start of each month they move from the inventory to the chest, stop taking space and can no longer be sold (last-week ones, a month later). <a href="#reglaBaul">Rules</a>.`});
   return n.map(nota).join("");
@@ -966,7 +1023,7 @@ function agrupar(items){
   for (let it of items){
     if (omitir.has(it.id)) continue;
     if (it.id === 143) it = {...it, n:"Mock Nut"}; // la tabla de nombres dice "Clay Doll", pero el juego muestra Mock Nut
-    const key = it.n === "Disc Chips" || it.n === "DNA Capsule" ? "id"+it.id : JSON.stringify([it.n, it.on, it.fx, it.buy, it.sel]);
+    const key = it.n === "Disc Chips" || it.n === "DNA Capsule" ? "id"+it.id : JSON.stringify([it.n, it.on, it.fx, it.buy, it.sel, RANCHO[it.id] || null]);
     if (grupos.has(key)) grupos.get(key).ids.push(it.id);
     else grupos.set(key, {...it, ids:[it.id]});
   }

@@ -1,5 +1,6 @@
 # Genera Consumibles.Datos.cs (versión 1) desde la tabla editable de consumibles y los datos del juego (Kokedex).
 # Uso: python generar_v1.py <carpeta con items/<id>.json exportados de la tabla> <consumibles.html> <salida .cs>
+# También reescribe el bloque RANCHO de instalador/archivos/Kokedex.html (lo que muestra la Kokedex).
 import json, glob, re, sys, os
 DB, TABLA, SALIDA = sys.argv[1:4]
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
@@ -65,3 +66,15 @@ out += ["    ];", "}", ""]
 open(SALIDA, "w", encoding="utf-8").write("\n".join(out))
 for i, n, precio, efs, pisa, cf, buy in items:
     print(i, n, precio, "efs:", [cs(e) for e in efs], "pisa:", pisa)
+
+# Kokedex: precio y efectos del Rancho por objeto (pisa = parámetros del juego que reemplaza).
+def js(e):
+    return json.dumps({k: e[k] for k in ("k", "v", "v2", "pct", "ch") if k in e and e[k] is not None and not (k == "ch" and e[k] >= 100)}, separators=(",", ":"))
+filas = []
+for i, n, precio, efs, pisa, cf, buy in items:
+    filas.append(f'  {i}:{{precio:{precio},pisa:[{",".join(k[1:] for k in pisa)}],fx:[{",".join(js(e) for e in efs)}]}},')
+bloque = "// RANCHO-CONSUMIBLES (generado por herramientas/consumibles/generar_v1.py)\nconst RANCHO = {\n" + "\n".join(filas) + "\n};\n// FIN-RANCHO-CONSUMIBLES"
+ruta = REPO + "/instalador/archivos/Kokedex.html"
+k = open(ruta, encoding="utf-8").read()
+a, b = k.index("// RANCHO-CONSUMIBLES"), k.index("// FIN-RANCHO-CONSUMIBLES") + len("// FIN-RANCHO-CONSUMIBLES")
+open(ruta, "w", encoding="utf-8", newline="").write(k[:a] + bloque + k[b:])
