@@ -47,13 +47,13 @@ public sealed record Efecto(
 
 public static class Objetos
 {
+    // Irritater, Troron y Manseitan pasaron a la tabla de consumibles (Consumibles.Datos.cs).
     // Clave: el nombre del objeto con solo letras y números, en minúsculas ("Half—Eaten" → "halfeaten").
     private static readonly Dictionary<string, Efecto> Efectos = new()
     {
         // Quack Doll: baja entre 1 y 5 al azar.
         ["quackdoll"] = new("Quack Doll", (r, c) => c - r.Next(1, 6)),
         ["rockcandy"] = new("Rock Candy", (r, c) => r.Next(100) < 50 ? c - 3 : c),
-        ["irritater"] = new("Irritater", (r, c) => r.Next(100) < 30 ? c - 1 : c),
         ["griever"] = new("Griever", (r, c) => r.Next(100) < 30 ? c - 1 : c),
         ["halfeaten"] = new("Half Eaten", (_, c) => c - 1),
         // Peaches: 50/50 entre dos porcentajes de la intoxicación (redondeado para arriba).
@@ -62,9 +62,7 @@ public static class Objetos
 
         // Entrenamiento: restan menos vida y suman intoxicación fija.
         ["paradoxine"] = new("Paradoxine", VidaMin: 3, VidaMax: 10, IntoxMin: 6, IntoxMax: 6),
-        ["troron"] = new("Troron", VidaMin: 1, VidaMax: 3, IntoxMin: 2, IntoxMax: 2),
         ["larox"] = new("Larox", VidaMin: 0, VidaMax: 4),
-        ["manseitan"] = new("Manseitan", VidaMin: 0, VidaMax: 5),
         // Torneo: no restan vida; suman intoxicación al azar entre 1 y 5.
         ["teromeamn"] = new("Teromeamn", SinVida: true, IntoxMin: 1, IntoxMax: 5),
         ["kasseitan"] = new("Kasseitan", SinVida: true, IntoxMin: 1, IntoxMax: 5),

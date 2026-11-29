@@ -74,6 +74,9 @@ public partial class Mod : ModBase
         public int FatigueDrop, StressDrop, FearDelta, SpoilDelta, FormDelta;
         public int FatigueBefore = -1;
         public bool AnyEffect;
+        public Consumible? Consumible; // consumible cambiado por el Rancho (Consumibles.cs)
+        public Estado Antes;
+        public bool ConsumibleHecho;
     }
 
     private sealed class Change
@@ -157,7 +160,8 @@ public partial class Mod : ModBase
 
             var tipo = Objetos.TipoDe(itemId, _config.NutsOilId, _config.MagicBananaId);
             var efecto = tipo == Tipo.Otro ? Objetos.EfectoDe(itemId) : null;
-            if ((tipo != Tipo.Otro || efecto != null) && !m.ItemUsed)
+            var consumible = Consumibles.De(itemId) is { CambiaEfecto: true } c ? c : null;
+            if ((tipo != Tipo.Otro || efecto != null || consumible != null) && !m.ItemUsed)
             {
                 var rec = _data.For(m);
                 rec.Tolerance.TryGetValue(KeyFor(tipo), out var tolerance);
@@ -169,7 +173,9 @@ public partial class Mod : ModBase
                     Week = _week,
                     Kind = tipo,
                     Effect = efecto,
-                    ItemName = efecto?.Nombre ?? (tipo == Tipo.NutsOil ? "Nuts Oil" : "Magic Banana"),
+                    ItemName = efecto?.Nombre ?? (tipo == Tipo.NutsOil ? "Nuts Oil" : tipo == Tipo.MagicBanana ? "Magic Banana" : consumible!.Nombre),
+                    Consumible = consumible,
+                    Antes = EstadoAntesDelObjeto(m),
                     ToleranceBefore = tolerance,
                     Mult = Math.Clamp(mult, 0, 100) / 100.0
                 };
@@ -199,6 +205,7 @@ public partial class Mod : ModBase
             if ((_config.PruebaObjetos || _config.PruebaComidas > 0 || _config.PruebaReacciones || _comidaReloj.IsRunning && _comidaReloj.ElapsedMilliseconds < 20000) && EsRanuraCompetencia) RegistrarCambioPrueba(change);
             var prev = change.Previous;
             var cur = change.Current;
+            AnotarCambio(prev);
             var c = new Change
             {
                 PrevFatigue = prev.Fatigue, CurFatigue = cur.Fatigue,
@@ -268,6 +275,7 @@ public partial class Mod : ModBase
         }
 
         SeguirFotoReaccion();
+        AplicarPrecios();
 
         if (_pruebaReaccionReloj.IsRunning && _pruebaReaccionReloj.ElapsedMilliseconds > 3000)
         {
@@ -288,6 +296,12 @@ public partial class Mod : ModBase
     /// <summary>Cierra el objeto dado: la Magic Banana se resuelve acá (ya llegaron todos sus cambios).</summary>
     private void Finish(Pending p)
     {
+        if (p.Consumible is { } consumible && !p.ConsumibleHecho)
+        {
+            p.ConsumibleHecho = true;
+            AplicarConsumible(p, consumible);
+        }
+
         if (p.Kind == Tipo.MagicBanana && !p.Counted)
         {
             p.Counted = true;
