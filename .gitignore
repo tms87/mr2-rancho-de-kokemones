@@ -10,6 +10,3 @@ clave-issues.dat
 
 # Archivos del juego (modelos .itm y texturas extraídas): no se suben
 modelos_items/
-
-# Sonda: herramienta de desarrollo local (breakpoints por hardware), no va en el repo
-herramientas/Sonda/
