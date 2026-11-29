@@ -12,6 +12,8 @@ $raiz = Split-Path $PSScriptRoot
 $liga = [IO.File]::ReadAllText((Join-Path $raiz 'liga.json'), [Text.Encoding]::UTF8) | ConvertFrom-Json
 function T([string]$es, [string]$en) { if ($liga.idioma -eq 'en') { $en } else { $es } }
 function Salir($t) { Write-Host $t -ForegroundColor Red; Read-Host (T 'Enter para cerrar' 'Press Enter to close') | Out-Null; exit 1 }
+# Cualquier error no previsto se muestra y espera Enter (sin esto la ventana se cierra sin decir nada).
+trap { Salir "$($_.Exception.Message)" }
 
 # ---- Codigo del editor ----
 try { $fuente = & (Join-Path $PSScriptRoot 'rancho.ps1') -RanchoLocal $RanchoLocal }
@@ -23,9 +25,11 @@ $trabajo = if ($local) { Join-Path $env:TEMP 'EditorKokemon-local' } else { Join
 $codigo = Join-Path $fuente 'herramientas\EditorKokemon'
 $exe = Join-Path $trabajo 'build\EditorKokemon.exe'
 # El editor tambien compila archivos del mod Leagues (boveda, monstruos, exportacion), usa su lib\ e incrusta
-# configuracion\especies.json (limites de edad).
+# configuracion\especies.json (limites de edad). Cada pieza se copia solo si existe, para que compile tambien con
+# versiones del Rancho anteriores (el .csproj de cada version pide solo lo que usa).
 $leagues = Join-Path $fuente 'mods\Leagues'
-$ultimo = (@(Get-ChildItem $codigo -File) + @(Get-ChildItem (Join-Path $leagues 'MRDX.Custom.Leagues') -Filter *.cs -File) + @(Get-Item (Join-Path $fuente 'configuracion\especies.json')) | Measure-Object LastWriteTime -Maximum).Maximum
+$especies = Join-Path $fuente 'configuracion\especies.json'
+$ultimo = (@(Get-ChildItem $codigo -File) + @(Get-ChildItem (Join-Path $leagues 'MRDX.Custom.Leagues') -Filter *.cs -File -ErrorAction SilentlyContinue) + @(Get-Item $especies -ErrorAction SilentlyContinue) | Measure-Object LastWriteTime -Maximum).Maximum
 if (-not (Test-Path $exe) -or (Get-Item $exe).LastWriteTime -lt $ultimo) {
     Write-Host (T 'Compilando el editor...' 'Building the editor...')
     $src = Join-Path $trabajo 'src'
@@ -34,9 +38,9 @@ if (-not (Test-Path $exe) -or (Get-Item $exe).LastWriteTime -lt $ultimo) {
     Copy-Item (Join-Path $codigo '*') (Join-Path $src 'herramientas\EditorKokemon') -Recurse -Force -Exclude 'bin', 'obj', 'build'
     Copy-Item (Join-Path $fuente 'instalador\archivos\icono.ico') (Join-Path $src 'instalador\archivos') -Force
     New-Item -ItemType Directory -Force (Join-Path $src 'mods\Leagues\MRDX.Custom.Leagues'), (Join-Path $src 'mods\Leagues\lib'), (Join-Path $src 'configuracion') | Out-Null
-    Copy-Item (Join-Path $leagues 'MRDX.Custom.Leagues\*.cs') (Join-Path $src 'mods\Leagues\MRDX.Custom.Leagues') -Force
-    Copy-Item (Join-Path $leagues 'lib\*') (Join-Path $src 'mods\Leagues\lib') -Recurse -Force
-    Copy-Item (Join-Path $fuente 'configuracion\especies.json') (Join-Path $src 'configuracion') -Force
+    if (Test-Path (Join-Path $leagues 'MRDX.Custom.Leagues')) { Copy-Item (Join-Path $leagues 'MRDX.Custom.Leagues\*.cs') (Join-Path $src 'mods\Leagues\MRDX.Custom.Leagues') -Force }
+    if (Test-Path (Join-Path $leagues 'lib')) { Copy-Item (Join-Path $leagues 'lib\*') (Join-Path $src 'mods\Leagues\lib') -Recurse -Force }
+    if (Test-Path $especies) { Copy-Item $especies (Join-Path $src 'configuracion') -Force }
     dotnet build (Join-Path $src 'herramientas\EditorKokemon\EditorKokemon.csproj') -c Release -v q -nologo -o (Join-Path $trabajo 'build')
     if ($LASTEXITCODE -ne 0) { Salir (T 'No se pudo compilar el editor (falta el .NET SDK 9?).' 'Could not build the editor (is the .NET SDK 9 missing?).') }
 }
