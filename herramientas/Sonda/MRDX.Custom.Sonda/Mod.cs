@@ -77,32 +77,51 @@ public unsafe class Mod : ModBase
         return -1; // EXCEPTION_CONTINUE_EXECUTION
     }
 
-    // Sesión 5: la comida del mes. La tabla de objetos (item_dat.bin) está en memoria desde el puntero exe+0x36E294;
-    // los efectos de la comida según el gusto están 0x122C bytes más adelante (6 comidas x 3 gustos x 3 bytes) y no
-    // hay otra copia en memoria (sesión 4). Se vigilan las 3 filas de Tablets completas (la fila que se lee depende
-    // del gusto del monstruo) y la ficha de Tablets (nombre y precio, que muestra la ruleta).
+    // Sesión 5 (comida del mes): filas de Tablets en tabla + 0x122C y su ficha; ver la historia del repo.
+    // Sesión 6: la reacción al dar un objeto. En la tabla de objetos (puntero exe+0x36E294), la ficha de cada objeto
+    // tiene 8 bytes y el byte 6 es el índice de su registro de efectos; los registros están en tabla + 0x590
+    // (desplazamientos de 4 bytes por índice) y cada entrada es [tipo u16, índice u16, parámetro u16, valor u16]
+    // hasta FFFF. La reacción es la entrada de tipo 5 y su parámetro es la animación (Smoked Snake 27, Apple Cake 25,
+    // Star Prune 25). Se vigilan esas tres entradas y el índice de registro de Smoked Snake, para encontrar la
+    // instrucción que lee la reacción al darle el objeto (y, desde ahí, dónde guarda la animación que eligió).
+    // Usar con la "prueba de reacciones" de ItemTolerance DESACTIVADA (esa prueba cambia a qué registro apuntan).
     private const uint PunteroTabla = 0x36E294;
-    private const uint DesdeTablaAEfectos = 0x122C;
-    private static readonly byte[] InicioEfectos = [0x00, 0x00, 0x01, 0x04, 0x03, 0xFC, 0x10, 0x04, 0xF6];
+    private const uint DesdeTablaARegistros = 0x590;
+    private static readonly (uint Objeto, ushort Reaccion, string Nombre)[] Vigilados =
+        [(16, 27, "Smoked Snake"), (17, 25, "Apple Cake"), (25, 25, "Star Prune")];
 
     private uint[]? Direcciones(out string detalle)
     {
         detalle = "";
         var tabla = *(uint*)(_exeBase + PunteroTabla);
         if (tabla == 0) return null;
-        var efectos = tabla + DesdeTablaAEfectos;
-        var ok = true;
-        for (var i = 0; i < InicioEfectos.Length && ok; i++) ok = ((byte*)efectos)[i] == InicioEfectos[i];
-        if (!ok)
+        var efectos = tabla + DesdeTablaARegistros;
+        var dr = new List<uint>();
+        var partes = new List<string>();
+        foreach (var (obj, reac, nombre) in Vigilados)
         {
-            detalle = $"tabla de objetos en {Rel(tabla)}, pero los efectos de comida no están donde se esperaban";
-            return null;
+            var idx = ((byte*)tabla)[obj * 8 + 6];
+            var reg = efectos + *(uint*)(efectos + idx * 4u);
+            uint? param = null;
+            for (var k = 0u; k < 10 * 8 && *(ushort*)(reg + k) != 0xFFFF; k += 8)
+                if (*(ushort*)(reg + k) == 5) param = reg + k + 4;
+            if (param == null || *(ushort*)param.Value != reac)
+            {
+                detalle = $"tabla de objetos en {Rel(tabla)}, pero {nombre} no tiene la reacción {reac} donde se esperaba " +
+                          $"(registro {idx} en {Rel(reg)}); ¿está activada la prueba de reacciones de ItemTolerance?";
+                return null;
+            }
+
+            dr.Add(param.Value & ~3u);
+            partes.Add($"DR{dr.Count - 1}: reacción de {nombre} (#{obj}, registro {idx}) en {Rel(param.Value)}");
         }
 
-        var tablets = efectos + 15 * 3; // filas de Tablets: 45 a 53
-        var w = tablets & ~3u;
-        detalle = $"tabla de objetos {Rel(tabla)}, efectos de comida {Rel(efectos)}, filas de Tablets {Rel(tablets)}";
-        return [w, w + 4, w + 8, tabla + 5 * 8]; // DR0-DR2: filas de Tablets; DR3: ficha de Tablets
+        var ficha = tabla + Vigilados[0].Objeto * 8 + 6;
+        dr.Add(ficha & ~3u);
+        partes.Add($"DR3: índice de registro de {Vigilados[0].Nombre} en {Rel(ficha)}");
+        detalle = $"tabla de objetos {Rel(tabla)}, registros {Rel(efectos)}. " + string.Join("; ", partes) +
+                  ". Dar Smoked Snake, Apple Cake o Star Prune y anotar la hora.";
+        return dr.ToArray();
     }
 
     private void Bucle()
