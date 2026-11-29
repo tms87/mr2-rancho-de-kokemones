@@ -69,7 +69,7 @@ public unsafe partial class Mod
             if (usados.Add(tabla[x.Objeto * 8 + 6])) elegidos.Add(x);
             else Log($"Prueba de reacciones: #{x.Objeto} {Objetos.NombreDe((int)x.Objeto)} comparte registro con otro elegido; no se prueba.", Color.Orange);
 
-        _registrosPrueba ??= (byte*)NativeMemory.AllocZeroed((nuint)(16 * PorRegistro));
+        if (_registrosPrueba == null) _registrosPrueba = (byte*)NativeMemory.AllocZeroed((nuint)(16 * PorRegistro));
 
         var inv = Inventario;
         for (var i = 0; i < Lugares; i++) inv[i] = Vacio;
