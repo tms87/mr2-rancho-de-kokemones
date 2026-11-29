@@ -195,7 +195,7 @@ public partial class Mod : ModBase
     {
         try
         {
-            if ((_config.PruebaObjetos || _config.PruebaComidas > 0 || _comidaReloj.IsRunning && _comidaReloj.ElapsedMilliseconds < 20000) && EsRanuraCompetencia) RegistrarCambioPrueba(change);
+            if ((_config.PruebaObjetos || _config.PruebaComidas > 0 || _config.PruebaReacciones || _comidaReloj.IsRunning && _comidaReloj.ElapsedMilliseconds < 20000) && EsRanuraCompetencia) RegistrarCambioPrueba(change);
             var prev = change.Previous;
             var cur = change.Current;
             var c = new Change
@@ -264,6 +264,12 @@ public partial class Mod : ModBase
         {
             _pruebaComidaReloj.Reset();
             PrepararPruebaComidas();
+        }
+
+        if (_pruebaReaccionReloj.IsRunning && _pruebaReaccionReloj.ElapsedMilliseconds > 3000)
+        {
+            _pruebaReaccionReloj.Reset();
+            PrepararPruebaReacciones();
         }
 
         var p = _pending;
@@ -572,6 +578,7 @@ public partial class Mod : ModBase
             if (_config.DevolverBaul) _devolverReloj.Restart(); // cuando el juego ya puso el inventario en memoria
             if (_config.PruebaObjetos && EsRanuraCompetencia) _pruebaReloj.Restart();
             if (_config.PruebaComidas > 0 && EsRanuraCompetencia) _pruebaComidaReloj.Restart();
+            if (_config.PruebaReacciones && EsRanuraCompetencia) _pruebaReaccionReloj.Restart();
         }
         catch (Exception e)
         {

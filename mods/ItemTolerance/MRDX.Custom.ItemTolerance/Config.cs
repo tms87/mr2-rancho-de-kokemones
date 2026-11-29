@@ -109,6 +109,14 @@ public class Config : Configurable<Config>
                  "0: desactivado. Solo para pruebas: dejarlo en 0.")]
     [DefaultValue(0)]
     public int PruebaComidas { get; set; }
+
+    [Category("4. Diagnóstico")]
+    [DisplayName("Preparar prueba de reacciones")]
+    [Description("Al cargar una grabación de competencia (ranuras 8 a 14), llena el inventario con objetos a los que\n" +
+                 "les cambia la reacción (contento, se arrepiente, se enoja, se decepciona, se deprime y dos sin usar)\n" +
+                 "y registra cada cambio del monstruo. Solo para pruebas: dejarlo desactivado.")]
+    [DefaultValue(false)]
+    public bool PruebaReacciones { get; set; }
 }
 
 public class ConfiguratorMixin : ConfiguratorMixinBase
