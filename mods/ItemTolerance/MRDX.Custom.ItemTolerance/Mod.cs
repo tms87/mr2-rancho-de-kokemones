@@ -513,16 +513,29 @@ public partial class Mod : ModBase
         var weeks = (int)(change.NewWeek - change.OldWeek);
         if (weeks > 12) return;
 
-        // Mes nuevo: los disc chips del inventario pasan al baúl.
+        // Mes nuevo: los disc chips del inventario pasan al baúl (menos los conseguidos en la última semana).
         if (EmpiezaMes(change.OldWeek, change.NewWeek))
         {
             try
             {
-                GuardarChipsEnBaul();
+                GuardarChipsEnBaul(change.OldWeek);
             }
             catch (Exception e)
             {
                 Log($"Error pasando los disc chips al baúl: {e.Message}", Color.Red);
+            }
+        }
+
+        // Empieza la última semana del mes: se anotan los disc chips que ya había.
+        if (EsUltimaSemana(change.NewWeek))
+        {
+            try
+            {
+                FotoChipsUltimaSemana(change.NewWeek);
+            }
+            catch (Exception e)
+            {
+                Log($"Error anotando los disc chips de la última semana: {e.Message}", Color.Red);
             }
         }
 

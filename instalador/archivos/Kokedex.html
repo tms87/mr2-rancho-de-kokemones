@@ -546,6 +546,7 @@ html[data-pestana="liga"] #q,html[data-pestana="liga"] #abrirTodo,html[data-pest
         <ul>
           <li>Cuando conseguís un disc chip entra al inventario como siempre (necesita un lugar libre) y <b>lo podés vender</b>.</li>
           <li><b>Al empezar cada mes</b>, todos los disc chips del inventario pasan al <b>baúl</b>: <b>dejan de ocupar lugar</b> y <b>ya no se pueden vender</b>.</li>
+          <li>Los que conseguís en la <b>última semana del mes</b> (por ejemplo, en un torneo de la semana 4) se quedan en el inventario <b>todo el mes siguiente</b>, así los podés vender.</li>
           <li>En el laboratorio aparece <b>uno de cada tipo</b> de los que tengas en el baúl, sin límite de lugares. Al usarlo, se descuenta.</li>
           <li>El baúl se guarda con la partida.</li>
         </ul>
@@ -594,6 +595,7 @@ html[data-pestana="liga"] #q,html[data-pestana="liga"] #abrirTodo,html[data-pest
         <ul>
           <li>When you get a disc chip it goes to the inventory as usual (it needs a free slot) and <b>you can sell it</b>.</li>
           <li><b>At the start of each month</b>, every disc chip in the inventory moves to the <b>chest</b>: <b>they stop taking space</b> and <b>can no longer be sold</b>.</li>
+          <li>Chips you get in the <b>last week of the month</b> (for example, in a week 4 tournament) stay in the inventory for <b>the whole next month</b>, so you can sell them.</li>
           <li>In the lab, <b>one of each kind</b> in the chest shows up, with no slot limit. Using it takes it from the chest.</li>
           <li>The chest is saved with the game.</li>
         </ul>
@@ -928,8 +930,8 @@ function notasReglas(it){
   if (it.id === 23) n.push({es:`Item tóxico: cada intoxicación puede costarle ${semanas} semana(s) de Lifespan, y con acostumbramiento antifatiga baja menos el Fatigue. ${r}`,
     en:`Toxic item: each toxicity can cost ${semanas} week(s) of lifespan, and with anti-fatigue habit it lowers fatigue less. ${r}`});
   if (DETOX[it.id]) n.push({es:`Baja la intoxicación y con eso el riesgo de perder Lifespan. ${r}`,en:`Lowers toxicity, and with it the risk of losing lifespan. ${r}`});
-  if (it.isChip) n.push({es:`<b>Se guardan en el baúl:</b> al empezar cada mes pasan del inventario al baúl, dejan de ocupar lugar y ya no se pueden vender. <a href="#reglaBaul">Reglas</a>.`,
-    en:`<b>They go to the chest:</b> at the start of each month they move from the inventory to the chest, stop taking space and can no longer be sold. <a href="#reglaBaul">Rules</a>.`});
+  if (it.isChip) n.push({es:`<b>Se guardan en el baúl:</b> al empezar cada mes pasan del inventario al baúl, dejan de ocupar lugar y ya no se pueden vender (los de la última semana, un mes después). <a href="#reglaBaul">Reglas</a>.`,
+    en:`<b>They go to the chest:</b> at the start of each month they move from the inventory to the chest, stop taking space and can no longer be sold (last-week ones, a month later). <a href="#reglaBaul">Rules</a>.`});
   return n.map(nota).join("");
 }
 

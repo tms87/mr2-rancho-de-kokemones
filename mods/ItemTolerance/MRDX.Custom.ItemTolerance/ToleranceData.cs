@@ -27,6 +27,15 @@ public class SlotData
     /// <summary>Baúl de disc chips de la partida: número de objeto → cantidad guardada.</summary>
     public Dictionary<int, int> Baul { get; set; } = new();
 
+    /// <summary>
+    ///     Disc chips del inventario al empezar la última semana del mes (número de objeto → cantidad). Los que entran
+    ///     después de esa foto se quedan en el inventario durante el mes siguiente.
+    /// </summary>
+    public Dictionary<int, int> ChipsUltimaSemana { get; set; } = new();
+
+    /// <summary>Semana (del contador del juego) en que se sacó la foto de <see cref="ChipsUltimaSemana" />; -1 si no hay.</summary>
+    public long SemanaFoto { get; set; } = -1;
+
     public static string KeyFor(IMonster m) =>
         $"{m.Name}|{(int)m.GenusMain}|{(int)m.GenusSub}|{m.InitalLifespan}";
 
