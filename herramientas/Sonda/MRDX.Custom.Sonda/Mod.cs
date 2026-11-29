@@ -39,6 +39,17 @@ public unsafe class Mod : ModBase
         _logger = context.Logger;
         _modConfig = context.ModConfig;
         if (!context.Configuration.Enabled) return;
+        // Copia del registro en un archivo, en la carpeta de configuración del mod (dentro del Reloaded-II que se use).
+        try
+        {
+            var dir = context.ModLoader.GetModConfigDirectory(_modConfig.ModId);
+            Directory.CreateDirectory(dir);
+            _archivo = Path.Combine(dir, $"sonda-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+        }
+        catch
+        {
+            _archivo = null;
+        }
 
         _exeBase = Process.GetCurrentProcess().MainModule!.BaseAddress;
         _buf = (uint*)NativeMemory.AllocZeroed(Slots * 3 * sizeof(uint));
@@ -211,7 +222,20 @@ public unsafe class Mod : ModBase
         return off is >= 0 and < 0x2000000 ? $"0x{0x400000 + off:X6}" : $"0x{a:X8}";
     }
 
-    private void Log(string msg, Color? color = null) => _logger.WriteLine($"[Sonda] {msg}", color ?? Color.White);
+    private string? _archivo;
+
+    private void Log(string msg, Color? color = null)
+    {
+        _logger.WriteLine($"[Sonda] {msg}", color ?? Color.White);
+        try
+        {
+            if (_archivo != null) File.AppendAllText(_archivo, $"{DateTime.Now:HH:mm:ss.fff} {msg}{Environment.NewLine}");
+        }
+        catch
+        {
+            // sin archivo: queda la consola
+        }
+    }
 
     // ------------------------------------------------------------------
 

@@ -35,7 +35,7 @@ public unsafe partial class Mod
         var tabla = TablaObjetos;
         if (tabla == null)
         {
-            Log("Prueba de reacciones: no se encontró la tabla de objetos.", Color.Red);
+            LogReaccion("Prueba de reacciones: no se encontró la tabla de objetos.", Color.Red);
             return;
         }
 
@@ -49,11 +49,11 @@ public unsafe partial class Mod
             if (*(ushort*)(snake + k) == 5) plantilla = snake + k;
         if (plantilla == null)
         {
-            Log($"Prueba de reacciones: Smoked Snake no tiene entrada de reacción ({Bytes(snake, 40)}).", Color.Red);
+            LogReaccion($"Prueba de reacciones: Smoked Snake no tiene entrada de reacción ({Bytes(snake, 40)}).", Color.Red);
             return;
         }
 
-        Log($"Prueba de reacciones: entrada de reacción de Smoked Snake: {Bytes(plantilla, 8)}.", Color.Orange);
+        LogReaccion($"Prueba de reacciones: entrada de reacción de Smoked Snake: {Bytes(plantilla, 8)}.", Color.Orange);
 
         // Un registro de 10 entradas por objeto (sobra: los del juego tienen hasta 8 más el fin).
         const int PorRegistro = 10 * 8;
@@ -67,7 +67,7 @@ public unsafe partial class Mod
 
         foreach (var x in ReaccionesCambiadas)
             if (usados.Add(tabla[x.Objeto * 8 + 6])) elegidos.Add(x);
-            else Log($"Prueba de reacciones: #{x.Objeto} {Objetos.NombreDe((int)x.Objeto)} comparte registro con otro elegido; no se prueba.", Color.Orange);
+            else LogReaccion($"Prueba de reacciones: #{x.Objeto} {Objetos.NombreDe((int)x.Objeto)} comparte registro con otro elegido; no se prueba.", Color.Orange);
 
         if (_registrosPrueba == null) _registrosPrueba = (byte*)NativeMemory.AllocZeroed((nuint)(16 * PorRegistro));
 
@@ -95,7 +95,7 @@ public unsafe partial class Mod
             // Si otro objeto que no está en la prueba lo comparte, también cambia (solo en esta ranura de competencia).
             var idx = tabla[obj * 8 + 6];
             var comparten = Enumerable.Range(0, Vacio).Where(j => j != obj && tabla[j * 8 + 6] == idx).ToList();
-            Log($"Prueba de reacciones: #{obj} {Objetos.NombreDe((int)obj)} → reacción {reac}. Antes: {Bytes(original, o)}; " +
+            LogReaccion($"Prueba de reacciones: #{obj} {Objetos.NombreDe((int)obj)} → reacción {reac}. Antes: {Bytes(original, o)}; " +
                 $"ahora: {Bytes(nuevo, o + 2)}" +
                 (comparten.Count > 0 ? $". Comparte registro con: {string.Join(", ", comparten.Select(j => $"#{j} {Objetos.NombreDe(j)}"))}" : "") + ".",
                 Color.Orange);
@@ -112,7 +112,7 @@ public unsafe partial class Mod
             if (m.Lifespan < VidaPrueba) m.Lifespan = VidaPrueba;
         }
 
-        Log("Prueba de reacciones: inventario: " +
+        LogReaccion("Prueba de reacciones: inventario: " +
             string.Join(", ", elegidos.Select(e => $"#{e.Objeto} {Objetos.NombreDe((int)e.Objeto)} (reacción {e.Reaccion})")) +
             ". Dar uno por semana y anotar qué animación hace.", Color.Orange);
     }
@@ -125,6 +125,22 @@ public unsafe partial class Mod
     // ------------------------------------------------------------------
 
     private const int FotoBytes = 0x200;
+    private string? _archivoReaccion;
+
+    // Además de la consola, en un archivo de la carpeta de configuración del mod (Reloaded-II\User\Mods\...).
+    private void LogReaccion(string msg, Color color)
+    {
+        Log(msg, color);
+        try
+        {
+            _archivoReaccion ??= Path.Combine(Path.GetDirectoryName(_dataDir)!, $"prueba-reacciones-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+            File.AppendAllText(_archivoReaccion, $"{DateTime.Now:HH:mm:ss.fff} {msg}{Environment.NewLine}");
+        }
+        catch
+        {
+            // sin archivo: queda la consola
+        }
+    }
     private static readonly int[] MomentosFoto = [300, 1500, 4000];
     private byte[]? _foto;
     private int _fotoDir, _fotoPaso;
@@ -162,7 +178,7 @@ public unsafe partial class Mod
         try
         {
             var reac = ReaccionEnTabla(obj, out var bytes);
-            Log($"[reacción] Objeto dado #{obj} {Objetos.NombreDe(obj)}: reacción en la tabla: {NombreReaccion(reac)}. " +
+            LogReaccion($"[reacción] Objeto dado #{obj} {Objetos.NombreDe(obj)}: reacción en la tabla: {NombreReaccion(reac)}. " +
                 $"Registro: {bytes}.", Color.Orange);
             _foto = new byte[FotoBytes];
             Marshal.Copy((nint)p1, _foto, 0, FotoBytes);
@@ -170,11 +186,11 @@ public unsafe partial class Mod
             _fotoPaso = 0;
             _fotoReloj.Restart();
             var marcas = Marcas(_foto);
-            Log($"[reacción] p1 = 0x{p1:X8}. Valores de 25 a 31 en p1 al darlo: {(marcas.Length > 0 ? marcas : "ninguno")}.", Color.Orange);
+            LogReaccion($"[reacción] p1 = 0x{p1:X8}. Valores de 25 a 31 en p1 al darlo: {(marcas.Length > 0 ? marcas : "ninguno")}.", Color.Orange);
         }
         catch (Exception e)
         {
-            Log($"[reacción] Error al registrar: {e.Message}", Color.Red);
+            LogReaccion($"[reacción] Error al registrar: {e.Message}", Color.Red);
         }
     }
 
@@ -198,13 +214,13 @@ public unsafe partial class Mod
                 if (a != b) cambios.Add($"+0x{i:X}: {a}→{b}{(b is >= 25 and <= 31 ? " ◀" : "")}");
             }
 
-            Log($"[reacción] p1 a los {MomentosFoto[_fotoPaso]} ms: {(cambios.Count > 0 ? string.Join(", ", cambios.Take(60)) : "sin cambios")}" +
+            LogReaccion($"[reacción] p1 a los {MomentosFoto[_fotoPaso]} ms: {(cambios.Count > 0 ? string.Join(", ", cambios.Take(60)) : "sin cambios")}" +
                 (cambios.Count > 60 ? $" (y {cambios.Count - 60} más)" : "") + ".", Color.Orange);
             _foto = ahora;
         }
         catch (Exception e)
         {
-            Log($"[reacción] Error al comparar: {e.Message}", Color.Red);
+            LogReaccion($"[reacción] Error al comparar: {e.Message}", Color.Red);
         }
 
         if (++_fotoPaso >= MomentosFoto.Length) _fotoReloj.Reset();
