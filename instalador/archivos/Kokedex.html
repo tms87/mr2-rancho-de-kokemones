@@ -149,6 +149,7 @@ html[data-pestana="liga"] #q,html[data-pestana="liga"] #abrirTodo,html[data-pest
 #lsComp details.inst > summary b{font-size:16px}
 #lsComp details.inst > .cuerpo{padding:0 14px 14px}
 #lsComp h4{margin:14px 0 6px;font-size:14px}
+#lsComp ul.parts{margin:0;padding-left:18px}
 .estado{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
 .estado.enCurso{background:var(--mod-soft);color:var(--mod);border-color:var(--mod-line)}
 .estado.terminada{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
@@ -1473,7 +1474,7 @@ function armarCompetencias(){
   const tablaRanuras = !ranuras.length ? "" : `<section id="competenciasLiga"><h2>🎮 ${L({es:"Ranuras VS (8 a 14)",en:"VS slots (8 to 14)"})}</h2><div class="tablewrap" style="max-width:820px"><table><thead><tr>` +
       `<th>${L({es:"Ranura",en:"Slot"})}</th><th>${L({es:"Competencia",en:"Competition"})}</th><th>Rank</th><th>${L({es:"Participantes",en:"Participants"})}</th></tr></thead><tbody>` +
       ranuras.map(c => `<tr><td>${c.ranura}</td><td><b>${esc(c.nombre)}</b> #${c.grabacion}${c.reglas ? `<div class="note">${esc(c.reglas).replace(/\n/g, "<br>")}</div>` : ""}</td>` +
-        `<td>${esc(c.rango || "–")}</td><td>${(c.participantes || []).map(esc).join(", ")}</td></tr>`).join("") + `</tbody></table></div></section>`;
+        `<td>${esc(c.rango || "–")}</td><td><ul class="parts">${(c.participantes || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul></td></tr>`).join("") + `</tbody></table></div></section>`;
   if (!comps.length){ div.innerHTML = tablaRanuras; return; }
   const nombreDe = (inst, id) => {
     if (id == null) return `<span class="vacio">${L({es:"vacío",en:"empty"})}</span>`;
@@ -1545,7 +1546,7 @@ function armarCompetencias(){
       }
     });
     if ((i.participantes || []).length)
-      h += `<h4>${L({es:"Participantes",en:"Participants"})}</h4><p>${i.participantes.map(p => `${esc(p.nombre)}${p.entrenador ? ` <span class="note">(${esc(p.entrenador)})</span>` : ""}`).join(", ")}</p>`;
+      h += `<h4>${L({es:"Participantes",en:"Participants"})} (${i.participantes.length})</h4><ul>${i.participantes.map(p => `<li>${esc(p.nombre)}${p.entrenador ? ` <span class="note">(${esc(p.entrenador)})</span>` : ""}</li>`).join("")}</ul>`;
     if ((i.descalificados || []).length)
       h += `<h4>${L({es:"Descalificados",en:"Disqualified"})}</h4><ul>${i.descalificados.map(p => `<li><b>${esc(p.nombre)}</b>${p.entrenador ? ` (${esc(p.entrenador)})` : ""}: ${esc(p.motivo || "")}</li>`).join("")}</ul>`;
     h += `</div></details>`;
