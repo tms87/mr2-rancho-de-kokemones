@@ -18,6 +18,31 @@ public unsafe partial class Mod
     private const ushort VidaPrueba = 150;
     private readonly Stopwatch _pruebaReloj = new();
 
+    // Consumibles v1: Incense, Manseitan y Nuts Oil (las pruebas que importan) dos veces cada uno; después, Candy,
+    // Irritater, Troron, Stick (chance), Galoe Nut (intoxicación al azar) y Bay Shrimp (antifatiga).
+    private static readonly uint[] ConsumiblesPrueba = [59, 59, 35, 35, 23, 23, 15, 32, 38, 68, 136, 58];
+    private readonly Stopwatch _pruebaConsumiblesReloj = new();
+
+    private void PrepararPruebaConsumibles()
+    {
+        var inv = Inventario;
+        for (var i = 0; i < Lugares; i++) inv[i] = i < ConsumiblesPrueba.Length ? ConsumiblesPrueba[i] : Vacio;
+        if (_game?.Monster is { } m)
+        {
+            m.Stress = 50;
+            m.LoyalFear = 50;
+            m.LoyalSpoil = 50;
+            m.Fatigue = 50;
+            m.FormRaw = 0;
+            if (m.Lifespan < VidaPrueba) m.Lifespan = VidaPrueba;
+            Log($"Prueba de consumibles: estrés, miedo, mimo y cansancio 50, forma 0, vida {m.Lifespan}, " +
+                $"intoxicación {_data.For(m).LifetimeCount}. Life {m.Life}, Skill {m.Skill}, Speed {m.Speed}.", Color.Orange);
+        }
+
+        Log($"Prueba de consumibles: inventario: {string.Join(", ", ConsumiblesPrueba.Select(id => $"#{id} {Objetos.NombreDe((int)id)}"))}. " +
+            "Dar uno por semana y guardar la partida si se quiere repetir.", Color.Orange);
+    }
+
     private bool EsRanuraCompetencia => int.TryParse(_slot, out var s) && s is >= 7 and <= 13;
 
     private void PrepararPrueba()

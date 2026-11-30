@@ -202,7 +202,7 @@ public partial class Mod : ModBase
     {
         try
         {
-            if ((_config.PruebaObjetos || _config.PruebaComidas > 0 || _config.PruebaReacciones || _comidaReloj.IsRunning && _comidaReloj.ElapsedMilliseconds < 20000) && EsRanuraCompetencia) RegistrarCambioPrueba(change);
+            if ((_config.PruebaObjetos || _config.PruebaComidas > 0 || _config.PruebaReacciones || _config.PruebaConsumibles || _comidaReloj.IsRunning && _comidaReloj.ElapsedMilliseconds < 20000) && EsRanuraCompetencia) RegistrarCambioPrueba(change);
             var prev = change.Previous;
             var cur = change.Current;
             AnotarCambio(prev);
@@ -266,6 +266,12 @@ public partial class Mod : ModBase
         {
             _pruebaReloj.Reset();
             PrepararPrueba();
+        }
+
+        if (_pruebaConsumiblesReloj.IsRunning && _pruebaConsumiblesReloj.ElapsedMilliseconds > 3000)
+        {
+            _pruebaConsumiblesReloj.Reset();
+            PrepararPruebaConsumibles();
         }
 
         if (_pruebaComidaReloj.IsRunning && _pruebaComidaReloj.ElapsedMilliseconds > 3000)
@@ -596,6 +602,7 @@ public partial class Mod : ModBase
             if (_config.PruebaObjetos && EsRanuraCompetencia) _pruebaReloj.Restart();
             if (_config.PruebaComidas > 0 && EsRanuraCompetencia) _pruebaComidaReloj.Restart();
             if (_config.PruebaReacciones && EsRanuraCompetencia) _pruebaReaccionReloj.Restart();
+            if (_config.PruebaConsumibles && EsRanuraCompetencia) _pruebaConsumiblesReloj.Restart();
         }
         catch (Exception e)
         {

@@ -117,6 +117,14 @@ public class Config : Configurable<Config>
                  "y registra cada cambio del monstruo. Solo para pruebas: dejarlo desactivado.")]
     [DefaultValue(false)]
     public bool PruebaReacciones { get; set; }
+
+    [Category("4. Diagnóstico")]
+    [DisplayName("Preparar prueba de consumibles")]
+    [Description("Al cargar una grabación de competencia (ranuras 8 a 14), deja estrés, miedo, mimo y cansancio en 50,\n" +
+                 "forma 0 y vida de sobra, llena el inventario con los consumibles de la versión 1 a probar\n" +
+                 "(Incense, Manseitan, Nuts Oil y otros) y registra cada cambio. Solo para pruebas: dejarlo desactivado.")]
+    [DefaultValue(false)]
+    public bool PruebaConsumibles { get; set; }
 }
 
 public class ConfiguratorMixin : ConfiguratorMixinBase
