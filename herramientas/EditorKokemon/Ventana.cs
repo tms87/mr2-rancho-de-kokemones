@@ -741,8 +741,19 @@ public sealed partial class Ventana : Form
     {
         var (_, estado) = Git(["status", "--porcelain", "--", .. RutasContenido()]);
         var (_, rama) = Git("branch", "--show-current");
-        _gEstado.Text = T($"Rama: {rama}\r\n\r\n", $"Branch: {rama}\r\n\r\n") + (estado == "" ? T("No hay cambios de contenido para subir.", "There are no content changes to upload.") :
+        var pendientes = PendientesDeSubir();
+        _gEstado.Text = T($"Rama: {rama}\r\n\r\n", $"Branch: {rama}\r\n\r\n")
+            + (pendientes > 0 ? T($"Hay {pendientes} subida(s) guardada(s) que todavía no llegaron a GitHub: \"Subir a GitHub\" las manda.\r\n\r\n",
+                $"There are {pendientes} saved upload(s) that have not reached GitHub yet: \"Upload to GitHub\" sends them.\r\n\r\n") : "")
+            + (estado == "" ? T("No hay cambios de contenido para subir.", "There are no content changes to upload.") :
             T("Cambios para subir (M = modificado, ?? = nuevo, D = borrado):\r\n", "Changes to upload (M = modified, ?? = new, D = deleted):\r\n") + estado.Replace("\n", "\r\n"));
+    }
+
+    /// <summary>Commits locales de la rama que todavía no están en GitHub (según lo último que se bajó de origin).</summary>
+    private int PendientesDeSubir()
+    {
+        var (codigo, salida) = Git("rev-list", "--count", "@{u}..HEAD");
+        return codigo == 0 && int.TryParse(salida.Trim(), out var n) ? n : 0;
     }
 
     private async void Subir()
@@ -752,12 +763,16 @@ public sealed partial class Ventana : Form
         var (_, rama) = Git("branch", "--show-current");
         if (rama != "main") { Avisar(_gAviso, T($"Estás en la rama \"{rama}\". El lanzador baja el contenido de main.", $"You are on branch \"{rama}\". The launcher downloads the content from main.")); return; }
         var (_, estado) = Git(["status", "--porcelain", "--", .. RutasContenido()]);
-        if (estado == "") { Avisar(_gAviso, T("No hay cambios de contenido para subir.", "There are no content changes to upload.")); return; }
+        // Cambios ya guardados en git que no llegaron a GitHub (por ejemplo, una subida anterior que falló en el push).
+        var pendientes = PendientesDeSubir();
+        if (estado == "" && pendientes == 0) { Avisar(_gAviso, T("No hay cambios de contenido para subir.", "There are no content changes to upload.")); return; }
         // Sin ventana de confirmación (con muchos cambios no entraba en la pantalla y se le perdían los botones): la lista
         // queda en el cuadro de arriba y un segundo clic confirma.
         ActualizarEstadoGit();
         var cantidad = estado.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length;
-        if (!Confirmar("subir " + estado, T($"Se van a subir a GitHub (main) los {cantidad} cambios de la lista de arriba.", $"The {cantidad} changes listed above will be uploaded to GitHub (main)."), _gAviso)) return;
+        var que = estado != "" ? T($"los {cantidad} cambios de la lista de arriba", $"the {cantidad} changes listed above")
+            : T($"{pendientes} subida(s) guardada(s) que no llegaron a GitHub", $"{pendientes} saved upload(s) that did not reach GitHub");
+        if (!Confirmar("subir " + estado + pendientes, T($"Se van a subir a GitHub (main) {que}.", $"Going to upload to GitHub (main) {que}."), _gAviso)) return;
         Exito(_gAviso, T("Subiendo a GitHub... (si aparece una ventana para entrar a GitHub, completala)", "Uploading to GitHub... (if a GitHub sign-in window shows up, complete it)"));
 
         Cursor = Cursors.WaitCursor;
@@ -768,8 +783,11 @@ public sealed partial class Ventana : Form
             var mensaje = _gMensaje.Text.Trim() == "" ? T("Contenido de la liga", "League content") : _gMensaje.Text.Trim();
             var pasos = new List<string[]>();
             var rutas = RutasContenido();
-            pasos.Add(new[] { "add", "-A", "--" }.Concat(rutas).ToArray());
-            pasos.Add(new[] { "commit", "-m", mensaje, "--" }.Concat(rutas).ToArray());
+            if (estado != "")
+            {
+                pasos.Add(new[] { "add", "-A", "--" }.Concat(rutas).ToArray());
+                pasos.Add(new[] { "commit", "-m", mensaje, "--" }.Concat(rutas).ToArray());
+            }
             pasos.Add(new[] { "pull", "--rebase", "--autostash" });
             pasos.Add(new[] { "push", "origin", "main" });
             // git corre fuera de la ventana: mientras sube (o espera el inicio de sesión) el editor no se congela.
