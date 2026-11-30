@@ -158,7 +158,8 @@ public sealed partial class Ventana
 
         // Requisitos: la lista y, abajo, el editor de uno.
         _kRequisitos = new ListBox { Width = 640, Height = 74, IntegralHeight = false };
-        _kRequisitos.SelectedIndexChanged += (_, _) => { if (_kRequisitos.SelectedIndex >= 0) MostrarRequisito(_kReqs[_kRequisitos.SelectedIndex]); };
+        // Sin requisitos la lista muestra un renglón de aviso que no es un requisito: elegirlo no carga nada.
+        _kRequisitos.SelectedIndexChanged += (_, _) => { var i = _kRequisitos.SelectedIndex; if (i >= 0 && i < _kReqs.Count) MostrarRequisito(_kReqs[i]); };
         _kReqTipo = ComboOpciones(Requisito.Tipos.Select(x => new Opcion(x, Requisito.NombreTipo(x))), 300);
         _kReqTipo.SelectedIndexChanged += (_, _) => CamposRequisito();
         _kReqStat = ComboOpciones(OpcionesStats(true), 105);
