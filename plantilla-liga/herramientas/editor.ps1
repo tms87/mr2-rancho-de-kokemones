@@ -25,7 +25,8 @@ $exe = Join-Path $trabajo 'build\EditorKokemon.exe'
 # El editor tambien compila archivos del mod Leagues (boveda, monstruos, exportacion), usa su lib\ e incrusta
 # configuracion\especies.json (limites de edad).
 $leagues = Join-Path $fuente 'mods\Leagues'
-$ultimo = (@(Get-ChildItem $codigo -File) + @(Get-ChildItem (Join-Path $leagues 'MRDX.Custom.Leagues') -Filter *.cs -File) + @(Get-Item (Join-Path $fuente 'configuracion\especies.json')) | Measure-Object LastWriteTime -Maximum).Maximum
+# Recursivo: el codigo tambien esta en subcarpetas (Torneo\); bin, obj y build no cuentan.
+$ultimo = (@(Get-ChildItem $codigo -File -Recurse | Where-Object { $_.FullName -notmatch '\\(bin|obj|build)\\' }) + @(Get-ChildItem (Join-Path $leagues 'MRDX.Custom.Leagues') -Filter *.cs -File) + @(Get-Item (Join-Path $fuente 'configuracion\especies.json')) | Measure-Object LastWriteTime -Maximum).Maximum
 if (-not (Test-Path $exe) -or (Get-Item $exe).LastWriteTime -lt $ultimo) {
     Write-Host (T 'Compilando el editor...' 'Building the editor...')
     $src = Join-Path $trabajo 'src'
