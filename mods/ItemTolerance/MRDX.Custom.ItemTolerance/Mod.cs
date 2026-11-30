@@ -226,6 +226,7 @@ public partial class Mod : ModBase
             var relevant = c.CurFatigue != c.PrevFatigue || c.CurStress != c.PrevStress || c.OtherChanged ||
                            c.CurLife != c.PrevLife || c.FormDelta != 0;
             if (!relevant) return;
+            AnotarCambioParaPedidos();
 
             var p = _pending;
             if (p == null)
@@ -301,6 +302,7 @@ public partial class Mod : ModBase
         }
 
         SeguirInicioSemana();
+        SeguirPedidos();
 
         return result;
     }
@@ -615,6 +617,7 @@ public partial class Mod : ModBase
             _vueltaA = uint.MaxValue;
             _hayInicio = false;
             _inicioReloj.Restart();
+            ReiniciarPedidos();
             Log($"Datos cargados para la ranura {_slot}.");
             if (_config.DevolverBaul) _devolverReloj.Restart(); // cuando el juego ya puso el inventario en memoria
             if (_config.PruebaObjetos && EsRanuraCompetencia) _pruebaReloj.Restart();
