@@ -4,7 +4,13 @@
 # "rancho": repo y version), que se baja de GitHub la primera vez. Con -RanchoLocal (o rancho-local.txt en la raiz
 # de la liga) se usa una copia local del Rancho (para quien desarrolla un fork). Se compila en una carpeta corta de
 # TEMP (las rutas largas rompen la compilacion en Windows). Necesita el .NET SDK 9 (dotnet) y git; para cerrar issues, GitHub CLI (gh).
-param([string]$RanchoLocal = $env:RANCHO_LOCAL)
+#
+# Al arrancar, actualiza la liga desde GitHub (git pull --ff-only): asi, en cualquier PC donde este clonada, el editor
+# pasa solo a la version nueva cuando el Rancho o la liga cambian (liga.json y estas herramientas vienen en el repo).
+# Si se bajo algo, se vuelve a ejecutar con la version nueva de este script. Sin git, sin red, con cambios sin subir o
+# con archivos editados que la version nueva tambien cambia, no actualiza: sigue con lo que hay y lo avisa en texto
+# (en la consola y arriba en la ventana del editor). -SinActualizar (o la variable EDITOR_KOKEMON_SIN_ACTUALIZAR) lo saltea.
+param([string]$RanchoLocal = $env:RANCHO_LOCAL, [switch]$SinActualizar)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -12,6 +18,72 @@ $raiz = Split-Path $PSScriptRoot
 $liga = [IO.File]::ReadAllText((Join-Path $raiz 'liga.json'), [Text.Encoding]::UTF8) | ConvertFrom-Json
 function T([string]$es, [string]$en) { if ($liga.idioma -eq 'en') { $en } else { $es } }
 function Salir($t) { Write-Host $t -ForegroundColor Red; Read-Host (T 'Enter para cerrar' 'Press Enter to close') | Out-Null; exit 1 }
+# Avisos para mostrar arriba en la ventana del editor (la consola se cierra apenas se abre el editor). Pasan por
+# variables de entorno: EDITOR_KOKEMON_AVISO (rojo) y EDITOR_KOKEMON_INFO (verde). Un editor viejo las ignora.
+$script:avisos = @(@([string]$env:EDITOR_KOKEMON_AVISO -split "`n") | Where-Object { $_ })
+$script:infos = @(@([string]$env:EDITOR_KOKEMON_INFO -split "`n") | Where-Object { $_ })
+function Avisar([string]$t) { Write-Host $t -ForegroundColor Yellow; $script:avisos += $t }
+function Informar([string]$t) { Write-Host $t -ForegroundColor Green; $script:infos += $t }
+
+# ---- Actualizar la liga (git pull --ff-only) ----
+# Devuelve $true si se bajaron cambios. Nunca corta el arranque: cualquier problema queda como aviso.
+function Git-Liga { $ErrorActionPreference = 'Continue'; $s = ((& git -C $raiz @args 2>&1 | ForEach-Object { "$_" }) -join "`n").Trim(); [pscustomobject]@{ Ok = ($LASTEXITCODE -eq 0); Texto = $s } }
+function Actualizar-Liga {
+    if (-not (Test-Path (Join-Path $raiz '.git'))) { return $false } # se avisa mas abajo, con los exportados
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+        Avisar (T 'No esta instalado git: la liga no se puede actualizar sola (se usa la version que ya tenes).' 'git is not installed: the league cannot update itself (using the version you already have).')
+        return $false
+    }
+    # Que git nunca se quede esperando un usuario o una contrasena.
+    $env:GIT_TERMINAL_PROMPT = '0'; $env:GCM_INTERACTIVE = 'never'
+    $rama = Git-Liga symbolic-ref --short -q HEAD
+    if (-not $rama.Ok) { Avisar (T 'La liga no esta en una rama (HEAD suelto): no se actualiza sola.' 'The league is not on a branch (detached HEAD): it does not update itself.'); return $false }
+    $arriba = Git-Liga rev-parse --abbrev-ref --symbolic-full-name '@{u}'
+    if (-not $arriba.Ok) { Avisar (T "La rama $($rama.Texto) de la liga no sigue a ninguna rama de GitHub: no se actualiza sola." "The league branch $($rama.Texto) does not track a GitHub branch: it does not update itself."); return $false }
+    Write-Host (T 'Buscando actualizaciones de la liga...' 'Checking for league updates...')
+    # Si la red esta lenta o caida, que no se cuelgue: corta a los 20 s sin datos.
+    $f = Git-Liga -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=20 fetch --quiet
+    if (-not $f.Ok) {
+        Avisar (T "No se pudo buscar actualizaciones de la liga (sin conexion?): se usa la version que ya tenes. $(@($f.Texto -split "`n")[0])" "Could not check for league updates (offline?): using the version you already have. $(@($f.Texto -split "`n")[0])")
+        return $false
+    }
+    $atras = [int](Git-Liga rev-list --count 'HEAD..@{u}').Texto
+    if ($atras -eq 0) { return $false }
+    $adelante = [int](Git-Liga rev-list --count '@{u}..HEAD').Texto
+    $antes = (Git-Liga rev-parse HEAD).Texto
+    $versionAntes = $liga.rancho.version
+    $m = Git-Liga merge --ff-only --quiet '@{u}'
+    if (-not $m.Ok) {
+        if ($adelante -gt 0) {
+            Avisar (T "Hay una version nueva de la liga, pero tenes $adelante cambio(s) guardado(s) sin subir: subilos (pestana Subir) y la proxima vez que abras el editor se actualiza." "There is a new league version, but you have $adelante saved change(s) not uploaded: upload them (Upload tab) and it updates the next time you open the editor.")
+        }
+        else {
+            Avisar (T 'Hay una version nueva de la liga, pero tenes archivos editados sin subir que la version nueva tambien cambia: subilos (pestana Subir) o descartalos y se actualiza la proxima vez.' 'There is a new league version, but you have edited files not uploaded that the new version also changes: upload them (Upload tab) or discard them and it updates next time.')
+        }
+        return $false
+    }
+    $despues = (Git-Liga rev-parse HEAD).Texto
+    if ($despues -eq $antes) { return $false }
+    $nueva = [IO.File]::ReadAllText((Join-Path $raiz 'liga.json'), [Text.Encoding]::UTF8) | ConvertFrom-Json
+    if ($nueva.rancho.version -ne $versionAntes) {
+        Informar (T "Liga actualizada: editor del Rancho $versionAntes -> $($nueva.rancho.version)." "League updated: Rancho editor $versionAntes -> $($nueva.rancho.version).")
+    }
+    else { Informar (T "Liga actualizada ($atras cambio(s) nuevo(s) de GitHub)." "League updated ($atras new change(s) from GitHub).") }
+    return $true
+}
+if (-not $SinActualizar -and -not $env:EDITOR_KOKEMON_SIN_ACTUALIZAR) {
+    $actualizada = $false
+    try { $actualizada = Actualizar-Liga }
+    catch { Avisar (T "No se pudo actualizar la liga: $($_.Exception.Message)" "Could not update the league: $($_.Exception.Message)") }
+    $env:EDITOR_KOKEMON_AVISO = $script:avisos -join "`n"
+    $env:EDITOR_KOKEMON_INFO = $script:infos -join "`n"
+    if ($actualizada) {
+        # Puede haber cambiado este mismo script o liga.json: se vuelve a ejecutar la version nueva, sin actualizar
+        # de nuevo (los avisos viajan en las variables de entorno).
+        & $PSCommandPath -RanchoLocal $RanchoLocal -SinActualizar
+        exit $LASTEXITCODE
+    }
+}
 
 # ---- Codigo del editor ----
 try { $fuente = & (Join-Path $PSScriptRoot 'rancho.ps1') -RanchoLocal $RanchoLocal }
@@ -47,7 +119,7 @@ if (-not (Test-Path $exe) -or (Get-Item $exe).LastWriteTime -lt $ultimo) {
 # de la liga. Se bajan a recibidos\ ("#numero titulo.json"); los de issues ya cerrados se borran.
 $recibidos = Join-Path $raiz 'recibidos'
 if (-not (Test-Path (Join-Path $raiz '.git'))) {
-    Write-Host (T 'Esta carpeta no es un repositorio de git: no se bajan exportados recibidos ni se puede subir.' 'This folder is not a git repository: received exports are not downloaded and uploading is not possible.') -ForegroundColor Yellow
+    Avisar (T 'Esta carpeta no es un repositorio de git: la liga no se actualiza sola, no se bajan exportados recibidos y no se puede subir.' 'This folder is not a git repository: the league does not update itself, received exports are not downloaded and uploading is not possible.')
 }
 else { try {
     $url = (git -C $raiz remote get-url origin) 2>$null
@@ -74,8 +146,10 @@ else { try {
     }
 }
 catch {
-    Write-Host (T "No se pudieron bajar los exportados recibidos: $($_.Exception.Message)" "Could not download the received exports: $($_.Exception.Message)") -ForegroundColor Yellow
+    Avisar (T "No se pudieron bajar los exportados recibidos: $($_.Exception.Message)" "Could not download the received exports: $($_.Exception.Message)")
 } }
 
 # El segundo argumento es el codigo del Rancho: el editor lo usa para armar la Kokedex de la liga.
+$env:EDITOR_KOKEMON_AVISO = $script:avisos -join "`n"
+$env:EDITOR_KOKEMON_INFO = $script:infos -join "`n"
 Start-Process $exe -ArgumentList "`"$raiz`" `"$fuente`""

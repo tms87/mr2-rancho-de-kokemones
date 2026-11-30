@@ -32,8 +32,28 @@ public sealed partial class Ventana : Form
             if (tabs.SelectedTab?.Name == "torneos") RecargarListasTorneo();
         };
         Controls.Add(tabs);
+        // Lo que pasó al arrancar (editor.ps1): si la liga se actualizó sola (verde) o por qué no (rojo). Van después
+        // de las pestañas para que se acomoden arriba de ellas.
+        AvisoDeArranque("EDITOR_KOKEMON_AVISO", Color.DarkRed);
+        AvisoDeArranque("EDITOR_KOKEMON_INFO", Color.DarkGreen);
         CargarRivales();
         Shown += (_, _) => { if (OfrecerMigrar()) CargarRivales(); };
+    }
+
+    private void AvisoDeArranque(string variable, Color color)
+    {
+        var lineas = (Environment.GetEnvironmentVariable(variable) ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (lineas.Length == 0) return;
+        Controls.Add(new Label
+        {
+            Text = string.Join(Environment.NewLine, lineas),
+            ForeColor = color,
+            Dock = DockStyle.Top,
+            AutoSize = false,
+            // Alto para el texto entero, cortado al ancho de la ventana (un aviso puede traer el error de git).
+            Height = TextRenderer.MeasureText(string.Join(Environment.NewLine, lineas), Font, new Size(ClientSize.Width - 20, 0), TextFormatFlags.WordBreak).Height + 10,
+            Padding = new Padding(8, 5, 8, 0)
+        });
     }
 
     // =====================================================================================
