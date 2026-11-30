@@ -674,6 +674,7 @@ public sealed partial class Ventana : Form
 
     private TextBox _gEstado = null!, _gMensaje = null!;
     private Label _gAviso = null!;
+    private Button _gSubir = null!;
 
     private TabPage PestanaSubir()
     {
@@ -698,7 +699,8 @@ public sealed partial class Ventana : Form
         _gMensaje = new TextBox { Width = 600, Text = T("Contenido de la liga", "League content") };
         fila.Controls.Add(_gMensaje);
         fila.Controls.Add(Boton(T("Actualizar", "Refresh"), ActualizarEstadoGit));
-        fila.Controls.Add(Boton(T("Subir a GitHub", "Upload to GitHub"), Subir));
+        _gSubir = Boton(T("Subir a GitHub", "Upload to GitHub"), Subir);
+        fila.Controls.Add(_gSubir);
         _gAviso = Aviso();
         fila.Controls.Add(_gAviso);
         t.Controls.Add(fila);
@@ -710,10 +712,15 @@ public sealed partial class Ventana : Form
     {
         var psi = new ProcessStartInfo("git") { WorkingDirectory = _repo.Raiz, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
         foreach (var a in args) psi.ArgumentList.Add(a);
+        // Sin consola no hay dónde escribir usuario y contraseña: si git los pide por la terminal, que falle en vez de
+        // quedarse esperando para siempre (el inicio de sesión de GitHub en ventana sigue funcionando).
+        psi.Environment["GIT_TERMINAL_PROMPT"] = "0";
         try
         {
             using var proc = Process.Start(psi)!;
-            var salida = proc.StandardOutput.ReadToEnd() + proc.StandardError.ReadToEnd();
+            // Las dos salidas a la vez: leer una entera antes que la otra puede trabar a git si la otra se llena.
+            var error = proc.StandardError.ReadToEndAsync();
+            var salida = proc.StandardOutput.ReadToEnd() + error.Result;
             proc.WaitForExit();
             return (proc.ExitCode, salida.TrimEnd());
         }
@@ -738,7 +745,7 @@ public sealed partial class Ventana : Form
             T("Cambios para subir (M = modificado, ?? = nuevo, D = borrado):\r\n", "Changes to upload (M = modified, ?? = new, D = deleted):\r\n") + estado.Replace("\n", "\r\n"));
     }
 
-    private void Subir()
+    private async void Subir()
     {
         var problemas = ValidarTorneos();
         if (problemas.Count > 0) { Avisar(_gAviso, T("Antes de subir, corregí: ", "Before uploading, fix: ") + string.Join("; ", problemas)); return; }
@@ -746,10 +753,15 @@ public sealed partial class Ventana : Form
         if (rama != "main") { Avisar(_gAviso, T($"Estás en la rama \"{rama}\". El lanzador baja el contenido de main.", $"You are on branch \"{rama}\". The launcher downloads the content from main.")); return; }
         var (_, estado) = Git(["status", "--porcelain", "--", .. RutasContenido()]);
         if (estado == "") { Avisar(_gAviso, T("No hay cambios de contenido para subir.", "There are no content changes to upload.")); return; }
-        if (MessageBox.Show(T("¿Subir estos cambios a GitHub (main)?\n\n", "Upload these changes to GitHub (main)?\n\n") + estado, T("Subir", "Upload"), MessageBoxButtons.YesNo) != DialogResult.Yes) return;
-        _gAviso.Text = "";
+        // Sin ventana de confirmación (con muchos cambios no entraba en la pantalla y se le perdían los botones): la lista
+        // queda en el cuadro de arriba y un segundo clic confirma.
+        ActualizarEstadoGit();
+        var cantidad = estado.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length;
+        if (!Confirmar("subir " + estado, T($"Se van a subir a GitHub (main) los {cantidad} cambios de la lista de arriba.", $"The {cantidad} changes listed above will be uploaded to GitHub (main)."), _gAviso)) return;
+        Exito(_gAviso, T("Subiendo a GitHub... (si aparece una ventana para entrar a GitHub, completala)", "Uploading to GitHub... (if a GitHub sign-in window shows up, complete it)"));
 
         Cursor = Cursors.WaitCursor;
+        _gSubir.Enabled = false;
         var log = new List<string>();
         try
         {
@@ -760,12 +772,16 @@ public sealed partial class Ventana : Form
             pasos.Add(new[] { "commit", "-m", mensaje, "--" }.Concat(rutas).ToArray());
             pasos.Add(new[] { "pull", "--rebase", "--autostash" });
             pasos.Add(new[] { "push", "origin", "main" });
-            foreach (var paso in pasos)
+            // git corre fuera de la ventana: mientras sube (o espera el inicio de sesión) el editor no se congela.
+            await Task.Run(() =>
             {
-                var (codigo, salida) = Git(paso);
-                log.Add($"> git {string.Join(' ', paso.Take(3))}\r\n{salida}");
-                if (codigo != 0) throw new Exception(T($"git {paso[0]} falló", $"git {paso[0]} failed"));
-            }
+                foreach (var paso in pasos)
+                {
+                    var (codigo, salida) = Git(paso);
+                    log.Add($"> git {string.Join(' ', paso.Take(3))}\r\n{salida}");
+                    if (codigo != 0) throw new Exception(T($"git {paso[0]} falló", $"git {paso[0]} failed"));
+                }
+            });
 
             Exito(_gAviso, T("Listo: subido a GitHub. Los jugadores lo reciben la próxima vez que abran el juego.", "Done: uploaded to GitHub. Players get it the next time they open the game."));
         }
@@ -776,6 +792,7 @@ public sealed partial class Ventana : Form
         finally
         {
             Cursor = Cursors.Default;
+            _gSubir.Enabled = true;
             ActualizarEstadoGit();
             _gEstado.AppendText("\r\n\r\n" + string.Join("\r\n\r\n", log));
         }
