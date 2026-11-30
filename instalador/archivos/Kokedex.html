@@ -760,41 +760,67 @@ const DETOX = {
   26:{es:"−50 % o −100 %",en:"−50 % or −100 %"},
   27:{es:"−25 % o −50 %",en:"−25 % or −50 %"},
 };
-// RANCHO-CONSUMIBLES (generado por herramientas/consumibles/generar_v1.py)
+// RANCHO-CONSUMIBLES (generado por herramientas/consumibles/generar.py)
 const RANCHO = {
-  15:{precio:120,pisa:[17,18],fx:[{"k":"p18","v":4},{"k":"p17","v":-2,"v2":-8}]},
-  23:{precio:200,pisa:[18,19],fx:[{"k":"p19","v":2}]},
-  31:{precio:20,pisa:[],fx:[]},
-  32:{precio:100,pisa:[15],fx:[{"k":"p15","v":-20,"pct":1},{"k":"tox","v":-2,"ch":30}]},
+  14:{precio:60,pisa:[],fx:[],like:[{"k":"p19","v":-2},{"k":"p18","v":2},{"k":"p15","v":-3}],dislike:[{"k":"p19","v":4},{"k":"p15","v":3}],razasL:["Beaclon", "Ape"]},
+  15:{precio:120,pisa:[17,18],fx:[{"k":"p18","v":4},{"k":"p17","v":-2,"v2":-8}],like:[{"k":"p18","v":3}],dislike:[{"k":"p19","v":2}],razasL:["Suezo"],razasD:["Centaur", "Arrowhead", "Gali", "Monol"]},
+  16:{precio:600,pisa:[],fx:[],like:[{"k":"p18","v":5},{"k":"p20","v":5}],dislike:[{"k":"p19","v":10}],razasL:["Naga"],razasD:["Hare"]},
+  17:{precio:600,pisa:[],fx:[],like:[{"k":"p18","v":5}],dislike:[{"k":"p19","v":5}],razasD:["Naga"]},
+  18:{precio:200,pisa:[],fx:[],like:[{"k":"p18","v":2}],dislike:[{"k":"p17","v":5},{"k":"p19","v":4}],razasD:["Gaboo"]},
+  19:{precio:100,pisa:[],fx:[],like:[{"k":"p18","v":2}],dislike:[{"k":"p19","v":2}],razasD:["Jell"]},
+  20:{precio:200,pisa:[],fx:[],like:[{"k":"p18","v":3},{"k":"p25","v":-3}],dislike:[{"k":"p19","v":4}],razasL:["ColorPandora", "Mocchi"],razasD:["Durahan"]},
+  21:{precio:200,pisa:[],fx:[],like:[{"k":"p19","v":2},{"k":"p25","v":3}],dislike:[{"k":"p18","v":-2}],razasL:["Jell"],razasD:["Mocchi"]},
+  23:{precio:200,pisa:[18,19],fx:[{"k":"p19","v":2}],like:[{"k":"p18","v":2}],dislike:[{"k":"p19","v":2}]},
+  24:{precio:200,pisa:[],fx:[],like:[{"k":"p18","v":2}],dislike:[{"k":"p19","v":2}]},
+  25:{precio:1000,pisa:[16,18,20],fx:[{"k":"p18","v":3,"si":{"act":"battle","sem":"esta"}},{"k":"p20","v":4},{"k":"p16","v":10,"si":{"act":"battle","sem":"esta"}}],like:[{"k":"p16","v":5,"si":{"act":"battle","sem":"esta"}}],dislike:[{"k":"p19","v":10,"si":{"act":"battle","sem":"esta"}}]},
+  26:{precio:-1,pisa:[],fx:[],like:[{"k":"p18","v":25}],dislike:[{"k":"p19","v":25}]},
+  27:{precio:-1,pisa:[],fx:[],like:[{"k":"p18","v":15}],dislike:[{"k":"p19","v":15}]},
+  31:{precio:20,pisa:[],fx:[],like:[{"k":"tox","v":-3}],dislike:[{"k":"p19","v":5}]},
+  32:{precio:100,pisa:[15],fx:[{"k":"p15","v":-20,"pct":1},{"k":"tox","v":-2,"ch":30}],like:[{"k":"p17","v":-3},{"k":"p15","v":-3}],dislike:[{"k":"p19","v":3}]},
+  33:{precio:-1,pisa:[],fx:[],like:[{"k":"p18","v":4}],dislike:[{"k":"p17","v":3},{"k":"p15","v":3}]},
+  34:{precio:-1,pisa:[],fx:[],like:[{"k":"p19","v":-2}],dislike:[{"k":"p18","v":-2}]},
   35:{precio:3000,pisa:[10,11,21,7],fx:[{"k":"tox","v":5},{"k":"p21","v":-1,"v2":-5},{"k":"p7","v":5,"v2":15},{"k":"p10","v":2,"v2":12},{"k":"p11","v":-2,"v2":-10}]},
   36:{precio:2200,pisa:[21],fx:[{"k":"p21","v":-2,"v2":-5}]},
-  38:{precio:1200,pisa:[18,19,21],fx:[{"k":"p19","v":-5,"v2":5},{"k":"p18","v":-5,"v2":5},{"k":"tox","v":2},{"k":"p21","v":-1,"v2":-6}]},
+  37:{precio:1500,pisa:[],fx:[],like:[{"k":"p19","v":-2},{"k":"p18","v":4}],dislike:[{"k":"p19","v":4},{"k":"p18","v":0}]},
+  38:{precio:1200,pisa:[18,19,21],fx:[{"k":"p19","v":-5,"v2":5},{"k":"p18","v":-5,"v2":5},{"k":"tox","v":2},{"k":"tox","v":1,"dur":4},{"k":"p21","v":-1,"v2":-6},{"k":"p8","v":3,"v2":10,"dur":4,"exito":1},{"k":"pInt","v":3,"v2":10,"dur":4,"exito":1},{"k":"p10","v":1,"v2":5,"dur":4,"exito":1}],like:[{"k":"p19","v":-5},{"k":"p18","v":5}],dislike:[{"k":"p19","v":5},{"k":"p18","v":-5}],quitaEntreno:1},
+  39:{precio:1000,pisa:[],fx:[],like:[{"k":"p18","v":3}],dislike:[{"k":"p19","v":3}]},
   41:{precio:500,pisa:[],fx:[]},
-  58:{precio:200,pisa:[20],fx:[{"k":"p20","v":5},{"k":"af","v":-2}]},
-  59:{precio:300,pisa:[15,17,19],fx:[{"k":"p17","v":-10},{"k":"p19","v":-5},{"k":"p15","v":-5},{"k":"tox","v":-2,"ch":20}]},
-  61:{precio:100,pisa:[20],fx:[{"k":"p20","v":-5},{"k":"tox","v":-1,"ch":20},{"k":"af","v":-1}]},
-  64:{precio:1000,pisa:[17],fx:[{"k":"p17","v":-3}]},
-  67:{precio:1300,pisa:[15,17],fx:[{"k":"p17","v":-3},{"k":"p15","v":-3}]},
-  68:{precio:500,pisa:[17,20],fx:[{"k":"p17","v":-5,"ch":50},{"k":"p20","v":-5}]},
+  58:{precio:200,pisa:[20],fx:[{"k":"p20","v":5},{"k":"af","v":-2}],like:[{"k":"p19","v":-2},{"k":"p18","v":2}],dislike:[{"k":"p19","v":2},{"k":"p18","v":-2}],razasL:["Zuum", "Zilla", "Niton"]},
+  59:{precio:300,pisa:[15,17,19],fx:[{"k":"p17","v":-10},{"k":"p19","v":-5},{"k":"p15","v":-5},{"k":"tox","v":-2,"ch":20}],like:[{"k":"p17","v":-3},{"k":"p25","v":5}],dislike:[{"k":"p18","v":-2},{"k":"p25","v":-5}],razasL:["Gali", "Ghost"],razasD:["Zuum", "Joker"]},
+  60:{precio:80,pisa:[],fx:[],like:[{"k":"p17","v":-5},{"k":"p18","v":1}],dislike:[{"k":"p17","v":1}],razasL:["Centaur", "Hare"],razasD:["Suezo", "Niton", "Ape"]},
+  61:{precio:100,pisa:[20],fx:[{"k":"p20","v":-5},{"k":"tox","v":-1,"ch":20},{"k":"af","v":-1}],like:[{"k":"af","v":-1}],dislike:[{"k":"p25","v":-2}],razasL:["Hopper", "Worm"]},
+  63:{precio:1200,pisa:[17,20],fx:[{"k":"p20","v":20,"reg":1,"obj":0,"min":3},{"k":"tox","v":-2},{"k":"af","v":-2}],like:[{"k":"p25","v":3}],dislike:[{"k":"p25","v":-3}]},
+  64:{precio:1000,pisa:[17],fx:[{"k":"p17","v":-3}],like:[{"k":"p17","v":-10}],dislike:[{"k":"p19","v":-4}],razasL:["Pixie", "ColorPandora", "Suezo"]},
+  65:{precio:1500,pisa:[15,17,21],fx:[{"k":"p17","v":-10,"si":{"act":"errantry","sem":"esta"}},{"k":"p17","v":-5},{"k":"p15","v":-10,"si":{"act":"errantry","sem":"esta"}},{"k":"p15","v":-5},{"k":"tox","v":-5,"ch":50},{"k":"p21","v":2},{"k":"p21","v":3,"v2":10,"ch":50,"si":{"act":"errantry","sem":"pasada"}}],like:[{"k":"p19","v":-2},{"k":"p18","v":5}],dislike:[{"k":"p15","v":5}],razasL:["Jell", "Undine"],razasD:["Henger", "Golem", "Kato", "Metalner"]},
+  67:{precio:1300,pisa:[15,17],fx:[{"k":"p17","v":-3},{"k":"p15","v":-3}],like:[{"k":"p17","v":-5},{"k":"p25","v":5}],dislike:[{"k":"p18","v":-2},{"k":"p25","v":-3}],razasL:["Pixie"],razasD:["Durahan", "Tiger"]},
+  68:{precio:500,pisa:[17,20],fx:[{"k":"p17","v":-5,"ch":50},{"k":"p20","v":-5}],like:[{"k":"p18","v":2}],dislike:[{"k":"p19","v":2},{"k":"p18","v":-5}],razasL:["Tiger", "Ape"],razasD:["Niton"]},
   69:{precio:20,pisa:[19,20],fx:[{"k":"p19","v":2},{"k":"p20","v":-5}]},
-  71:{precio:700,pisa:[17],fx:[{"k":"p17","v":-10}]},
-  72:{precio:500,pisa:[17],fx:[{"k":"p17","v":-5}]},
-  74:{precio:250,pisa:[17,18,19],fx:[{"k":"p17","v":-4},{"k":"p19","v":6},{"k":"p18","v":-2}]},
-  76:{precio:200,pisa:[17],fx:[{"k":"p17","v":-5}]},
-  78:{precio:1000,pisa:[17,20],fx:[{"k":"p17","v":-15,"v2":-5},{"k":"p20","v":-15,"v2":-5}]},
-  112:{precio:700,pisa:[15,19,20],fx:[{"k":"p19","v":-3},{"k":"p20","v":3},{"k":"p15","v":-20},{"k":"af","v":5}]},
-  113:{precio:700,pisa:[17,18],fx:[{"k":"p17","v":-5},{"k":"p18","v":10}]},
-  116:{precio:100,pisa:[20],fx:[{"k":"p20","v":8}]},
-  118:{precio:40,pisa:[20],fx:[{"k":"p20","v":10}]},
+  71:{precio:700,pisa:[17],fx:[{"k":"p17","v":-10}],like:[{"k":"p17","v":-7},{"k":"p15","v":5}],dislike:[{"k":"p17","v":3},{"k":"p15","v":3}],razasL:["Hopper", "Kato", "Mew"],razasD:["Centaur", "Tiger", "Naga"]},
+  72:{precio:500,pisa:[17],fx:[{"k":"p17","v":-5}],like:[{"k":"p17","v":-6},{"k":"p19","v":-1},{"k":"p18","v":-1},{"k":"p20","v":-3},{"k":"p15","v":-2}],dislike:[{"k":"p19","v":6}],razasL:["Beaclon", "Mock"]},
+  74:{precio:250,pisa:[17,18,19],fx:[{"k":"p17","v":-4},{"k":"p19","v":6},{"k":"p18","v":-2}],like:[{"k":"p19","v":-1},{"k":"p18","v":4}],dislike:[{"k":"p19","v":3},{"k":"p18","v":-2}],razasL:["Golem", "Arrowhead", "Mock", "Plant", "Worm"],razasD:["Pixie", "Bajarl", "Undine"]},
+  76:{precio:200,pisa:[17],fx:[{"k":"p17","v":-5}],like:[{"k":"p17","v":-3}],dislike:[{"k":"p18","v":-2}],razasL:["Zuum"],razasD:["Wracky", "Bajarl"]},
+  77:{precio:2200,pisa:[17],fx:[{"k":"p17","v":50,"reg":1,"obj":20,"min":5},{"k":"p15","v":50,"reg":1,"obj":20,"min":5},{"k":"tox","v":2},{"k":"af","v":5}],like:[{"k":"p19","v":-2},{"k":"p18","v":2}],dislike:[{"k":"p19","v":2},{"k":"p18","v":-2}],razasL:["Jill"],razasD:["Arrowhead", "Phoenix"]},
+  78:{precio:1000,pisa:[17,20],fx:[{"k":"p17","v":-15,"v2":-5},{"k":"p20","v":-15,"v2":-5}],like:[{"k":"p18","v":10}],dislike:[{"k":"p17","v":3},{"k":"p19","v":10},{"k":"p20","v":3}],razasL:["Henger", "Arrowhead"],razasD:["ColorPandora", "Hare", "Plant"]},
+  105:{precio:1500,pisa:[17,18,19,20],fx:[{"k":"p17","v":30,"reg":1,"obj":0,"min":3,"dir":"neg","si":{"act":"errantry","sem":"pasada"}},{"k":"p19","v":-5},{"k":"p18","v":-5},{"k":"p20","v":-14},{"k":"p15","v":20,"reg":1,"obj":0,"min":5,"dir":"neg","si":{"act":"errantry","sem":"pasada"}}],like:[{"k":"p15","v":-5}],dislike:[{"k":"p18","v":-5}]},
+  106:{precio:300,pisa:[17],fx:[{"k":"p17","v":-5,"pct":1},{"k":"p25","v":20,"reg":1,"obj":-100,"min":3}],like:[{"k":"p25","v":-6}],dislike:[{"k":"p25","v":6}],razasL:["Phoenix"],razasD:["Beaclon", "Wracky", "Kato", "Zilla", "Jill", "Jell", "Undine", "Mock", "Plant"]},
+  107:{precio:300,pisa:[17],fx:[{"k":"p17","v":-5,"pct":1},{"k":"p25","v":10,"reg":1,"obj":100,"min":4,"dir":"pos"}],like:[{"k":"p25","v":6}],dislike:[{"k":"p25","v":-6}],razasD:["Baku", "Suezo", "Mock"]},
+  108:{precio:500,pisa:[],fx:[{"k":"p15","v":-20,"si":{"act":"play","sem":"pasada"}},{"k":"af","v":1,"si":{"act":"play","sem":"pasada"}}],like:[{"k":"p21","v":2,"si":{"act":"play","sem":"pasada"}}],dislike:[{"k":"p15","v":4,"si":{"act":"play","sem":"pasada"}}],razasL:["Wracky"],razasD:["Gali", "Joker", "Monol"]},
+  110:{precio:500,pisa:[17],fx:[{"k":"p17","v":30,"reg":1,"obj":30,"min":5,"dir":"neg","si":{"act":"rest","sem":"esta"}},{"k":"p15","v":30,"reg":1,"obj":30,"min":5,"dir":"neg","si":{"act":"rest","sem":"esta"}}],like:[{"k":"p18","v":5,"si":{"act":"rest","sem":"esta"}}],dislike:[{"k":"p18","v":-5,"si":{"act":"rest","sem":"esta"}}],razasL:["Henger", "Golem", "Durahan", "Metalner", "Monol"],razasD:["Ducken"]},
+  112:{precio:700,pisa:[15,19,20],fx:[{"k":"p19","v":-3},{"k":"p20","v":3},{"k":"p15","v":-20},{"k":"af","v":5}],like:[{"k":"p15","v":-5}],dislike:[{"k":"p19","v":-3}],razasL:["Metalner", "Ducken"]},
+  113:{precio:700,pisa:[17,18],fx:[{"k":"p17","v":-5},{"k":"p18","v":10}],like:[{"k":"p18","v":5}],dislike:[{"k":"p18","v":-3}],razasL:["Wracky", "Ghost"]},
+  116:{precio:100,pisa:[20],fx:[{"k":"p20","v":8}],like:[{"k":"p18","v":2}],dislike:[{"k":"p18","v":-2}],razasL:["Baku", "Mocchi"]},
+  117:{precio:20,pisa:[],fx:[],like:[{"k":"p17","v":-4}],dislike:[{"k":"p17","v":5},{"k":"p19","v":2}],razasL:["Gali", "Joker", "Naga"],razasD:["Beaclon", "Hopper", "Mew", "Mocchi"]},
+  118:{precio:40,pisa:[20],fx:[{"k":"p20","v":10}],like:[{"k":"p19","v":-2},{"k":"p18","v":4}],dislike:[{"k":"p19","v":2}],razasD:["Dragon", "Worm"]},
   119:{precio:20,pisa:[18,19,20],fx:[{"k":"p19","v":2},{"k":"p18","v":2},{"k":"p20","v":-5}]},
-  121:{precio:700,pisa:[17,20],fx:[{"k":"p17","v":-5},{"k":"p20","v":-3}]},
-  136:{precio:60,pisa:[20],fx:[{"k":"p20","v":-5},{"k":"tox","v":-6,"v2":1}]},
-  137:{precio:20,pisa:[17,18,20],fx:[{"k":"p18","v":5},{"k":"p20","v":5}]},
-  139:{precio:340,pisa:[20,21],fx:[{"k":"af","v":-2},{"k":"p21","v":2}]},
-  140:{precio:20,pisa:[19],fx:[{"k":"p19","v":3}]},
-  141:{precio:20,pisa:[19],fx:[{"k":"p19","v":5}]},
-  142:{precio:20,pisa:[19],fx:[{"k":"p19","v":8}]},
-  143:{precio:100,pisa:[20],fx:[{"k":"p20","v":10}]},
+  120:{precio:1000,pisa:[17],fx:[{"k":"p17","v":-5,"si":{"act":"errantry","sem":"esta"}},{"k":"p19","v":-2,"si":{"act":"errantry","sem":"esta"}},{"k":"p15","v":-5,"si":{"act":"errantry","sem":"esta"}}],like:[{"k":"p18","v":2}],dislike:[{"k":"p19","v":2}],razasL:["Phoenix", "Plant"],razasD:["Baku", "Zilla", "Ghost", "Jill", "Worm"]},
+  121:{precio:700,pisa:[17,20],fx:[{"k":"p17","v":-5},{"k":"p20","v":-3}],like:[{"k":"p18","v":5}],dislike:[{"k":"p17","v":2}],razasL:["Bajarl", "Joker"],razasD:["Zuum", "Ape"]},
+  136:{precio:60,pisa:[20],fx:[{"k":"p20","v":-5},{"k":"tox","v":-6,"v2":1}],like:[{"k":"tox","v":-4,"v2":1}],dislike:[{"k":"tox","v":2,"v2":4}]},
+  137:{precio:20,pisa:[17,18,20],fx:[{"k":"p18","v":5},{"k":"p20","v":5}],like:[{"k":"p19","v":-2},{"k":"p18","v":5}],dislike:[{"k":"p19","v":3},{"k":"p18","v":-2}],razasD:["Phoenix"]},
+  139:{precio:340,pisa:[20,21],fx:[{"k":"af","v":-2},{"k":"p21","v":2}],like:[{"k":"p18","v":3}],dislike:[{"k":"p19","v":3}],razasL:["Zilla", "Niton"],razasD:["Dragon", "Henger"]},
+  140:{precio:20,pisa:[19],fx:[{"k":"p19","v":3}],like:[{"k":"p19","v":-3},{"k":"p18","v":5}],dislike:[{"k":"p19","v":2}],razasL:["Ducken"]},
+  141:{precio:20,pisa:[19],fx:[{"k":"p19","v":5}],like:[{"k":"p19","v":-3},{"k":"p18","v":5}],dislike:[{"k":"p19","v":2}]},
+  142:{precio:20,pisa:[19],fx:[{"k":"p19","v":8}],like:[{"k":"p19","v":-3},{"k":"p18","v":5}],dislike:[{"k":"p19","v":2}]},
+  143:{precio:100,pisa:[20],fx:[{"k":"p20","v":10}],like:[{"k":"p19","v":-3},{"k":"p18","v":5}],dislike:[{"k":"p19","v":4},{"k":"p18","v":-4}],razasL:["Gaboo"],razasD:["Metalner"]},
 };
 // FIN-RANCHO-CONSUMIBLES
 const toxRancho = id => (RANCHO[id]?.fx || []).filter(e => e.k === "tox");
@@ -819,7 +845,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":
 const signo = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v);
 function clase(bueno, v){ if (!bueno) return "neu"; return (v * bueno > 0) ? "pos" : "neg"; }
 function precio(it){
-  if (RANCHO[it.id]) it = {...it, buy: it.buy >= 0 ? RANCHO[it.id].precio : -1, sel: Math.floor(RANCHO[it.id].precio / 2)};
+  if (RANCHO[it.id] && RANCHO[it.id].precio >= 0) it = {...it, buy: it.buy >= 0 ? RANCHO[it.id].precio : -1, sel: Math.floor(RANCHO[it.id].precio / 2)};
   const c = it.buy >= 0 ? `${L({es:"Compra",en:"Buy"})} <b>${num(it.buy)} G</b>` : L({es:"No se compra",en:"Not sold in shops"});
   const v = it.sel >= 0 ? `${L({es:"Venta",en:"Sell"})} <b>${num(it.sel)} G</b>` : L({es:"No se vende",en:"Can't be sold"});
   return `<div class="price"><span>${c}</span><span>${v}</span></div>`;
@@ -859,9 +885,24 @@ function cuando(it){
 }
 
 // Un efecto de la tabla de consumibles del Rancho (fijo, rango, %, chance; intoxicación y antifatiga).
+const ACT_K = {rest:"Rest", heavy:"Heavy drill", light:"Light drill", battle:"Battle", play:{es:"jugar",en:"play"}, errantry:"Errantry"};
+// Condiciones de un efecto del Rancho: durante…, si…, regular.
+function condRancho(e){
+  let t = "";
+  if (e.si) t += L(e.si.sem === "pasada" ? {es:` si la semana pasada hizo ${L(ACT_K[e.si.act])}`,en:` if last week it did ${L(ACT_K[e.si.act])}`}
+    : {es:` si esta semana hace ${L(ACT_K[e.si.act])}`,en:` if this week it does ${L(ACT_K[e.si.act])}`});
+  if (e.dur) t += L(e.exito ? {es:`, en cada Drill o Errantry sin fallar de las próximas ${e.dur} semanas`,en:`, on every non-failed drill or errantry of the next ${e.dur} weeks`}
+    : {es:`, cada semana durante ${e.dur} semanas`,en:`, every week for ${e.dur} weeks`});
+  if (e.mismo) t += L({es:" (solo si ese entreno lo sube)",en:" (only if that training raises it)"});
+  return t;
+}
 function lineaRancho(it, e){
   const A = L({es:"a",en:"to"});
-  const [nombre, bueno] = e.k === "tox" ? [T_INTOX, -1] : e.k === "af" ? [T_ACOST, -1] : PARAM[+e.k.slice(1)] || [e.k, 0];
+  const [nombre, bueno] = e.k === "tox" ? [T_INTOX, -1] : e.k === "af" ? [T_ACOST, -1] : e.k === "pInt" ? [UP[4], 1] : PARAM[+e.k.slice(1)] || [e.k, 0];
+  if (e.reg){
+    const lado = e.dir === "pos" ? {es:"solo sube",en:"only raises"} : e.dir === "neg" ? {es:"solo baja",en:"only lowers"} : {es:"sube o baja",en:"raises or lowers"};
+    return linea(nombre, L({es:`hacia ${e.obj}: ${L(lado)} el ${e.v} % de la distancia (mín. ${e.min})`,en:`toward ${e.obj}: ${L(lado)} ${e.v} % of the gap (min. ${e.min})`}) + condRancho(e), "neu");
+  }
   const u = e.pct ? " %" : e.k === "p21" ? " " + L(SEM) : "";
   let val, ref = e.v;
   if (e.k === "p21" && VIDA[it.id]){ const [a,b] = VIDA[it.id]; val = `${a ? "−"+a : "0"} ${A} −${b} ${L(SEM)} (${L(AZAR)})`; }
@@ -869,7 +910,7 @@ function lineaRancho(it, e){
     val = `${signo(lo)} ${A} ${signo(hi)}${u} (${L(AZAR)})`; }
   else val = signo(e.v) + u;
   if (e.ch) val += L({es:` (${e.ch} % de chance)`,en:` (${e.ch} % chance)`});
-  return linea(nombre, val, clase(bueno, ref));
+  return linea(nombre, val + condRancho(e), clase(bueno, ref));
 }
 
 // Efectos de un objeto normal (no de combinación) como lista.
@@ -880,6 +921,7 @@ function listaEfectos(it){
     if (f[0] === 1 || f[0] === 4){
       const [t, ind, p, v] = f; const par = PARAM[p] || ["#"+p, 0];
       if (t === 1 && pisa.has(p)) continue; // lo reemplaza el Rancho
+      if (t === 4 && rancho?.quitaEntreno) continue;
       let val = signo(v) + (ind ? " %" : (p === 21 ? " " + L(SEM) : ""));
       if (p === 21 && SIN_VIDA.has(it.id)) continue;
       if (p === 21 && VIDA[it.id]){ const [a,b] = VIDA[it.id]; val = `${a ? "−"+a : "0"} ${L({es:"a",en:"to"})} −${b} ${L(SEM)} (${L(AZAR)})`; }
@@ -892,7 +934,8 @@ function listaEfectos(it){
   if (DETOX[it.id] && !tox) out.push(linea(T_INTOX, DETOX[it.id], "pos"));
   if (INTOX[it.id] && !tox) out.push(linea(T_INTOX, INTOX[it.id], "neg"));
   if (it.id === 23){ out.push(linea(T_INTOX, "+1", "neg")); out.push(linea(T_ACOST, "+2", "neg")); }
-  return {out, entreno, reac};
+  const like = (rancho?.like || []).map(e => lineaRancho(it, e)), dislike = (rancho?.dislike || []).map(e => lineaRancho(it, e));
+  return {out, entreno, reac, like, dislike, razasL: rancho?.razasL || [], razasD: rancho?.razasD || []};
 }
 
 const GUSTOS = [{es:"Le gusta",en:"Likes it"},{es:"Normal",en:"Neutral"},{es:"No le gusta",en:"Dislikes it"}];
@@ -965,12 +1008,17 @@ function tarjetaGustos(){
 
 function fichaNormal(it){
   if (categoria(it) === "mensual") return fichaMensual(it);
-  const {out, entreno, reac} = listaEfectos(it);
+  const {out, entreno, reac, like, dislike, razasL, razasD} = listaEfectos(it);
   let h = "";
   const w = cuando(it); if (w) h += `<div class="sub">${w}</div>`;
   if (out.length) h += `<ul class="fx">${out.join("")}</ul>`;
   if (entreno.length) h += `<div class="sub">${L({es:"En cada Drill (4 semanas)",en:"On every drill (4 weeks)"})}</div><ul class="fx">${entreno.join("")}</ul>`;
   if (!out.length && !entreno.length && categoria(it) !== "coleccion") h += nota({es:"Sin efecto en los números.",en:"No effect on the numbers."});
+  if (like.length) h += `<div class="sub">${L({es:"Si le gusta, además",en:"If it likes it, also"})}</div><ul class="fx">${like.join("")}</ul>`;
+  if (dislike.length) h += `<div class="sub">${L({es:"Si no le gusta, además",en:"If it dislikes it, also"})}</div><ul class="fx">${dislike.join("")}</ul>`;
+  if (razasL.length || razasD.length) h += nota({es:(razasL.length ? `Le gusta a: <b>${razasL.join(", ")}</b>. ` : "") + (razasD.length ? `No le gusta a: <b>${razasD.join(", ")}</b>. ` : "") + "El objeto que le gusta o no le gusta de la pantalla de estado manda.",
+    en:(razasL.length ? `Liked by: <b>${razasL.join(", ")}</b>. ` : "") + (razasD.length ? `Disliked by: <b>${razasD.join(", ")}</b>. ` : "") + "The liked or disliked item on the status screen wins."});
+  else if (like.length || dislike.length) h += nota({es:"Cuenta como que le gusta o no le gusta si es el objeto de la pantalla de estado.",en:"It counts as liked or disliked if it is the item on the status screen."});
   if (reac) h += nota({es:`Al dárselo ${reac}.`,en:`When given, ${reac}.`});
   return h;
 }

@@ -9,8 +9,19 @@ public enum Clave
 {
     Stress, Fear, Spoil, Form, Fatigue, Lifespan,
     Life, Power, Intelligence, Defense, Skill, Speed,
+    Nature, Fame,
     Tox, Antifatiga
 }
+
+/// <summary>Lo que hizo el monstruo en una semana (como las condiciones "si…" de la tabla).</summary>
+public enum Actividad { Ninguna, Rest, Heavy, Light, Battle, Play, Errantry }
+
+/// <summary>Regular: lleva el valor hacia <see cref="Obj" />, <c>V</c> % de la distancia, al menos <see cref="Min" />,
+/// sin pasarse. <see cref="Dir" />: 1 solo sube, -1 solo baja, 0 los dos.</summary>
+public sealed record Reg(int Obj, int Min, int Dir = 0);
+
+/// <summary>Condición "si…": esta semana (se resuelve al cerrar la semana) o la pasada hizo <see cref="Act" />.</summary>
+public sealed record Si(Actividad Act, bool Pasada);
 
 /// <summary>
 ///     Un efecto: suma <see cref="V" /> (o un valor al azar entre <see cref="V" /> y <see cref="V2" />, ambos
@@ -18,16 +29,30 @@ public enum Clave
 ///     Tox: positivo intoxica (cada punto tira el riesgo de vida), negativo desintoxica. Antifatiga: suma o resta al
 ///     acostumbramiento antifatiga (el de la Nuts Oil).
 /// </summary>
-public sealed record Ef(Clave K, int V, int? V2 = null, bool Pct = false, int Ch = 100);
+public sealed record Ef(Clave K, int V, int? V2 = null, bool Pct = false, int Ch = 100, Reg? R = null, Si? Si = null,
+    int Dur = 0, bool Exito = false, bool Mismo = false)
+{
+    public static readonly Clave[] StatsEntreno = [Clave.Life, Clave.Power, Clave.Intelligence, Clave.Defense, Clave.Skill, Clave.Speed];
+}
 
 /// <summary>
 ///     Consumible cambiado por el Rancho: precio de compra (la venta es la mitad), efectos y los parámetros del juego
 ///     cuyo efecto original se reemplaza (<see cref="Pisa" />: el mod deja ese parámetro como estaba antes de darlo
 ///     más lo que digan sus efectos, así que el efecto original del juego no se suma).
 /// </summary>
-public sealed record Consumible(int Id, string Nombre, int Precio, Ef[] Efectos, Clave[] Pisa)
+/// <remarks>
+///     <see cref="Like" /> y <see cref="Dislike" /> son la lista completa para ese gusto (el normal con lo del gusto
+///     ya sumado). <see cref="RazasL" /> / <see cref="RazasD" />: razas principales (número del juego) a las que les
+///     gusta o no. <see cref="QuitaEntreno" />: el efecto de entreno del juego (4 semanas) se reemplaza por los
+///     "durante…" de la tabla.
+/// </remarks>
+public sealed record Consumible(int Id, string Nombre, int Precio, Ef[] Efectos, Clave[] Pisa, Ef[]? Like = null,
+    Ef[]? Dislike = null, int[]? RazasL = null, int[]? RazasD = null, bool QuitaEntreno = false)
 {
-    public bool CambiaEfecto => Efectos.Length > 0 || Pisa.Length > 0;
+    public bool CambiaEfecto => Efectos.Length > 0 || Pisa.Length > 0 || Like is { Length: > 0 } || Dislike is { Length: > 0 } || QuitaEntreno;
+
+    /// <summary>Efectos según el gusto (0 normal, 1 le gusta, 2 no le gusta).</summary>
+    public Ef[] Lista(int gusto) => gusto == 1 && Like is { Length: > 0 } ? Like : gusto == 2 && Dislike is { Length: > 0 } ? Dislike : Efectos;
 }
 
 public static partial class Consumibles
@@ -42,16 +67,16 @@ public static partial class Consumibles
 
 /// <summary>Los parámetros del monstruo que tocan los consumibles, en un momento dado.</summary>
 public readonly record struct Estado(int Stress, int Fear, int Spoil, int Form, int Fatigue, int Lifespan,
-    int Life, int Power, int Intelligence, int Defense, int Skill, int Speed)
+    int Life, int Power, int Intelligence, int Defense, int Skill, int Speed, int Nature, int Fame)
 {
     public static Estado De(IMonster m) => new(m.Stress, m.LoyalFear, m.LoyalSpoil, m.FormRaw, m.Fatigue, m.Lifespan,
-        m.Life, m.Power, m.Intelligence, m.Defense, m.Skill, m.Speed);
+        m.Life, m.Power, m.Intelligence, m.Defense, m.Skill, m.Speed, m.Nature, m.Fame);
 
     public int this[Clave k] => k switch
     {
         Clave.Stress => Stress, Clave.Fear => Fear, Clave.Spoil => Spoil, Clave.Form => Form, Clave.Fatigue => Fatigue,
         Clave.Lifespan => Lifespan, Clave.Life => Life, Clave.Power => Power, Clave.Intelligence => Intelligence,
-        Clave.Defense => Defense, Clave.Skill => Skill, Clave.Speed => Speed, _ => 0
+        Clave.Defense => Defense, Clave.Skill => Skill, Clave.Speed => Speed, Clave.Nature => Nature, Clave.Fame => Fame, _ => 0
     };
 }
 
@@ -68,7 +93,7 @@ public unsafe partial class Mod
         [Clave.Stress] = "estrés", [Clave.Fear] = "miedo", [Clave.Spoil] = "mimo", [Clave.Form] = "forma",
         [Clave.Fatigue] = "cansancio", [Clave.Lifespan] = "vida", [Clave.Life] = "Life", [Clave.Power] = "Power",
         [Clave.Intelligence] = "Intelligence", [Clave.Defense] = "Defense", [Clave.Skill] = "Skill",
-        [Clave.Speed] = "Speed", [Clave.Tox] = "intoxicación", [Clave.Antifatiga] = "acostumbramiento antifatiga"
+        [Clave.Speed] = "Speed", [Clave.Nature] = "Nature", [Clave.Fame] = "Fame", [Clave.Tox] = "intoxicación", [Clave.Antifatiga] = "acostumbramiento antifatiga"
     };
 
     private void AnotarCambio(IMonster previo)
@@ -90,20 +115,40 @@ public unsafe partial class Mod
 
     /// <summary>
     ///     Aplica el consumible al cerrar el objeto (ya llegaron los cambios del juego): cada parámetro que pisa queda
-    ///     como estaba antes más sus efectos; intoxicación y antifatiga se suman aparte.
-    ///     Mismo parámetro varias veces: en orden, y el % se calcula sobre lo que va quedando.
+    ///     como estaba antes más sus efectos; los que no pisa suman sobre lo que dejó el juego; intoxicación y
+    ///     antifatiga se suman aparte. Mismo parámetro varias veces: en orden, y el % y el regular se calculan sobre
+    ///     lo que va quedando. Los "durante…" y los "si… esta semana" quedan anotados para el cierre de la semana.
     /// </summary>
     private void AplicarConsumible(Pending p, Consumible c)
     {
         var m = _game!.Monster;
         var rec = _data.For(m);
         var antes = p.Antes;
+        var ahora0 = Estado.De(m);
+        int Base(Clave k) => c.Pisa.Contains(k) ? antes[k] : ahora0[k];
+        var gusto = GustoConsumible(m, c, out var porque);
+        var lista = c.Lista(gusto);
         var suma = c.Pisa.ToDictionary(k => k, _ => 0);
-        var partes = new List<string>();
+        var partes = new List<string> { $"gusto {NombreGusto[gusto]} ({porque})" };
         var toxicos = new List<int>(); // la intoxicación va al final: su riesgo de vida no lo tiene que pisar el de la vida
 
-        foreach (var ef in c.Efectos)
+        for (var i = 0; i < lista.Length; i++)
         {
+            var ef = lista[i];
+            if (ef.Dur > 0 || ef.Si is { Pasada: false })
+            {
+                var pend = new EfectoPendiente { Item = c.Id, Gusto = gusto, Indice = i, Restan = ef.Dur, Semana = _week };
+                (ef.Dur > 0 ? rec.Durantes : rec.Diferidos).Add(pend);
+                partes.Add(ef.Dur > 0 ? $"{Nombres[ef.K]}: durante {ef.Dur} semanas" : $"{Nombres[ef.K]}: si esta semana hace {ef.Si!.Act}");
+                continue;
+            }
+
+            if (ef.Si is { Pasada: true } si && !HizoLaSemanaPasada(rec, si.Act))
+            {
+                partes.Add($"{Nombres[ef.K]}: la semana pasada no hizo {si.Act} ({rec.UltimaActividad ?? "sin dato"})");
+                continue;
+            }
+
             if (ef.Ch < 100 && _rng.Next(100) >= ef.Ch)
             {
                 partes.Add($"{Nombres[ef.K]}: no salió ({ef.Ch} %)");
@@ -120,19 +165,12 @@ public unsafe partial class Mod
                     toxicos.Add(v);
                     break;
                 case Clave.Antifatiga:
-                {
-                    var clave = KeyFor(Tipo.NutsOil);
-                    var tol = rec.Tolerance.GetValueOrDefault(clave);
-                    var nuevo = Math.Max(0, v > 0 ? Math.Min(_config.MaxTolerance + 1, tol + v) : tol + v);
-                    rec.Tolerance[clave] = nuevo;
-                    partes.Add($"acostumbramiento antifatiga {tol}→{nuevo}");
+                    partes.Add(Antifatiga(rec, v));
                     break;
-                }
                 default:
                 {
-                    var actual = antes[ef.K] + suma.GetValueOrDefault(ef.K);
-                    var d = ef.Pct ? (int)Math.Round(actual * v / 100.0, MidpointRounding.AwayFromZero) : v;
-                    suma[ef.K] = suma.GetValueOrDefault(ef.K) + d;
+                    var actual = Base(ef.K) + suma.GetValueOrDefault(ef.K);
+                    suma[ef.K] = suma.GetValueOrDefault(ef.K) + Delta(ef, v, actual);
                     break;
                 }
             }
@@ -140,15 +178,81 @@ public unsafe partial class Mod
 
         foreach (var (k, d) in suma)
         {
-            var objetivo = Limitar(k, antes[k] + d);
+            var objetivo = Limitar(k, Base(k) + d);
             var ahora = Estado.De(m)[k];
             if (ahora != objetivo) Poner(m, k, objetivo);
-            partes.Add($"{Nombres[k]} {antes[k]}→{objetivo} (sin mod: {ahora})");
+            partes.Add($"{Nombres[k]} {Base(k)}→{objetivo} (sin mod: {ahora})");
         }
 
         foreach (var v in toxicos) partes.Add(Toxico(c.Nombre, m, rec, v, false));
 
+        if (c.QuitaEntreno)
+        {
+            // El efecto de entreno del juego (4 semanas) lo reemplazan los "durante…" de la tabla.
+            partes.Add($"efecto de entreno del juego: droga {m.Drug}, {m.DrugDuration} semanas → se quita");
+            m.Drug = 0;
+            m.DrugDuration = 0;
+        }
+
         Log($"{c.Nombre}: {string.Join(", ", partes)}.", Color.Yellow);
+    }
+
+    /// <summary>Cuánto cambia un efecto de stat sobre <paramref name="actual" />: suma, % o regular.</summary>
+    private static int Delta(Ef ef, int v, int actual)
+    {
+        if (ef.R is { } r)
+        {
+            var dist = r.Obj - actual;
+            if (dist == 0 || r.Dir > 0 && dist < 0 || r.Dir < 0 && dist > 0) return 0;
+            var paso = Math.Max(r.Min, (int)Math.Round(Math.Abs(dist) * v / 100.0, MidpointRounding.AwayFromZero));
+            return Math.Sign(dist) * Math.Min(Math.Abs(dist), paso);
+        }
+
+        return ef.Pct ? (int)Math.Round(actual * v / 100.0, MidpointRounding.AwayFromZero) : v;
+    }
+
+    private string Antifatiga(MonsterRecord rec, int v)
+    {
+        var clave = KeyFor(Tipo.NutsOil);
+        var tol = rec.Tolerance.GetValueOrDefault(clave);
+        var nuevo = Math.Max(0, v > 0 ? Math.Min(_config.MaxTolerance + 1, tol + v) : tol + v);
+        rec.Tolerance[clave] = nuevo;
+        return $"acostumbramiento antifatiga {tol}→{nuevo}";
+    }
+
+    /// <summary>Aplica un efecto suelto (de un "durante…" o de un "si… esta semana") sobre cómo está ahora.</summary>
+    private string AplicarSuelto(string nombre, IMonster m, MonsterRecord rec, Ef ef)
+    {
+        if (ef.Ch < 100 && _rng.Next(100) >= ef.Ch) return $"{Nombres[ef.K]}: no salió ({ef.Ch} %)";
+        var estado = Estado.De(m);
+        var v = ef.V2 is { } v2 ? Sortear(ef, v2, m, estado) : ef.V;
+        switch (ef.K)
+        {
+            case Clave.Tox: return Toxico(nombre, m, rec, v, ef.Pct);
+            case Clave.Antifatiga: return Antifatiga(rec, v);
+            default:
+            {
+                var antes = estado[ef.K];
+                var objetivo = Limitar(ef.K, antes + Delta(ef, v, antes));
+                if (objetivo != antes) Poner(m, ef.K, objetivo);
+                return $"{Nombres[ef.K]} {antes}→{objetivo}";
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Gusto del monstruo por un consumible: el objeto que le gusta o no le gusta de su ficha manda; si no, el de
+    ///     su raza principal (tabla de consumibles).
+    /// </summary>
+    private static int GustoConsumible(IMonster m, Consumible c, out string porque)
+    {
+        int gusta = (int)m.ItemLike, odia = (int)m.ItemDislike, raza = (int)m.GenusMain;
+        if (gusta == c.Id) { porque = "es el objeto que le gusta"; return 1; }
+        if (odia == c.Id) { porque = "es el objeto que no le gusta"; return 2; }
+        if (c.RazasL?.Contains(raza) == true) { porque = $"a su raza (#{raza}) le gusta"; return 1; }
+        if (c.RazasD?.Contains(raza) == true) { porque = $"a su raza (#{raza}) no le gusta"; return 2; }
+        porque = $"raza #{raza}, le gusta #{gusta}, no le gusta #{odia}";
+        return 0;
     }
 
     /// <summary>Valor al azar del rango. Restar vida usa el mismo sesgo que los demás objetos (más grande de viejo).</summary>
@@ -186,7 +290,8 @@ public unsafe partial class Mod
 
     private static int Limitar(Clave k, int v) => k switch
     {
-        Clave.Form => Math.Clamp(v, -100, 100),
+        Clave.Form or Clave.Nature => Math.Clamp(v, -100, 100),
+        Clave.Fame => Math.Clamp(v, 0, 100),
         Clave.Stress or Clave.Fear or Clave.Spoil or Clave.Fatigue => Math.Clamp(v, 0, 100),
         Clave.Lifespan => Math.Clamp(v, 1, ushort.MaxValue),
         _ => Math.Clamp(v, 0, 999)
@@ -208,6 +313,11 @@ public unsafe partial class Mod
             case Clave.Defense: m.Defense = (ushort)v; break;
             case Clave.Skill: m.Skill = (ushort)v; break;
             case Clave.Speed: m.Speed = (ushort)v; break;
+            case Clave.Nature:
+                // Nature se guarda en otra escala (NatureRaw): se corre lo que falta para llegar.
+                m.NatureRaw = MonsterHelper.NatureModToRaw((short)(MonsterHelper.NatureRawToMod(m.NatureRaw) + v - m.Nature));
+                break;
+            case Clave.Fame: m.Fame = (byte)v; break;
         }
     }
 
@@ -256,6 +366,7 @@ public unsafe partial class Mod
 
         foreach (var c in Consumibles.Todos)
         {
+            if (c.Precio < 0) continue; // sin precio propio: queda el del juego
             var ficha = tabla + c.Id * 8;
             var compra = (ushort*)(ficha + _desCompra);
             var venta = (ushort*)(ficha + _desVenta);

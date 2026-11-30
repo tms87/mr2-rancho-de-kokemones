@@ -17,6 +17,28 @@ public class MonsterRecord
 
     /// <summary>Por comida nueva (nombre): último mes (del contador de semanas) en que la comió.</summary>
     public Dictionary<string, long> MesesComidas { get; set; } = new();
+
+    /// <summary>Efectos "durante…" de consumibles que siguen activos.</summary>
+    public List<EfectoPendiente> Durantes { get; set; } = new();
+
+    /// <summary>Efectos "si… esta semana" que se resuelven al cerrar la semana.</summary>
+    public List<EfectoPendiente> Diferidos { get; set; } = new();
+
+    /// <summary>Actividad de la última semana cerrada (nombre de <see cref="Actividad" />).</summary>
+    public string? UltimaActividad { get; set; }
+
+    /// <summary>Semana (del contador del juego) que empezó al cerrar esa actividad; -1 si no hay.</summary>
+    public long SemanaCierre { get; set; } = -1;
+}
+
+/// <summary>Un efecto de consumible anotado para más adelante: el efecto <see cref="Indice" /> de la lista del gusto.</summary>
+public class EfectoPendiente
+{
+    public int Item { get; set; }
+    public int Gusto { get; set; }
+    public int Indice { get; set; }
+    public int Restan { get; set; }
+    public long Semana { get; set; }
 }
 
 /// <summary>Datos de una ranura de guardado: un registro por monstruo.</summary>

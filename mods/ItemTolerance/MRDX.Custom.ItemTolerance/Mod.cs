@@ -115,6 +115,7 @@ public partial class Mod : ModBase
         InstalarBaul(context.Hooks);
         InstalarComidaNueva(context.Hooks);
         _game.OnWeekChange += OnWeekChange;
+        _game.OnGameSceneChanged += OnEscena;
         _game.OnMonsterChanged += OnMonsterChanged;
 
         if (saveCtl != null && saveCtl.TryGetTarget(out var save))
@@ -290,7 +291,10 @@ public partial class Mod : ModBase
         {
             _pending = null;
             Finish(p);
+            MarcarInicioSemana(); // lo que cambie desde acá hasta el cierre de la semana es de la actividad
         }
+
+        SeguirInicioSemana();
 
         return result;
     }
@@ -529,6 +533,7 @@ public partial class Mod : ModBase
 
         if (volvio)
         {
+            VioTorneo();
             if (_config.VerboseLog) Log($"  Semana {change.NewWeek} de nuevo tras el torneo: no es una semana nueva.");
             return;
         }
@@ -577,6 +582,15 @@ public partial class Mod : ModBase
         if (_config.VerboseLog && rec.Tolerance.Count > 0)
             Log("Nueva semana. Acostumbramiento antifatiga: " +
                 string.Join(", ", rec.Tolerance.Select(kv => $"{KeyName(kv.Key)}={kv.Value}")));
+
+        try
+        {
+            CerrarSemana(m, weeks);
+        }
+        catch (Exception e)
+        {
+            Log($"Error al cerrar la semana de los consumibles: {e.Message}", Color.Red);
+        }
     }
 
     // ------------------------------------------------------------------
@@ -593,6 +607,8 @@ public partial class Mod : ModBase
             _data = SlotData.Load(FileFor(_slot));
             _pending = null;
             _vueltaA = uint.MaxValue;
+            _hayInicio = false;
+            _inicioReloj.Restart();
             Log($"Datos cargados para la ranura {_slot}.");
             if (_config.DevolverBaul) _devolverReloj.Restart(); // cuando el juego ya puso el inventario en memoria
             if (_config.PruebaObjetos && EsRanuraCompetencia) _pruebaReloj.Restart();

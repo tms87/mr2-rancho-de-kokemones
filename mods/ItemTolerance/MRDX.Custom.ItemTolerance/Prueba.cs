@@ -20,7 +20,9 @@ public unsafe partial class Mod
 
     // Consumibles v1: Incense, Manseitan y Nuts Oil (las pruebas que importan) dos veces cada uno; después, Candy,
     // Irritater, Troron, Stick (chance), Galoe Nut (intoxicación al azar) y Bay Shrimp (antifatiga).
-    private static readonly uint[] ConsumiblesPrueba = [59, 59, 35, 35, 23, 23, 15, 32, 38, 68, 136, 58];
+    // Versión 2: Troron, Polish, Star Prune, Torles Water, Parepare Tea, Olive Oil, Match, Toothpick, Ice of Papas,
+    // Sun Lamp, Playmate, Mango, Incense, Candy.
+    private static readonly uint[] ConsumiblesPrueba = [38, 38, 110, 25, 65, 105, 63, 106, 107, 77, 120, 108, 14, 59, 15];
     private readonly Stopwatch _pruebaConsumiblesReloj = new();
 
     private long _ultimoControlConsumibles;
@@ -66,10 +68,11 @@ public unsafe partial class Mod
             m.LoyalFear = 50;
             m.LoyalSpoil = 50;
             m.Fatigue = 50;
-            m.FormRaw = 0;
+            m.FormRaw = 60; // para ver el regular de la Olive Oil
             if (m.Lifespan < VidaPrueba) m.Lifespan = VidaPrueba;
-            Log($"Prueba de consumibles: estrés, miedo, mimo y cansancio 50, forma 0, vida {m.Lifespan}, " +
-                $"intoxicación {_data.For(m).LifetimeCount}. Life {m.Life}, Skill {m.Skill}, Speed {m.Speed}.", Color.Orange);
+            Log($"Prueba de consumibles: estrés, miedo, mimo y cansancio 50, forma 60, vida {m.Lifespan}, " +
+                $"intoxicación {_data.For(m).LifetimeCount}. Power {m.Power}, Intelligence {m.Intelligence}, Skill {m.Skill}, " +
+                $"Nature {m.Nature}, Fame {m.Fame}. Raza #{(int)m.GenusMain}, le gusta #{(int)m.ItemLike}, no le gusta #{(int)m.ItemDislike}.", Color.Orange);
         }
 
         Log($"Prueba de consumibles: inventario: {string.Join(", ", ConsumiblesPrueba.Select(id => $"#{id} {Objetos.NombreDe((int)id)}"))}. " +
