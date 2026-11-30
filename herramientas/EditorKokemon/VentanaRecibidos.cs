@@ -105,7 +105,7 @@ public sealed partial class Ventana
         }
 
         CargarRivales();
-        Avisar(_avisoArchivos, T($"Descartado {nombre}.", $"Discarded {nombre}."));
+        Exito(_avisoArchivos, T($"Descartado {nombre}.", $"Discarded {nombre}."));
     }
 
     private (int Codigo, string Salida) Gh(params string[] args)

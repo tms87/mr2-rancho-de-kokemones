@@ -201,7 +201,7 @@ public sealed partial class Ventana : Form
         }
 
         CargarRivales();
-        Avisar(_rAviso, T($"{cambios} rival(es) guardado(s).", $"{cambios} rival(s) saved.") +
+        Exito(_rAviso, T($"{cambios} rival(es) guardado(s).", $"{cambios} rival(s) saved.") +
                         (problemas.Count > 0 ? T("\nNo se guardaron:\n", "\nNot saved:\n") + string.Join("\n", problemas) : ""));
     }
 
@@ -212,7 +212,7 @@ public sealed partial class Ventana : Form
         File.Delete(r.Archivo);
         // El monstruo sigue en la bóveda.
         CargarRivales();
-        Avisar(_rAviso, T($"{r.Etiqueta} quitado de los rivales.", $"{r.Etiqueta} removed from the rivals.") +
+        Exito(_rAviso, T($"{r.Etiqueta} quitado de los rivales.", $"{r.Etiqueta} removed from the rivals.") +
                         (r.BovedaId != null ? T(" Sigue en la bóveda.", " It stays in the vault.") : ""));
     }
 
@@ -500,7 +500,7 @@ public sealed partial class Ventana : Form
 
         _torneos.Torneos[_listaTorneos.SelectedIndex] = nuevo;
         ListarTorneos();
-        Avisar(_tAviso, T("Aplicado. Acordate de \"Guardar torneos.json\".", "Applied. Remember to \"Save torneos.json\"."));
+        Exito(_tAviso, T("Aplicado. Acordate de \"Guardar torneos.json\".", "Applied. Remember to \"Save torneos.json\"."));
     }
 
     private void AgregarTorneo(bool duplicar)
@@ -530,7 +530,7 @@ public sealed partial class Ventana : Form
         if (MessageBox.Show(T($"¿Borrar \"{t["nombre"]}\"?", $"Delete \"{t["nombre"]}\"?"), T("Torneos", "Tournaments"), MessageBoxButtons.YesNo) != DialogResult.Yes) return;
         _torneos.Torneos.RemoveAt(_listaTorneos.SelectedIndex);
         ListarTorneos();
-        Avisar(_tAviso, T($"\"{t["nombre"]}\" borrado. Falta guardar torneos.json.", $"\"{t["nombre"]}\" deleted. torneos.json still needs saving."));
+        Exito(_tAviso, T($"\"{t["nombre"]}\" borrado. Falta guardar torneos.json.", $"\"{t["nombre"]}\" deleted. torneos.json still needs saving."));
     }
 
     private void GuardarTorneos()
@@ -540,7 +540,7 @@ public sealed partial class Ventana : Form
             MessageBox.Show(T("Hay problemas:\n", "There are problems:\n") + string.Join("\n", problemas) + T("\n\n¿Guardar igual?", "\n\nSave anyway?"), T("Torneos", "Tournaments"), MessageBoxButtons.YesNo) != DialogResult.Yes)
             return;
         _torneos.Guardar(_repo.Torneos);
-        Avisar(_tAviso, T("torneos.json guardado.", "torneos.json saved."));
+        Exito(_tAviso, T("torneos.json guardado.", "torneos.json saved."));
     }
 
     private List<string> ValidarTorneos()
@@ -767,7 +767,7 @@ public sealed partial class Ventana : Form
                 if (codigo != 0) throw new Exception(T($"git {paso[0]} falló", $"git {paso[0]} failed"));
             }
 
-            Avisar(_gAviso, T("Listo: subido a GitHub. Los jugadores lo reciben la próxima vez que abran el juego.", "Done: uploaded to GitHub. Players get it the next time they open the game."));
+            Exito(_gAviso, T("Listo: subido a GitHub. Los jugadores lo reciben la próxima vez que abran el juego.", "Done: uploaded to GitHub. Players get it the next time they open the game."));
         }
         catch (Exception e)
         {
@@ -797,10 +797,23 @@ public sealed partial class Ventana : Form
     private static Label Aviso(int ancho = 800) =>
         new() { AutoSize = true, ForeColor = Color.DarkRed, Margin = new Padding(12, 8, 3, 3), MaximumSize = new Size(ancho, 0) };
 
+    // Errores y advertencias en rojo; lo que salió bien, en verde.
     private static void Avisar(Label aviso, string texto)
     {
         aviso.ForeColor = Color.DarkRed;
         aviso.Text = texto;
+    }
+
+    private static void Exito(Label aviso, string texto)
+    {
+        aviso.ForeColor = Color.DarkGreen;
+        aviso.Text = texto;
+    }
+
+    private static void Avisar(Label aviso, bool bien, string texto)
+    {
+        if (bien) Exito(aviso, texto);
+        else Avisar(aviso, texto);
     }
 
     private static ComboBox Combo(object[] items)

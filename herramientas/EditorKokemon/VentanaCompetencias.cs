@@ -452,7 +452,7 @@ public sealed partial class Ventana
         CargarBoveda(); // cambió dónde se usa cada monstruo
         CargarListaCompetencias(SlotElegido);
         MostrarCompetencia();
-        Avisar(_cGuardado, T($"Guardada la grabación #{numero} de \"{nombre}\" en la ranura {SlotElegido} ({_cParticipantes.Count} participantes).", $"Saved recording #{numero} of \"{nombre}\" in slot {SlotElegido} ({_cParticipantes.Count} participants).") +
+        Exito(_cGuardado, T($"Guardada la grabación #{numero} de \"{nombre}\" en la ranura {SlotElegido} ({_cParticipantes.Count} participantes).", $"Saved recording #{numero} of \"{nombre}\" in slot {SlotElegido} ({_cParticipantes.Count} participants).") +
                            (aBoveda.Count > 0 ? T($" Se guardaron en la bóveda: {string.Join(", ", aBoveda)}.", $" Saved in the vault: {string.Join(", ", aBoveda)}.") : "") +
                            (actualizadas > 0 ? T($" También se actualizaron el rango y las reglas en sus otras {actualizadas} grabaciones.", $" The rank and rules were also updated in its other {actualizadas} recordings.") : "") +
                            T("\nSubila con la pestaña \"Subir a GitHub\". En el juego, la ranura se arma después del primer guardado de la sesión.", "\nUpload it with the \"Upload to GitHub\" tab. In the game, the slot is built after the session's first save."));

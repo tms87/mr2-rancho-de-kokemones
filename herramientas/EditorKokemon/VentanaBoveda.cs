@@ -200,7 +200,7 @@ public sealed partial class Ventana
             return;
         }
 
-        Avisar(_avisoExportados, (guardados.Count > 0 ? T($"Guardados en la bóveda: {string.Join(", ", guardados)}.", $"Saved in the vault: {string.Join(", ", guardados)}.") : T("No se guardó ninguno.", "None was saved."))
+        Avisar(_avisoExportados, guardados.Count > 0 && repetidos.Count == 0, (guardados.Count > 0 ? T($"Guardados en la bóveda: {string.Join(", ", guardados)}.", $"Saved in the vault: {string.Join(", ", guardados)}.") : T("No se guardó ninguno.", "None was saved."))
                                  + (repetidos.Count > 0 ? T($" Ya estaban: {string.Join(", ", repetidos)}.", $" Already there: {string.Join(", ", repetidos)}.") : ""));
     }
 
@@ -258,7 +258,7 @@ public sealed partial class Ventana
         }
 
         CargarRivales();
-        Avisar(_avisoBoveda, (agregados.Count > 0 ? T($"Agregados a los rivales: {string.Join(", ", agregados)}.", $"Added to the rivals: {string.Join(", ", agregados)}.") : T("No se agregó ninguno.", "None was added."))
+        Avisar(_avisoBoveda, agregados.Count > 0 && problemas.Count == 0, (agregados.Count > 0 ? T($"Agregados a los rivales: {string.Join(", ", agregados)}.", $"Added to the rivals: {string.Join(", ", agregados)}.") : T("No se agregó ninguno.", "None was added."))
                              + (problemas.Count > 0 ? T("\nNo se agregaron:\n", "\nNot added:\n") + string.Join("\n", problemas) : ""));
     }
 
@@ -285,7 +285,7 @@ public sealed partial class Ventana
         foreach (var m in marcados) File.Delete(m.Archivo);
         CargarBoveda();
         MostrarArchivo();
-        Avisar(_avisoBoveda, T($"Quitados de la bóveda: {nombres}.", $"Removed from the vault: {nombres}.") + (aviso != "" ? " " + aviso : ""));
+        Exito(_avisoBoveda, T($"Quitados de la bóveda: {nombres}.", $"Removed from the vault: {nombres}.") + (aviso != "" ? " " + aviso : ""));
     }
 
     /// <summary>Los de la bóveda con el monstruo completo, para elegirlos como participantes de una competencia.</summary>
@@ -318,7 +318,7 @@ public sealed partial class Ventana
         try
         {
             var (archivos, nuevos) = _repo.MigrarABoveda();
-            Avisar(_avisoBoveda, T($"Listo: {archivos} archivos pasaron a usar la bóveda y se guardaron {nuevos} monstruos en ella. Revisá los cambios en \"Subir a GitHub\".",
+            Exito(_avisoBoveda, T($"Listo: {archivos} archivos pasaron a usar la bóveda y se guardaron {nuevos} monstruos en ella. Revisá los cambios en \"Subir a GitHub\".",
                 $"Done: {archivos} files now use the vault and {nuevos} monsters were saved in it. Check the changes in \"Upload to GitHub\"."));
         }
         catch (Exception e)

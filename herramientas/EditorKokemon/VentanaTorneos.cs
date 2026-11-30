@@ -192,7 +192,7 @@ public sealed partial class Ventana
         Fila(t, T("Formato:", "Format:"), Renglon(_kFormatoArmado, Boton(T("Usar este formato", "Use this format"), () =>
         {
             MostrarEtapas(Formatos.Lista[Math.Max(0, _kFormatoArmado.SelectedIndex)].Etapas());
-            AvisarK(T("Formato cargado: ajustalo si hace falta y guardá la competencia.", "Format loaded: adjust it if needed and save the competition."));
+            ExitoK(T("Formato cargado: ajustalo si hace falta y guardá la competencia.", "Format loaded: adjust it if needed and save the competition."));
         })));
         for (var i = 0; i < 2; i++)
         {
@@ -479,6 +479,8 @@ public sealed partial class Ventana
 
     private void AvisarK(string texto) => Avisar(_kAviso, texto);
     private void AvisarI(string texto) => Avisar(_kAvisoInst, texto);
+    private void ExitoK(string texto) => Exito(_kAviso, texto);
+    private void ExitoI(string texto) => Exito(_kAvisoInst, texto);
 
     private void CargarListaCompetenciasLiga(string? elegir)
     {
@@ -525,7 +527,7 @@ public sealed partial class Ventana
         _kLista.ClearSelected();
         _kCargando = false;
         MostrarConfiguracion();
-        AvisarK(T("Competencia nueva: completá la configuración y guardala.", "New competition: fill in the settings and save it."));
+        ExitoK(T("Competencia nueva: completá la configuración y guardala.", "New competition: fill in the settings and save it."));
         _kNombre.Focus();
         _kNombre.SelectAll();
     }
@@ -638,7 +640,7 @@ public sealed partial class Ventana
         else _kReqs.Add(r);
 
         MostrarRequisitos();
-        AvisarK(T("Requisito anotado: falta guardar la competencia.", "Requirement noted: the competition still needs saving."));
+        ExitoK(T("Requisito anotado: falta guardar la competencia.", "Requirement noted: the competition still needs saving."));
     }
 
     private void QuitarRequisito()
@@ -647,7 +649,7 @@ public sealed partial class Ventana
         if (i < 0 || i >= _kReqs.Count) { AvisarK(T("Elegí un requisito de la lista.", "Pick a requirement from the list.")); return; }
         _kReqs.RemoveAt(i);
         MostrarRequisitos();
-        AvisarK(T("Requisito quitado: falta guardar la competencia.", "Requirement removed: the competition still needs saving."));
+        ExitoK(T("Requisito quitado: falta guardar la competencia.", "Requirement removed: the competition still needs saving."));
     }
 
     private void GuardarCompetenciaLiga()
@@ -689,7 +691,7 @@ public sealed partial class Ventana
         _kComp.Guardar(archivo);
         _kArchivo = archivo;
         CargarListaCompetenciasLiga(archivo);
-        AvisarK(T($"Guardada \"{nombre}\". Si cambiaste los requisitos, revalidá los inscriptos de cada instancia.", $"Saved \"{nombre}\". If you changed the requirements, revalidate each instance's entrants.") +
+        ExitoK(T($"Guardada \"{nombre}\". Si cambiaste los requisitos, revalidá los inscriptos de cada instancia.", $"Saved \"{nombre}\". If you changed the requirements, revalidate each instance's entrants.") +
                 T(" Subila con la pestaña \"Subir a GitHub\".", " Upload it with the \"Upload to GitHub\" tab."));
     }
 
@@ -794,7 +796,7 @@ public sealed partial class Ventana
         if (!GuardarInstancias()) { _kComp.Instancias.RemoveAll(i => i.Anio == anio); return; }
         CargarInstancias(anio);
         _kTabsInst.SelectedIndex = 2;
-        AvisarI(T($"Instancia {anio} creada: inscribí participantes desde la bóveda.", $"Instance {anio} created: register participants from the vault."));
+        ExitoI(T($"Instancia {anio} creada: inscribí participantes desde la bóveda.", $"Instance {anio} created: register participants from the vault."));
     }
 
     private void BorrarInstancia()
@@ -886,14 +888,19 @@ public sealed partial class Ventana
         if (ids.Count == 0) { AvisarI(T("Elegí uno o más monstruos de la bóveda.", "Pick one or more monsters from the vault.")); return; }
         var tope = TopeEdad();
         var avisos = new List<string>();
+        var todosEntraron = true;
         foreach (var id in ids)
             if (FichaDe(id) is { } f)
-                avisos.Add(Reglas.Inscribir(_kComp, inst, f, tope, FichaDe).Aviso);
+            {
+                var (participa, aviso) = Reglas.Inscribir(_kComp, inst, f, tope, FichaDe);
+                avisos.Add(aviso);
+                todosEntraron &= participa;
+            }
         if (!GuardarInstancias()) return;
         CargarBoveda();
         MostrarInscriptos();
         MostrarBovedaK();
-        AvisarI(string.Join(" ", avisos));
+        Avisar(_kAvisoInst, todosEntraron, string.Join(" ", avisos));
     }
 
     private void QuitarInscripto(DataGridView g)
@@ -906,7 +913,7 @@ public sealed partial class Ventana
         CargarBoveda();
         MostrarInscriptos();
         MostrarBovedaK();
-        AvisarI(T($"{p.Nombre} quitado.", $"{p.Nombre} removed."));
+        ExitoI(T($"{p.Nombre} quitado.", $"{p.Nombre} removed."));
     }
 
     private void RevalidarInstancia()
@@ -917,7 +924,7 @@ public sealed partial class Ventana
         if (!GuardarInstancias()) return;
         MostrarInscriptos();
         MostrarBovedaK();
-        AvisarI(msg);
+        ExitoI(msg);
     }
 
     private void IniciarInstancia()
@@ -931,7 +938,7 @@ public sealed partial class Ventana
         if (!GuardarInstancias()) return;
         RefrescarInstancia();
         _kTabsInst.SelectedIndex = 3;
-        AvisarI(T("Sorteo hecho. Cargá los resultados en Combates.", "Draw done. Enter the results in Fights."));
+        ExitoI(T("Sorteo hecho. Cargá los resultados en Combates.", "Draw done. Enter the results in Fights."));
     }
 
     private void ReiniciarInstancia()
@@ -941,7 +948,7 @@ public sealed partial class Ventana
         Motor.Reiniciar(_kComp, inst);
         if (!GuardarInstancias()) return;
         RefrescarInstancia();
-        AvisarI(T("Volvió a la inscripción.", "Back to registration."));
+        ExitoI(T("Volvió a la inscripción.", "Back to registration."));
     }
 
     /// <summary>Arma competenciaNN.json con los participantes, para jugar los combates en el modo VS.</summary>
@@ -980,7 +987,7 @@ public sealed partial class Ventana
         GuardarInstancias();
         CargarBoveda();
         CargarListaCompetencias(ranura);
-        AvisarI(T($"Ranura {ranura} armada con {inst.Participantes.Count} participantes. Subila con \"Subir a GitHub\"; en el juego aparece después del primer guardado de la sesión.",
+        ExitoI(T($"Ranura {ranura} armada con {inst.Participantes.Count} participantes. Subila con \"Subir a GitHub\"; en el juego aparece después del primer guardado de la sesión.",
             $"Slot {ranura} built with {inst.Participantes.Count} participants. Upload it with \"Upload to GitHub\"; in the game it shows up after the session's first save."));
     }
 
@@ -1117,7 +1124,7 @@ public sealed partial class Ventana
             MostrarTabla();
         }
 
-        AvisarI(aviso);
+        ExitoI(aviso);
     }
 
     private void BorrarResultado()
@@ -1128,7 +1135,7 @@ public sealed partial class Ventana
         if (!GuardarInstancias()) return;
         MostrarCombates(r, k);
         MostrarTabla();
-        AvisarI(T("Resultado borrado.", "Result cleared."));
+        ExitoI(T("Resultado borrado.", "Result cleared."));
     }
 
     private void MostrarTabla()
