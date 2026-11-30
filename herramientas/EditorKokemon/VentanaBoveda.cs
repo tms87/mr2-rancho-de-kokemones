@@ -169,7 +169,7 @@ public sealed partial class Ventana
             var guardado = EnBoveda(r);
             var otra = guardado == null ? OtraVersion(r) : null;
             var estado = guardado != null ? T($"Ya está en la bóveda ({Path.GetFileName(guardado.Archivo)})", $"Already in the vault ({Path.GetFileName(guardado.Archivo)})")
-                : otra != null ? T($"Otra versión de {otra.Etiqueta} (se guarda como \"{VersionNueva(r)}\")", $"Another version of {otra.Etiqueta} (saved as \"{VersionNueva(r)}\")")
+                : otra != null ? T($"Otra versión de {otra.Etiqueta}", $"Another version of {otra.Etiqueta}")
                 : T("Nuevo", "New");
             var i = _gridExportados.Rows.Add(false, r.Nombre, r.Entrenador, r.Raza, r.Total, r.Liga, estado);
             _gridExportados.Rows[i].Tag = r;
@@ -194,8 +194,11 @@ public sealed partial class Ventana
     /// </summary>
     private Rival? OtraVersion(Rival r) => _boveda.FirstOrDefault(x => MismoMonstruo(x, r));
 
-    /// <summary>La versión con la que se guarda otra versión de un monstruo: el año del exportado.</summary>
-    private static string VersionNueva(Rival r) => AnioExportado(r) is { } a ? $"Año {a}" : T("Otra versión", "Another version");
+    /// <summary>
+    ///     La versión con la que entra a la bóveda: el año del juego que trae el monstruo en el exportado ("anio"), solo el
+    ///     número. Los exportados de antes no lo traen: entran sin versión.
+    /// </summary>
+    private static string VersionAlImportar(Rival r) => (int?)r.Datos["anio"] is { } a ? a.ToString() : "";
 
     /// <summary>Guarda en el archivo de la bóveda la versión escrita en la grilla.</summary>
     private void GuardarVersionBoveda(int fila, int columna)
@@ -219,15 +222,8 @@ public sealed partial class Ventana
             if (fila.Tag is not Rival r || fila.Cells["Marcar"].Value is not true) continue;
             if (EnBoveda(r) != null) { repetidos.Add(r.Nombre); continue; }
 
-            // Otra versión de uno que ya está: se guarda aparte, con el año del exportado como versión. Si el que ya
-            // estaba no tenía versión, también se le pone la de su año, para distinguirlos.
-            var version = "";
-            if (OtraVersion(r) is { } otra)
-            {
-                version = VersionNueva(r);
-                if (otra.Version == "" && AnioExportado(otra) is not null) { otra.Version = VersionNueva(otra); otra.Guardar(otra.Archivo); }
-            }
-
+            // Otra versión de uno que ya está (el mismo monstruo, exportado otro año) se guarda aparte.
+            var version = VersionAlImportar(r);
             _boveda.Add(Rival.Leer(_repo.ArchivoBoveda(_repo.GuardarEnBoveda(r.Datos, version))));
             guardados.Add(version == "" ? r.Nombre : $"{r.Nombre} ({version})");
         }
