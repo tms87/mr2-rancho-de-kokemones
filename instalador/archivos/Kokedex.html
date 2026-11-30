@@ -63,6 +63,7 @@ ul.fx li:last-child{border-bottom:0}
 ul.fx li .v{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .pos{color:var(--good)} .neg{color:var(--bad)} .neu{color:var(--neutral)}
 s.old{color:var(--muted);font-weight:400;margin-right:6px}
+.como{font-size:11px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 7px;vertical-align:2px;white-space:nowrap}
 .sub{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:2px}
 .note{font-size:13px;color:var(--muted)}
 .modbox{background:var(--mod-soft);border:1px solid var(--mod-line);border-radius:10px;padding:8px 10px;font-size:13.5px}
@@ -734,15 +735,16 @@ const NOTAS = {
 const CATS = [
   {k:"mensual", t:{es:"🍚 Comida del mes",en:"🍚 Monthly food"}, d:{es:"Se ofrece en la semana 1 de cada mes, aparte del objeto de la semana. Cambia el Form igual para todos; el Stress, el Fear y el Spoil dependen de si le gusta.",
     en:"Offered on week 1 of each month, besides the week's item. Form changes the same for everyone; stress, fear and spoil depend on whether it likes it."}},
-  {k:"comida", t:{es:"🍎 Comida y golosinas",en:"🍎 Food and treats"}, d:{es:"Se dan en la semana y el monstruo se las come.",en:"Given during the week and the monster eats them."}},
-  {k:"uso", t:{es:"🧸 De uso",en:"🧸 Usable"}, d:{es:"Se usan en la semana y se gastan. Muchos son los que el monstruo te pide para entrenar: tienen efectos mínimos, y decirle que no le sube el Stress.",
-    en:"Used during the week and consumed. Many are the ones the monster asks for to train: they have minimal effects, and saying no raises its stress."}},
-  {k:"pasivo", t:{es:"🗿 Pasivos",en:"🗿 Passive"}, d:{es:"Actúan en la semana 1 de cada mes, solo si el monstruo está en el rancho cuando empieza el mes, y no hace falta dárselos. Se acumulan, pero cada uno se calcula por separado sobre el valor que dejó el anterior, y los porcentajes se redondean para abajo: con valores bajos no hacen nada.",
-    en:"They act on week 1 of each month, only if the monster is at the ranch when the month starts, and you don't need to give them. They stack, but each one is computed separately on the value the previous left, and percentages round down: with low values they do nothing."}},
-  {k:"torneo", t:{es:"⚔️ Para torneos",en:"⚔️ For tournaments"}, d:{es:"Se dan la semana del torneo y el efecto dura ese torneo. No restan Lifespan, pero son items tóxicos.",
-    en:"Given on the tournament week and the effect lasts that tournament. They don't take lifespan, but they are toxic items."}},
-  {k:"entrenamiento", t:{es:"🏋️ Para entrenar",en:"🏋️ For training"}, d:{es:"Suman a lo que gana en cada Drill o Errantry que no sea un fracaso, durante 4 semanas. La resta de Lifespan es inmediata.",
-    en:"They add to the gains of every drill or errantry that isn't a failure, for 4 weeks. The lifespan loss is immediate."}},
+  {k:"calmar", t:{es:"😌 Para calmar",en:"😌 To calm down"}, d:{es:"Su efecto principal es bajar el Stress.",en:"Their main effect is lowering stress."}},
+  {k:"descansar", t:{es:"💤 Para descansar",en:"💤 To rest"}, d:{es:"Su efecto principal es bajar el Fatigue.",en:"Their main effect is lowering fatigue."}},
+  {k:"educar", t:{es:"🎓 Para educar",en:"🎓 To raise it"}, d:{es:"Mueven el Fear, el Spoil o el Nature: cómo te obedece y qué carácter tiene.",
+    en:"They move fear, spoil or nature: how it obeys you and what character it has."}},
+  {k:"peso", t:{es:"🍖 Para el peso",en:"🍖 For weight"}, d:{es:"Su efecto principal es cambiar el Form.",en:"Their main effect is changing form."}},
+  {k:"salud", t:{es:"🩺 Salud",en:"🩺 Health"}, d:{es:"Suman Lifespan o desintoxican.",en:"They add lifespan or detox."}},
+  {k:"drogas", t:{es:"💊 Drogas",en:"💊 Drugs"}, d:{es:"Suben stats a cambio de Lifespan o de intoxicación. Los de torneo duran ese torneo; los de entreno suman a lo que gana en cada Drill o Errantry que no sea un fracaso, durante 4 semanas.",
+    en:"They raise stats at the cost of lifespan or intoxication. Tournament ones last that tournament; training ones add to the gains of every drill or errantry that isn't a failure, for 4 weeks."}},
+  {k:"amuleto", t:{es:"🗿 Amuletos",en:"🗿 Charms"}, d:{es:"Actúan en la semana 1 de cada mes con solo tenerlos, si el monstruo está en el rancho cuando empieza el mes. Se acumulan, pero cada uno se calcula por separado sobre el valor que dejó el anterior, y los porcentajes se redondean para abajo: con valores bajos no hacen nada.",
+    en:"They act on week 1 of each month just by having them, if the monster is at the ranch when the month starts. They stack, but each one is computed separately on the value the previous left, and percentages round down: with low values they do nothing."}},
   {k:"combinacion", t:{es:"💿 Combinación",en:"💿 Combining"}, d:{es:"Se usan en el laboratorio al combinar dos monstruos.",en:"Used in the lab when combining two monsters."}},
   {k:"coleccion", t:{es:"💰 Para vender o coleccionar",en:"💰 To sell or collect"}, d:{es:"No tienen efecto en el monstruo.",en:"They have no effect on the monster."}},
 ];
@@ -828,8 +830,25 @@ const REGLAS = {es:"Reglas",en:"Rules"};
 
 function categoria(it){
   const on = it.on & 0x7f;
-  if (on === 8) return (it.id <= 5 || it.id === 174) ? "mensual" : "comida";
-  return {1:"uso",3:"pasivo",5:"pasivo",7:"pasivo",10:"torneo",13:"entrenamiento",2:"combinacion",0:"coleccion"}[on] || "coleccion";
+  if (on === 8 && (it.id <= 5 || it.id === 174)) return "mensual";
+  if (on === 3 || on === 5 || on === 7) return "amuleto";
+  if (on === 2) return "combinacion";
+  for (const [k, ids] of Object.entries(CAT_OBJETOS)) if (ids.includes(it.id)) return k;
+  return "coleccion";
+}
+// Categoría de cada consumible: la de su efecto principal (con los cambios del Rancho).
+const CAT_OBJETOS = {
+  calmar: [15,18,33,59,60,64,67,68,71,72,76,77,78,109,111,117,120,121,123,135],
+  descansar: [14,23,24,28,29,30,32,65,105,108,110,112,177],
+  educar: [16,17,25,69,74,106,107,113,119,122,140,141,142],
+  peso: [19,20,21,58,61,63,70,73,116,118,124,137,143,144],
+  salud: [26,27,31,75,136,139],
+  drogas: [34,35,36,37,38,39,41],
+};
+// Cómo se usa: etiqueta chica al lado del nombre.
+function comoSeUsa(it){
+  const on = it.on & 0x7f;
+  return {8:{es:"se come",en:"eaten"},1:{es:"se usa",en:"used"},10:{es:"en torneo",en:"in tournament"},13:{es:"para entrenar",en:"for training"}}[on];
 }
 function cuando(it){
   const on = it.on & 0x7f;
@@ -1086,7 +1105,7 @@ function ficha(g){
   const seguidos = g.ids.every((v, i) => i === 0 || v === g.ids[i-1] + 1);
   const ids = g.ids.length > 1 ? (seguidos ? `#${g.ids[0]}–${g.ids[g.ids.length-1]}` : g.ids.map(i => "#"+i).join(", ")) : `#${g.id}`;
   return `<article class="card" id="o${g.id}">
-    <h3>${esc(g.titulo)} <span class="ids">${ids}</span></h3>
+    <h3>${esc(g.titulo)} <span class="ids">${ids}</span>${comoSeUsa(g) ? ` <span class="como">${L(comoSeUsa(g))}</span>` : ""}</h3>
     ${precio(g)}${cuerpo}${notas}${notasReglas(g)}</article>`;
 }
 
