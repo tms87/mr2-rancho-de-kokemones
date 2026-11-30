@@ -45,6 +45,7 @@ public unsafe class Mod : ModBase
             var dir = context.ModLoader.GetModConfigDirectory(_modConfig.ModId);
             Directory.CreateDirectory(dir);
             _archivo = Path.Combine(dir, $"sonda-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+            _dirVolcado = dir;
         }
         catch
         {
@@ -135,8 +136,43 @@ public unsafe class Mod : ModBase
         return dr.ToArray();
     }
 
+    // Sesión 7: copia de la imagen del exe en memoria (ya descifrada) a un archivo, para desensamblarla fuera del
+    // juego y encontrar la función que aplica los efectos de un objeto (la que usan dar un objeto y darle uno que pide).
+    private string? _dirVolcado;
+
+    private void Volcar()
+    {
+        try
+        {
+            var mod = Process.GetCurrentProcess().MainModule!;
+            var tam = mod.ModuleMemorySize;
+            var ruta = Path.Combine(_dirVolcado!, $"mf2-imagen-base{(long)_exeBase:X8}.bin");
+            if (File.Exists(ruta)) return;
+            var pagina = (byte*)NativeMemory.Alloc(0x1000);
+            var buf = new byte[0x1000];
+            using (var fs = File.Create(ruta + ".tmp"))
+                for (var off = 0; off < tam; off += 0x1000)
+                {
+                    var ok = ReadProcessMemory(GetCurrentProcess(), _exeBase + off, pagina, 0x1000, out _);
+                    if (ok) new ReadOnlySpan<byte>(pagina, 0x1000).CopyTo(buf);
+                    else Array.Clear(buf);
+                    fs.Write(buf, 0, buf.Length);
+                }
+
+            NativeMemory.Free(pagina);
+            File.Move(ruta + ".tmp", ruta, true);
+            Log($"Imagen del exe copiada: {ruta} ({tam / 1024} KB, base 0x{(long)_exeBase:X8}).", Color.LightGreen);
+        }
+        catch (Exception e)
+        {
+            Log($"No se pudo copiar la imagen del exe: {e.Message}", Color.Red);
+        }
+    }
+
     private void Bucle()
     {
+        Thread.Sleep(5000); // que el juego termine de arrancar
+        if (_dirVolcado != null) Volcar();
         var ctx = (byte*)NativeMemory.AlignedAlloc(0x2CC + 16, 16);
         uint[]? dr = null;
         // L0-L3 activados; RW = 11 (lectura o escritura); LEN = 11 (4 bytes).
