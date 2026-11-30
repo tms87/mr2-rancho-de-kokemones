@@ -81,6 +81,15 @@ details.ayuda{background:var(--panel);border:1px solid var(--line);border-radius
 details.ayuda summary{cursor:pointer;font-weight:600}
 details.ayuda ul{margin:6px 0 0;padding-left:18px;max-width:80ch}
 .oculto{display:none}
+.razas{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.razas .fila{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.razas .etq{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);min-width:110px}
+.rz{display:inline-flex;align-items:center;gap:2px;border-radius:99px;padding:2px 4px 2px 9px;font-size:12px;border:1px solid var(--line)}
+.rz.L{background:var(--like)} .rz.D{background:var(--dislike)}
+.rz button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:14px;padding:0 4px}
+.razas select{font:12px var(--f-body);padding:2px 4px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--fg)}
+table.porraza{border-collapse:collapse;width:100%;font-size:13px;background:var(--panel)}
+table.porraza th,table.porraza td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
 </style>
 <div class="wrap">
   <h1>Consumibles del Rancho</h1>
@@ -93,6 +102,7 @@ details.ayuda ul{margin:6px 0 0;padding-left:18px;max-width:80ch}
     <li><b>Intoxicación</b> en negativo es desintoxicar. <b>Antifatiga</b> es el acostumbramiento de la Nuts Oil y la Magic Banana. <b>Relajación</b> es la racha del Green Tea (cada punto, 15 % de chance de bajar 1 de intoxicación al tomarlo; máximo 10).</li>
     <li><b>regular</b> (en el efecto) acerca ese valor a un objetivo: si se pasa baja y si le falta sube. Mueve un % de la distancia, nunca menos que el mínimo y sin pasarse del objetivo. Ejemplo con Form 60, objetivo 0, 20 % y mínimo 3: baja 12. Con Form 8: baja 3. Con Form 2: baja 2. Con <b>solo positivo</b> únicamente sube (si está por encima no hace nada) y con <b>solo negativo</b> únicamente baja.</li>
     <li><b>si…</b> hace que el efecto se aplique solo si esta semana (o la semana pasada) hizo Rest, Heavy drill, Light drill, Battle, Play o Errantry. Cada botón de stat agrega un efecto nuevo, así que el mismo stat puede estar varias veces.</li>
+    <li><b>Razas</b>: abajo de cada objeto, a qué razas les gusta y a cuáles no (es el gusto natural; el objeto que le gusta o no en la pantalla de estado del monstruo gana). La vista <b>Por raza</b> muestra el resumen. Arranca con una propuesta mía.</li>
     <li>Los marcados con una franja verde son los que hoy son irrelevantes (solo Stress −1 o Form chico).</li>
   </ul></details>
   <div class="bar">
@@ -103,6 +113,7 @@ details.ayuda ul{margin:6px 0 0;padding-left:18px;max-width:80ch}
       <button data-f="comida" aria-pressed="false">Comida</button>
       <button data-f="uso" aria-pressed="false">De uso</button>
       <button data-f="otros" aria-pressed="false">Torneo y entreno</button>
+      <button data-f="razas" aria-pressed="false">Por raza</button>
     </div>
     <span class="estado" id="estado">Conectando…</span>
   </div>
@@ -129,12 +140,32 @@ const ACTIVIDADES = {rest:"Rest", heavy:"Heavy drill", light:"Light drill", batt
 const SEMANAS = {esta:"esta semana", pasada:"la semana pasada"};
 const CATNOM = {comida:"Comida", uso:"De uso", torneo:"Torneo", entrenamiento:"Entreno"};
 const COLS = [["normal","Normal",""],["like","Le gusta","además del normal"],["dislike","No le gusta","además del normal"]];
+// Razas principales en el orden del juego.
+const RAZAS = ["Pixie","Dragon","Centaur","ColorPandora","Beaclon","Henger","Wracky","Golem","Zuum","Durahan","Arrowhead","Tiger",
+  "Hopper","Hare","Baku","Gali","Kato","Zilla","Bajarl","Mew","Phoenix","Ghost","Metalner","Suezo","Jill","Mocchi","Joker","Gaboo",
+  "Jell","Undine","Niton","Mock","Ducken","Plant","Monol","Ape","Worm","Naga"];
+// Propuesta inicial de gustos naturales por raza: [le gusta, no le gusta] (números de objeto). Se usa mientras el
+// objeto no tenga razas guardadas.
+const PROP_RAZAS = {
+  Pixie:[[67,64],[69,74]], Dragon:[[73,75],[118,139]], Centaur:[[60,109],[71,15]], ColorPandora:[[64,20],[78,119]],
+  Beaclon:[[72,14],[117,106]], Henger:[[78,110],[65,139]], Wracky:[[108,113],[106,76]], Golem:[[74,110],[65,123]],
+  Zuum:[[76,58],[59,121]], Durahan:[[109,110],[67,20]], Arrowhead:[[74,78],[77,15]], Tiger:[[69,68],[71,67]],
+  Hopper:[[61,71],[117,69]], Hare:[[124,60],[16,78]], Baku:[[116,122],[107,120]], Gali:[[59,117],[15,108]],
+  Kato:[[119,71],[106,65]], Zilla:[[58,139],[120,106]], Bajarl:[[121,75],[74,76]], Mew:[[71,119],[69,117]],
+  Phoenix:[[106,120],[77,137]], Ghost:[[59,113],[120,144]], Metalner:[[110,112],[65,143]], Suezo:[[64,15],[107,60]],
+  Jill:[[77,123],[106,120]], Mocchi:[[20,116],[21,117]], Joker:[[121,117],[59,108]], Gaboo:[[73,143],[18,123]],
+  Jell:[[21,65],[106,19]], Undine:[[65,111],[106,74]], Niton:[[139,58],[60,68]], Mock:[[74,72],[106,107]],
+  Ducken:[[140,112],[110,69]], Plant:[[74,120],[106,78]], Monol:[[110,111],[108,15]], Ape:[[14,68],[60,121]],
+  Worm:[[74,61],[120,118]], Naga:[[16,117],[71,17]]
+};
+const propRazas = (id, i) => RAZAS.filter(r => PROP_RAZAS[r][i].includes(Number(id)));
 const estado = {}; // id -> {precio, normal, like, dislike, notas}
 let db = null, filtro = "irr", texto = "";
 const timers = {}, pendientes = new Set(), vuelta = {};
 
 const clon = x => JSON.parse(JSON.stringify(x));
-function base(it){ return {precio: it.buy, normal: normalizar(clon(it.fx)), like: [], dislike: [], notas: ""}; }
+function base(it){ return {precio: it.buy, normal: normalizar(clon(it.fx)), like: [], dislike: [], notas: "",
+  razasL: propRazas(it.id, 0), razasD: propRazas(it.id, 1)}; }
 for (const it of CAT) estado[it.id] = base(it);
 
 const signo = v => v > 0 ? "+" + v : v < 0 ? "−" + Math.abs(v) : "0";
@@ -336,10 +367,39 @@ function ficha(it){
         num(s.precio, v => { s.precio = v; guardar(it.id); }, "Precio nuevo de " + it.n), "G")),
     el("div", {class:"actual"}, "Hoy: ", el("b", {}, actual), it.reac ? ` · Reacción: ${it.reac}` : ""),
     el("div", {class:"cols"}, ...COLS.map(c => columna(it.id, c))),
+    razas(it),
     el("textarea", {id:"notas" + it.id, placeholder:"Notas (idea, efecto especial, dudas)…", "aria-label":"Notas de " + it.n,
       oninput: ev => { s.notas = ev.target.value; guardar(it.id); }}));
   div.querySelector("textarea").value = s.notas || "";
   return div;
+}
+// Gusto natural por raza: chips por lado y un desplegable para agregar (una raza no puede estar en los dos lados).
+function razas(it){
+  const s = estado[it.id];
+  s.razasL ||= []; s.razasD ||= [];
+  const lado = (campo, cls, titulo) => {
+    const f = el("div", {class:"fila"}, el("span", {class:"etq"}, titulo));
+    for (const r of s[campo]) f.append(el("span", {class:"rz " + cls}, r,
+      el("button", {title:"Quitar " + r, "aria-label":"Quitar " + r, onclick: () => { s[campo] = s[campo].filter(x => x !== r); guardar(it.id); pintarItem(it.id); }}, "×")));
+    const usadas = new Set([...s.razasL, ...s.razasD]);
+    const sel = el("select", {"aria-label": titulo + ": agregar raza", onchange: ev => { if (!ev.target.value) return;
+      s[campo] = [...s[campo], ev.target.value].sort((a, b) => RAZAS.indexOf(a) - RAZAS.indexOf(b)); guardar(it.id); pintarItem(it.id); }},
+      el("option", {value:""}, "+ raza"));
+    for (const r of RAZAS) if (!usadas.has(r)) sel.append(el("option", {value:r}, r));
+    f.append(sel);
+    return f;
+  };
+  return el("div", {class:"razas"}, lado("razasL", "L", "Le gusta a"), lado("razasD", "D", "No le gusta a"));
+}
+function porRaza(){
+  const t = el("table", {class:"porraza"}, el("tr", {}, el("th", {}, "Raza"), el("th", {}, "Le gusta"), el("th", {}, "No le gusta")));
+  const nom = it => `${it.n} #${it.id}`;
+  for (const r of RAZAS){
+    const L = CAT.filter(it => (estado[it.id].razasL || []).includes(r)).map(nom).join(", ");
+    const D = CAT.filter(it => (estado[it.id].razasD || []).includes(r)).map(nom).join(", ");
+    t.append(el("tr", {}, el("td", {}, el("b", {}, r)), el("td", {}, L || "—"), el("td", {}, D || "—")));
+  }
+  return t;
 }
 function pintarItem(id){
   const viejo = document.getElementById("o" + id); if (!viejo) return;
@@ -354,6 +414,7 @@ function visible(it){
 }
 function pintar(){
   const l = document.getElementById("lista"); l.replaceChildren();
+  if (filtro === "razas"){ l.append(porRaza()); return; }
   const vis = CAT.filter(visible);
   if (!vis.length) l.append(el("p", {class:"vacio"}, "Ningún objeto coincide con la búsqueda."));
   vis.forEach(it => l.append(ficha(it)));
@@ -391,11 +452,13 @@ pintar();
       if (ch.type === "removed") nuevo = base(it);
       else { const d = ch.doc.data() || {}; const b = base(it);
         // Los datos que llegan de la base vienen congelados: se copian para poder editarlos.
-        nuevo = clon({precio: d.precio ?? b.precio, normal: normalizar(d.normal ?? b.normal), like: normalizar(d.like), dislike: normalizar(d.dislike), notas: d.notas ?? ""}); }
+        nuevo = clon({precio: d.precio ?? b.precio, normal: normalizar(d.normal ?? b.normal), like: normalizar(d.like), dislike: normalizar(d.dislike), notas: d.notas ?? "",
+          razasL: d.razasL ?? b.razasL, razasD: d.razasD ?? b.razasD}); }
       if (igual(nuevo, estado[id])){ delete diferidos[id]; continue; }
       if (document.activeElement?.closest?.(`#o${id}`)){ diferidos[id] = nuevo; continue; }
       aplicar(id, nuevo);
     }
+    if (filtro === "razas") pintar();
   }, e => poner("Error al leer: " + e.message, true));
 })();
 </script>
