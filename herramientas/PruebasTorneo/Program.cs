@@ -73,7 +73,7 @@ void JugarTodo(Competencia c, Instancia inst, Dictionary<string, Ficha> fichas, 
             hecho = true;
         }
 
-        if (!hecho) throw new Exception("no quedó nada por jugar pero la instancia no terminó");
+        if (!hecho && Motor.CerrarEtapa(c, inst, rng, id => fichas.GetValueOrDefault(id)) is { } cerrar) throw new Exception("no quedó nada por jugar y no cierra: " + cerrar);
     }
 
     Igual("terminada", inst.Estado, "estado");
@@ -365,16 +365,42 @@ Prueba("eliminatoria por entrenador: en la primera ronda no se cruzan dos del mi
     }
 });
 
-Prueba("grupos: no se cambia quién pasó después de armada la final", () =>
+Prueba("cerrar etapa: es una acción; antes se corrige todo, después no se edita", () =>
 {
     var (c, i, fichas) = Armar(Formatos.Lista[4].Etapas(), 6);
     var rng = new Random(9);
-    Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id));
-    JugarTodo(c, i, fichas, rng);
-    var x = i.Etapas[0].Rondas[0][0];
-    var nuevo = x.Ganador == "a" ? "b" : "a";
-    Si(Motor.Resultado(c, i, 0, 0, 0, nuevo, false, 10, 10, rng, id => fichas.GetValueOrDefault(id)) != null || i.Etapas[0].Clasificados!.SequenceEqual(i.Etapas[0].Clasificados!),
-        "o se rechaza o no cambia los clasificados");
+    Ficha? De(string id) => fichas.GetValueOrDefault(id);
+    Motor.Iniciar(c, i, rng, De);
+    var ej = i.Etapas[0];
+    Si(Motor.CerrarEtapa(c, i, rng, De) != null, "no cierra con combates sin jugar");
+    for (var r = 0; r < ej.Rondas.Count; r++)
+        for (var k = 0; k < ej.Rondas[r].Count; k++)
+            if (!ej.Rondas[r][k].Vacio) Igual(null, Motor.ResultadoPorVida(c, i, 0, r, k, 50, 0, rng, De));
+    Igual(1, i.Etapas.Count, "completa pero no pasa sola a la etapa siguiente");
+    Si(Motor.EtapaCompleta(c.Etapas[0], ej), "completa");
+    Igual(null, Motor.Resultado(c, i, 0, 0, 0, null, false, null, null, rng, De), "borrar con la etapa abierta");
+    Igual(null, Motor.ResultadoPorVida(c, i, 0, 0, 0, 0, 30, rng, De), "corregir con la etapa abierta");
+    Igual(null, Motor.CerrarEtapa(c, i, rng, De));
+    Igual(2, i.Etapas.Count, "se sorteó la final");
+    Si(Motor.ResultadoPorVida(c, i, 0, 0, 0, 30, 0, rng, De) != null, "cerrada: no se edita");
+    Si(Motor.Resultado(c, i, 0, 0, 0, null, false, null, null, rng, De) != null, "cerrada: no se borra");
+});
+
+Prueba("eliminatoria: corregir una ronda ya usada descarta las siguientes (con permiso)", () =>
+{
+    var (c, i, fichas) = Armar([new Etapa { Tipo = "eliminatoria" }], 4);
+    var rng = new Random(3);
+    Ficha? De(string id) => fichas.GetValueOrDefault(id);
+    Motor.Iniciar(c, i, rng, De);
+    Igual(null, Motor.ResultadoPorVida(c, i, 0, 0, 0, 30, 0, rng, De));
+    Igual(null, Motor.ResultadoPorVida(c, i, 0, 0, 1, 30, 10, rng, De));
+    Igual(2, i.Etapas[0].Rondas.Count, "final armada");
+    Si(Motor.QueSeDescarta(c, i, 0, 0, 0, "b", true, 0, 30) != null, "avisa qué descarta");
+    Si(Motor.ResultadoPorVida(c, i, 0, 0, 0, 0, 30, rng, De) != null, "sin permiso no");
+    Igual(null, Motor.QueSeDescarta(c, i, 0, 0, 0, "a", false, 45, 5), "mismo ganador: no descarta");
+    Igual(null, Motor.ResultadoPorVida(c, i, 0, 0, 0, 0, 30, rng, De, deshacer: true));
+    Igual(2, i.Etapas[0].Rondas.Count, "final rearmada");
+    Igual(i.Etapas[0].Rondas[0][0].B, i.Etapas[0].Rondas[1][0].A, "con el nuevo ganador");
 });
 
 Prueba("guardar y leer el JSON", () =>
@@ -440,6 +466,7 @@ if (args.Length == 2 && args[0] == "muestra")
                 Motor.Resultado(c, i, e, r, k, ganaA ? "a" : "b", ko, ganaA ? 55 : (ko ? 0 : 20), ganaA ? (ko ? 0 : 15) : 70, rng, id => fichas.GetValueOrDefault(id));
                 hecho = true;
             }
+            if (!hecho) Motor.CerrarEtapa(c, i, rng, id => fichas.GetValueOrDefault(id));
         }
 
         return (c, fichas);

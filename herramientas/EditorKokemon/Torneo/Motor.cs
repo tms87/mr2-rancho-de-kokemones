@@ -118,8 +118,8 @@ public static class Motor
     }
 
     /// <summary>
-    ///     Después de cargar un resultado: arma la ronda siguiente, cierra la etapa y sortea la siguiente, o termina la
-    ///     instancia con su campeón y subcampeón.
+    ///     Después de cargar un resultado: arma la ronda siguiente de la etapa en curso (eliminatoria, suizo). La etapa
+    ///     no se cierra sola (salvo que no tenga ningún combate): eso es <see cref="CerrarEtapa"/>.
     /// </summary>
     public static void Avanzar(Competencia c, Instancia inst, Random rng, Func<string, Ficha?> fichaDe)
     {
@@ -129,45 +129,69 @@ public static class Motor
             var cfg = c.Etapas[i];
             var ej = inst.Etapas[i];
             if (ej.Terminada || !ej.Rondas.All(r => r.All(x => x.Jugado))) return;
-
-            var terminada = cfg.Tipo switch
+            if (EtapaCompleta(cfg, ej))
             {
-                "eliminatoria" => ej.Rondas.Last().Count <= 1,
-                "suizo" => ej.Rondas.Count >= RondasSuizo(cfg, ej.Grupos[0].Count),
-                _ => true
-            };
-            if (!terminada)
-            {
-                ej.Rondas.Add(cfg.Tipo == "eliminatoria"
-                    ? SiguienteRonda(ej.Rondas.Last())
-                    : EmparejarSuizo(cfg, ej, Tabla(cfg, ej, 0).Select(f => f.Id).ToList(), rng));
-                continue;
+                // Una etapa sin ningún combate de verdad (por ejemplo, preliminares donde nadie juega) no tiene nada que
+                // revisar: se cierra sola.
+                if (ej.Rondas.SelectMany(r => r).All(x => x.Vacio)) CerrarEtapa(c, inst, rng, fichaDe);
+                return;
             }
 
-            ej.Terminada = true;
-            var ultima = i == c.Etapas.Count - 1;
-            ej.Clasificados = Clasificados(cfg, ej, ultima);
-            if (!ultima)
-            {
-                inst.Etapas.Add(IniciarEtapa(c.Etapas[i + 1], ej.Clasificados, inst, rng, fichaDe));
-                continue;
-            }
 
-            inst.Campeon = ej.Clasificados.ElementAtOrDefault(0);
-            inst.Subcampeon = ej.Clasificados.ElementAtOrDefault(1);
-            inst.Estado = "terminada";
-            c.Campeones.RemoveAll(k => k.Anio == inst.Anio);
-            if (inst.Participante(inst.Campeon) is { } campeon)
-            {
-                var sub = inst.Participante(inst.Subcampeon);
-                c.Campeones.Add(new Campeon
-                {
-                    Anio = inst.Anio, Boveda = campeon.Boveda, Nombre = campeon.Nombre, Entrenador = campeon.Entrenador,
-                    Subcampeon = sub == null ? null : new Inscripto { Boveda = sub.Boveda, Nombre = sub.Nombre, Entrenador = sub.Entrenador }
-                });
-                c.Campeones.Sort((a, b) => b.Anio.CompareTo(a.Anio));
-            }
+            ej.Rondas.Add(cfg.Tipo == "eliminatoria"
+                ? SiguienteRonda(ej.Rondas.Last())
+                : EmparejarSuizo(cfg, ej, Tabla(cfg, ej, 0).Select(f => f.Id).ToList(), rng));
         }
+    }
+
+    /// <summary>Si la etapa ya jugó todo lo que tenía que jugar (y se puede cerrar).</summary>
+    public static bool EtapaCompleta(Etapa cfg, EtapaJugada ej) =>
+        ej.Rondas.All(r => r.All(x => x.Jugado)) && cfg.Tipo switch
+        {
+            "eliminatoria" => ej.Rondas.Last().Count <= 1,
+            "suizo" => ej.Rondas.Count >= RondasSuizo(cfg, ej.Grupos[0].Count),
+            _ => true
+        };
+
+    /// <summary>
+    ///     Cierra la etapa en curso (acción de quien organiza): fija quiénes pasaron y sortea la etapa siguiente, o
+    ///     termina la instancia con su campeón y subcampeón. Una etapa cerrada ya no se edita. Devuelve el error, o null.
+    /// </summary>
+    public static string? CerrarEtapa(Competencia c, Instancia inst, Random rng, Func<string, Ficha?> fichaDe)
+    {
+        if (inst.Estado != "enCurso" || inst.Etapas.Count == 0) return T("No hay una etapa en curso.", "There is no stage in progress.");
+        var i = inst.Etapas.Count - 1;
+        var cfg = c.Etapas[i];
+        var ej = inst.Etapas[i];
+        if (ej.Terminada) return T("La etapa ya está cerrada.", "The stage is already closed.");
+        if (!EtapaCompleta(cfg, ej)) return T("Faltan combates por jugar en esta etapa.", "There are fights left to play in this stage.");
+
+        ej.Terminada = true;
+        var ultima = i == c.Etapas.Count - 1;
+        ej.Clasificados = Clasificados(cfg, ej, ultima);
+        if (!ultima)
+        {
+            inst.Etapas.Add(IniciarEtapa(c.Etapas[i + 1], ej.Clasificados, inst, rng, fichaDe));
+            Avanzar(c, inst, rng, fichaDe);
+            return null;
+        }
+
+        inst.Campeon = ej.Clasificados.ElementAtOrDefault(0);
+        inst.Subcampeon = ej.Clasificados.ElementAtOrDefault(1);
+        inst.Estado = "terminada";
+        c.Campeones.RemoveAll(k => k.Anio == inst.Anio);
+        if (inst.Participante(inst.Campeon) is { } campeon)
+        {
+            var sub = inst.Participante(inst.Subcampeon);
+            c.Campeones.Add(new Campeon
+            {
+                Anio = inst.Anio, Boveda = campeon.Boveda, Nombre = campeon.Nombre, Entrenador = campeon.Entrenador,
+                Subcampeon = sub == null ? null : new Inscripto { Boveda = sub.Boveda, Nombre = sub.Nombre, Entrenador = sub.Entrenador }
+            });
+            c.Campeones.Sort((a, b) => b.Anio.CompareTo(a.Anio));
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -175,27 +199,62 @@ public static class Motor
     ///     termina en 0 %, y con la misma vida es empate (solo en etapas por puntos). Devuelve el error, o null.
     /// </summary>
     public static string? ResultadoPorVida(Competencia c, Instancia inst, int etapa, int ronda, int combate, int vidaA, int vidaB,
-        Random rng, Func<string, Ficha?> fichaDe)
+        Random rng, Func<string, Ficha?> fichaDe, bool deshacer = false)
     {
         if (vidaA is < 0 or > 100 || vidaB is < 0 or > 100) return T("La vida final va de 0 a 100 %.", "Final life goes from 0 to 100%.");
-        var ganador = vidaA > vidaB ? "a" : vidaB > vidaA ? "b" : "empate";
+        var (ganador, ko) = DeVida(vidaA, vidaB);
         if (ganador == "empate" && etapa >= 0 && etapa < c.Etapas.Count && !c.Etapas[etapa].PorPuntos)
             return T("Misma vida: en una eliminatoria no hay empates. Revisá los porcentajes.", "Same life: there are no draws in a knockout. Check the percentages.");
-        var ko = ganador != "empate" && Math.Min(vidaA, vidaB) == 0;
-        return Resultado(c, inst, etapa, ronda, combate, ganador, ko, vidaA, vidaB, rng, fichaDe);
+        return Resultado(c, inst, etapa, ronda, combate, ganador, ko, vidaA, vidaB, rng, fichaDe, deshacer);
+    }
+
+    /// <summary>Ganador ("a", "b" o "empate") y KO a partir de los % de vida finales.</summary>
+    public static (string Ganador, bool Ko) DeVida(int vidaA, int vidaB)
+    {
+        var ganador = vidaA > vidaB ? "a" : vidaB > vidaA ? "b" : "empate";
+        return (ganador, ganador != "empate" && Math.Min(vidaA, vidaB) == 0);
     }
 
     /// <summary>
-    ///     Carga (o borra, con ganador null) el resultado de un combate. No deja cambiar un resultado que ya decidió lo
-    ///     que vino después (la ronda o la etapa siguiente). Devuelve el error, o null.
+    ///     Carga (o borra, con ganador null) el resultado de un combate de una etapa abierta. Si el cambio altera las
+    ///     rondas siguientes de la etapa (eliminatoria: quién pasó; suizo: la tabla con que se emparejó), se descartan y se
+    ///     vuelven a armar; sin <paramref name="deshacer"/> devuelve el error, y <see cref="QueSeDescarta"/> dice qué se
+    ///     perdería. Una etapa cerrada no se edita. Devuelve el error, o null.
     /// </summary>
     public static string? Resultado(Competencia c, Instancia inst, int etapa, int ronda, int combate, string? ganador, bool ko, int? vidaA, int? vidaB,
-        Random rng, Func<string, Ficha?> fichaDe)
+        Random rng, Func<string, Ficha?> fichaDe, bool deshacer = false)
+    {
+        if (Validar(c, inst, etapa, ronda, combate, ganador, ko, vidaA, vidaB) is { } error) return error;
+        var ej = inst.Etapas[etapa];
+        if (Impacto(c, inst, etapa, ronda, combate, ganador, ko, vidaA, vidaB))
+        {
+            if (!deshacer) return T("Ese resultado ya armó las rondas siguientes: corregirlo las descarta.", "That result already built the following rounds: fixing it discards them.");
+            ej.Rondas.RemoveRange(ronda + 1, ej.Rondas.Count - ronda - 1);
+        }
+
+        var x = ej.Rondas[ronda][combate];
+        x.Ganador = ganador;
+        x.Ko = ganador != null && ganador != "empate" && ko;
+        x.VidaA = ganador == null ? null : vidaA;
+        x.VidaB = ganador == null ? null : vidaB;
+        Avanzar(c, inst, rng, fichaDe);
+        return null;
+    }
+
+    /// <summary>Qué se descartaría al cargar (o borrar) ese resultado: null si nada, o el texto para pedir confirmación.</summary>
+    public static string? QueSeDescarta(Competencia c, Instancia inst, int etapa, int ronda, int combate, string? ganador, bool ko, int? vidaA, int? vidaB) =>
+        Validar(c, inst, etapa, ronda, combate, ganador, ko, vidaA, vidaB) == null && Impacto(c, inst, etapa, ronda, combate, ganador, ko, vidaA, vidaB)
+            ? T($"Esto descarta las rondas siguientes de la etapa ({inst.Etapas[etapa].Rondas.Count - ronda - 1}) con sus resultados; se vuelven a armar.",
+                $"This discards the following rounds of the stage ({inst.Etapas[etapa].Rondas.Count - ronda - 1}) with their results; they are rebuilt.")
+            : null;
+
+    private static string? Validar(Competencia c, Instancia inst, int etapa, int ronda, int combate, string? ganador, bool ko, int? vidaA, int? vidaB)
     {
         if (inst.Estado == "inscripcion") return T("La instancia todavía no empezó.", "The instance hasn't started yet.");
         if (etapa < 0 || etapa >= inst.Etapas.Count) return T("No existe esa etapa.", "That stage doesn't exist.");
         var ej = inst.Etapas[etapa];
         var cfg = c.Etapas[etapa];
+        if (ej.Terminada) return T("Esa etapa está cerrada: ya no se editan sus resultados.", "That stage is closed: its results can no longer be edited.");
         if (ronda < 0 || ronda >= ej.Rondas.Count || combate < 0 || combate >= ej.Rondas[ronda].Count) return T("No existe ese combate.", "That fight doesn't exist.");
         var x = ej.Rondas[ronda][combate];
         if (x.Vacio) return T("En ese combate uno es un vacío: el otro pasa sin pelear.", "One side of that fight is empty: the other goes through without fighting.");
@@ -204,33 +263,27 @@ public static class Motor
         if (vidaA is < 0 or > 100 || vidaB is < 0 or > 100) return T("La vida final va de 0 a 100 %.", "Final life goes from 0 to 100%.");
         if (ganador != null && ko && (ganador == "a" ? vidaB : ganador == "b" ? vidaA : null) is > 0)
             return T("Con KO, el perdedor termina con 0 % de vida.", "With a KO, the loser ends with 0% life.");
+        return null;
+    }
+
+    /// <summary>
+    ///     Si el cambio altera las rondas siguientes de la etapa (eliminatoria, preliminar: quién pasó; suizo: la tabla con
+    ///     que se emparejó). Borrar un resultado con rondas siguientes ya armadas siempre altera.
+    /// </summary>
+    private static bool Impacto(Competencia c, Instancia inst, int etapa, int ronda, int combate, string? ganador, bool ko, int? vidaA, int? vidaB)
+    {
+        var ej = inst.Etapas[etapa];
+        var cfg = c.Etapas[etapa];
+        var x = ej.Rondas[ronda][combate];
+        var siguienteExiste = ronda < ej.Rondas.Count - 1 && cfg.Tipo is "eliminatoria" or "suizo" or "preliminar";
+        if (!siguienteExiste) return false;
+        if (ganador == null) return true;
+        if (cfg.Tipo != "suizo") return x.Ganador != ganador;
 
         var antes = (x.Ganador, x.Ko, x.VidaA, x.VidaB);
-        var clasificadosAntes = ej.Clasificados?.ToList();
-        var siguienteExiste = ronda < ej.Rondas.Count - 1 && cfg.Tipo is "eliminatoria" or "suizo" or "preliminar";
-        if (ganador == null && (ej.Terminada || siguienteExiste))
-            return T("Ese resultado ya decidió lo que vino después: no se puede borrar.", "That result already decided what came next: it can't be cleared.");
-
-        x.Ganador = ganador;
-        x.Ko = ganador != null && ganador != "empate" && ko;
-        x.VidaA = ganador == null ? null : vidaA;
-        x.VidaB = ganador == null ? null : vidaB;
-
-        string? Revertir(string error)
-        {
-            (x.Ganador, x.Ko, x.VidaA, x.VidaB) = antes;
-            return error;
-        }
-
-        if (siguienteExiste && (cfg.Tipo != "suizo" ? antes.Ganador != ganador : !MismaTabla(cfg, ej, ronda, antes, x)))
-            return Revertir(T("Ese combate ya decidió la ronda siguiente: solo se puede corregir el KO o la vida si no cambia quién pasó.",
-                "That fight already decided the next round: only the KO or life can be fixed if who went through stays the same."));
-        if (ej.Terminada && !Clasificados(cfg, ej, etapa == c.Etapas.Count - 1).SequenceEqual(clasificadosAntes ?? []))
-            return Revertir(T("La etapa ya terminó y el cambio altera quiénes pasaron o el campeón: no se puede.",
-                "The stage is over and the change alters who went through or the champion: not allowed."));
-
-        Avanzar(c, inst, rng, fichaDe);
-        return null;
+        (x.Ganador, x.Ko, x.VidaA, x.VidaB) = (ganador, ganador != "empate" && ko, vidaA, vidaB);
+        try { return !MismaTabla(cfg, ej, ronda, antes, x); }
+        finally { (x.Ganador, x.Ko, x.VidaA, x.VidaB) = antes; }
     }
 
     /// <summary>

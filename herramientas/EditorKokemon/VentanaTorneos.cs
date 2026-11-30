@@ -451,7 +451,7 @@ public sealed partial class Ventana
         _kVidaEtiquetaA = Etiqueta(T("vida final A %", "final life A %"));
         _kVidaEtiquetaB = Etiqueta(T("vida final B %", "final life B %"));
         t.Controls.Add(Renglon(_kCombateElegido, _kVidaEtiquetaA, _kVidaA, _kVidaEtiquetaB, _kVidaB,
-            Boton(T("Cargar resultado", "Save result"), CargarResultado), Boton(T("Borrar resultado", "Clear result"), BorrarResultado)));
+            Boton(T("Cargar resultado", "Save result"), CargarResultado), Boton(T("Borrar resultado", "Clear result"), BorrarResultado), Boton(T("Cerrar etapa", "Close stage"), CerrarEtapa)));
         t.Controls.Add(new Label { AutoSize = true, ForeColor = Color.DimGray, Margin = new Padding(3, 2, 3, 3), Text = T("Gana el que termina con más vida; si el que pierde queda en 0 %, es KO. Misma vida: empate (solo en etapas por puntos).",
             "The one ending with more life wins; if the loser ends at 0%, it's a KO. Same life: draw (only in points stages).") });
         p.Controls.Add(t);
@@ -1010,7 +1010,7 @@ public sealed partial class Ventana
         var inst = InstanciaElegida;
         if (inst != null && _kComp != null)
             for (var i = 0; i < inst.Etapas.Count; i++)
-                _kEtapaVer.Items.Add($"{i + 1}. {Etapa.NombreTipo(_kComp.Etapas.ElementAtOrDefault(i)?.Tipo ?? "")}{(inst.Etapas[i].Terminada ? T(" (terminada)", " (finished)") : "")}");
+                _kEtapaVer.Items.Add($"{i + 1}. {Etapa.NombreTipo(_kComp.Etapas.ElementAtOrDefault(i)?.Tipo ?? "")}{(inst.Etapas[i].Terminada ? T(" (cerrada)", " (closed)") : "")}");
         if (_kEtapaVer.Items.Count > 0) _kEtapaVer.SelectedIndex = _kEtapaVer.Items.Count - 1;
         _kCargando = false;
         MostrarCombates();
@@ -1096,32 +1096,21 @@ public sealed partial class Ventana
     {
         if (_kComp == null || InstanciaElegida is not { } inst || _kCombates.CurrentRow?.Tag is not ValueTuple<int, int, int> pos) { AvisarI(T("Elegí un combate.", "Pick a fight.")); return; }
         var (e, r, k) = pos;
-        var estadoAntes = inst.Estado;
-        var etapasAntes = inst.Etapas.Count;
-        if (Motor.ResultadoPorVida(_kComp, inst, e, r, k, (int)_kVidaA.Value, (int)_kVidaB.Value, _kAzar, FichaDe) is { } error) { AvisarI(error); return; }
+        int va = (int)_kVidaA.Value, vb = (int)_kVidaB.Value;
+        var (g, ko) = Motor.DeVida(va, vb);
+        if (Motor.QueSeDescarta(_kComp, inst, e, r, k, g, ko, va, vb) is { } descarta
+            && !Confirmar($"resultado {_kArchivo} {inst.Anio} {e} {r} {k} {va} {vb}", descarta, _kAvisoInst)) return;
+        var rondasAntes = inst.Etapas[e].Rondas.Count;
+        if (Motor.ResultadoPorVida(_kComp, inst, e, r, k, va, vb, _kAzar, FichaDe, deshacer: true) is { } error) { AvisarI(error); return; }
         if (!GuardarInstancias()) return;
         var x = inst.Etapas[e].Rondas[r][k];
         var aviso = x.Ganador == "empate" ? T($"Resultado cargado: empate ({x.VidaA}% / {x.VidaB}%).", $"Result saved: draw ({x.VidaA}% / {x.VidaB}%).")
             : T($"Resultado cargado: gana {NombreDe(inst, x.IdGanador)}{(x.Ko ? " por KO" : "")}.", $"Result saved: {NombreDe(inst, x.IdGanador)} wins{(x.Ko ? " by KO" : "")}.");
-        if (inst.Estado == "terminada" && estadoAntes != "terminada")
-        {
-            aviso = T($"¡Terminó! Campeón: {NombreDe(inst, inst.Campeon)}. Subcampeón: {NombreDe(inst, inst.Subcampeon)}.",
-                $"It's over! Champion: {NombreDe(inst, inst.Campeon)}. Runner-up: {NombreDe(inst, inst.Subcampeon)}.");
-            RefrescarInstancia();
-            _kTabsInst.SelectedIndex = 4;
-        }
-        else if (inst.Etapas.Count != etapasAntes)
-        {
-            aviso += T(" Terminó la etapa: se sorteó la siguiente.", " The stage is over: the next one was drawn.");
-            CargarEtapasVer();
-            MostrarTabla();
-        }
-        else
-        {
-            MostrarCombates(r, k);
-            MostrarTabla();
-        }
-
+        if (inst.Etapas[e].Rondas.Count > rondasAntes) aviso += T(" Se armó la ronda siguiente.", " The next round was built.");
+        if (Motor.EtapaCompleta(_kComp.Etapas[e], inst.Etapas[e]))
+            aviso += T(" La etapa está completa: revisá los resultados y tocá \"Cerrar etapa\".", " The stage is complete: check the results and press \"Close stage\".");
+        MostrarCombates(r, k);
+        MostrarTabla();
         ExitoI(aviso);
     }
 
@@ -1129,11 +1118,41 @@ public sealed partial class Ventana
     {
         if (_kComp == null || InstanciaElegida is not { } inst || _kCombates.CurrentRow?.Tag is not ValueTuple<int, int, int> pos) return;
         var (e, r, k) = pos;
-        if (Motor.Resultado(_kComp, inst, e, r, k, null, false, null, null, _kAzar, FichaDe) is { } error) { AvisarI(error); return; }
+        if (Motor.QueSeDescarta(_kComp, inst, e, r, k, null, false, null, null) is { } descarta
+            && !Confirmar($"borrar resultado {_kArchivo} {inst.Anio} {e} {r} {k}", descarta, _kAvisoInst)) return;
+        if (Motor.Resultado(_kComp, inst, e, r, k, null, false, null, null, _kAzar, FichaDe, deshacer: true) is { } error) { AvisarI(error); return; }
         if (!GuardarInstancias()) return;
         MostrarCombates(r, k);
         MostrarTabla();
         ExitoI(T("Resultado borrado.", "Result cleared."));
+    }
+
+    /// <summary>Cerrar la etapa es una acción: fija quiénes pasaron y sortea la siguiente (o da el campeón). Después no se edita.</summary>
+    private void CerrarEtapa()
+    {
+        if (_kComp == null || InstanciaElegida is not { } inst) return;
+        if (inst.Estado != "enCurso" || inst.Etapas.Count == 0) { AvisarI(T("No hay una etapa en curso.", "There is no stage in progress.")); return; }
+        var e = inst.Etapas.Count - 1;
+        if (!Motor.EtapaCompleta(_kComp.Etapas[e], inst.Etapas[e])) { AvisarI(T("Faltan combates por jugar en esta etapa.", "There are fights left to play in this stage.")); return; }
+        var ultima = e == _kComp.Etapas.Count - 1;
+        if (!Confirmar($"cerrar {_kArchivo} {inst.Anio} {e}",
+                ultima ? T($"¿Cerrar la etapa {e + 1} y terminar {_kComp.Nombre} {inst.Anio}? Después no se pueden editar sus resultados.", $"Close stage {e + 1} and finish {_kComp.Nombre} {inst.Anio}? Its results can't be edited afterwards.")
+                    : T($"¿Cerrar la etapa {e + 1} y sortear la siguiente? Después no se pueden editar sus resultados.", $"Close stage {e + 1} and draw the next one? Its results can't be edited afterwards."),
+                _kAvisoInst)) return;
+        if (Motor.CerrarEtapa(_kComp, inst, _kAzar, FichaDe) is { } error) { AvisarI(error); return; }
+        if (!GuardarInstancias()) return;
+        if (inst.Estado == "terminada")
+        {
+            RefrescarInstancia();
+            _kTabsInst.SelectedIndex = 4;
+            ExitoI(T($"¡Terminó! Campeón: {NombreDe(inst, inst.Campeon)}. Subcampeón: {NombreDe(inst, inst.Subcampeon)}.",
+                $"It's over! Champion: {NombreDe(inst, inst.Campeon)}. Runner-up: {NombreDe(inst, inst.Subcampeon)}."));
+            return;
+        }
+
+        CargarEtapasVer();
+        MostrarTabla();
+        ExitoI(T($"Etapa {e + 1} cerrada: se sorteó la etapa {e + 2}.", $"Stage {e + 1} closed: stage {e + 2} was drawn."));
     }
 
     private void MostrarTabla()
