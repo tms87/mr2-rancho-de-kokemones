@@ -19,9 +19,10 @@ $config = [ordered]@{}
 if ($datos.configuracion) { foreach ($p in $datos.configuracion.PSObject.Properties) { $config[$p.Name] = $p.Value } }
 
 $repoLiga = $null
-$url = (git -C $Liga remote get-url origin) 2>$null
+# Sin git o fuera de un repositorio, sigue igual (con 'Stop', el error de git cortaria el script).
+$url = try { git -C $Liga remote get-url origin 2>$null } catch { $null }
 if ($url -match 'github\.com[:/]([^/]+/[^/]+?)(\.git)?$') { $repoLiga = $Matches[1] }
-$rama = (git -C $repo rev-parse --abbrev-ref HEAD) 2>$null
+$rama = try { git -C $repo rev-parse --abbrev-ref HEAD 2>$null } catch { $null }
 $rancho = [pscustomobject]@{ repo = $datos.rancho.repo; version = "desarrollo ($rama)" }
 
 New-Item -ItemType Directory -Force (Split-Path $Salida) | Out-Null
