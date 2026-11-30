@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pruebas de la lógica de las competencias del Editor Kokemon (requisitos, sorteo, avance, tablas).
+       Corre en cualquier sistema: dotnet run (en herramientas/PruebasTorneo) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="EditorKokemon.Textos" Static="true" />
+    <Compile Include="..\EditorKokemon\Textos.cs" Link="Editor\Textos.cs" />
+    <Compile Include="..\EditorKokemon\Torneo\*.cs" Link="Editor\Torneo\%(Filename).cs" />
+  </ItemGroup>
+</Project>

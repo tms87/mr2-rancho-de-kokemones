@@ -1,0 +1,352 @@
+using System.Text.Json;
+using EditorKokemon.Torneo;
+
+// Pruebas de la lógica de las competencias (sin ventana). Sale con código 1 si alguna falla.
+var fallas = 0;
+var total = 0;
+
+void Prueba(string nombre, Action a)
+{
+    total++;
+    try { a(); Console.WriteLine($"ok   {nombre}"); }
+    catch (Exception e) { fallas++; Console.WriteLine($"FALLA {nombre}: {e.Message}"); }
+}
+
+void Igual<TV>(TV esperado, TV real, string que = "")
+{
+    if (!EqualityComparer<TV>.Default.Equals(esperado, real)) throw new Exception($"{que} esperaba {esperado}, dio {real}");
+}
+
+void Si(bool cond, string que)
+{
+    if (!cond) throw new Exception(que);
+}
+
+Ficha F(string id, string entrenador = "Ana", string rango = "E", int edad = 10, int? anio = 1005,
+    int vida = 100, int poder = 100, int defensa = 100, int habilidad = 100, int velocidad = 100, int inteligencia = 100, string? nombre = null) => new()
+{
+    Id = id, Nombre = nombre ?? id, Entrenador = entrenador, Rango = rango, EdadMeses = edad, AnioExportado = anio, Principal = 0, Sub = 0,
+    Stats = new Dictionary<string, int>
+    {
+        ["vida"] = vida, ["poder"] = poder, ["defensa"] = defensa, ["habilidad"] = habilidad, ["velocidad"] = velocidad, ["inteligencia"] = inteligencia
+    }
+};
+
+int? SinTope(Ficha f, string r) => r switch { "E" => 12, "D" => 18, _ => null };
+
+// Una competencia con n participantes ya inscriptos (todos válidos), de entrenadores alternados.
+(Competencia C, Instancia I, Dictionary<string, Ficha> Fichas) Armar(List<Etapa> etapas, int n, int entrenadores = 4)
+{
+    var c = new Competencia { Nombre = "Prueba", Etapas = etapas };
+    var inst = new Instancia { Anio = 1005 };
+    c.Instancias.Add(inst);
+    var fichas = new Dictionary<string, Ficha>();
+    for (var k = 0; k < n; k++)
+    {
+        var f = F($"m{k + 1:00}", $"E{k % entrenadores}", poder: 100 + k * 10);
+        fichas[f.Id] = f;
+        var (ok, aviso) = Reglas.Inscribir(c, inst, f, SinTope, id => fichas.GetValueOrDefault(id));
+        if (!ok) throw new Exception(aviso);
+    }
+
+    return (c, inst, fichas);
+}
+
+// Juega todo: gana siempre el de mayor poder (el de número más alto), por KO.
+void JugarTodo(Competencia c, Instancia inst, Dictionary<string, Ficha> fichas, Random rng, bool empates = false)
+{
+    for (var vueltas = 0; inst.Estado == "enCurso" && vueltas < 500; vueltas++)
+    {
+        var e = inst.Etapas.Count - 1;
+        var ej = inst.Etapas[e];
+        var hecho = false;
+        for (var r = 0; r < ej.Rondas.Count && !hecho; r++)
+        for (var k = 0; k < ej.Rondas[r].Count && !hecho; k++)
+        {
+            var x = ej.Rondas[r][k];
+            if (x.Jugado) continue;
+            var ganaA = fichas[x.A!].Stats["poder"] > fichas[x.B!].Stats["poder"];
+            var empate = empates && c.Etapas[e].PorPuntos && (r + k) % 3 == 0;
+            var err = Motor.Resultado(c, inst, e, r, k, empate ? "empate" : ganaA ? "a" : "b", !empate, empate ? 40 : ganaA ? 60 : 0, empate ? 40 : ganaA ? 0 : 60,
+                rng, id => fichas.GetValueOrDefault(id));
+            if (err != null) throw new Exception(err);
+            hecho = true;
+        }
+
+        if (!hecho) throw new Exception("no quedó nada por jugar pero la instancia no terminó");
+    }
+
+    Igual("terminada", inst.Estado, "estado");
+}
+
+// ---------- Requisitos ----------
+
+Prueba("rango igual / mayor o igual", () =>
+{
+    var c = new Competencia { Nombre = "R", ExportadoDelAnio = false, Requisitos = [new Requisito { Tipo = "rango", Op = "=", Rango = "E" }] };
+    var i = new Instancia { Anio = 1005 };
+    Si(Reglas.Motivo(c, i, F("a", rango: "E"), SinTope, _ => null) == null, "E = E");
+    Si(Reglas.Motivo(c, i, F("a", rango: "D"), SinTope, _ => null) != null, "D != E");
+    c.Requisitos[0].Op = ">=";
+    Si(Reglas.Motivo(c, i, F("a", rango: "D"), SinTope, _ => null) == null, "D >= E");
+    c.Requisitos[0].Rango = "C";
+    Si(Reglas.Motivo(c, i, F("a", rango: "D"), SinTope, _ => null) != null, "D < C");
+    Si(Reglas.Motivo(c, i, F("a", rango: "S"), SinTope, _ => null) == null, "S >= C");
+});
+
+Prueba("edad oficial y edad mayor a X años Y meses", () =>
+{
+    var c = new Competencia { Nombre = "R", Rango = "E", ExportadoDelAnio = false, Requisitos = [new Requisito { Tipo = "edadOficial" }] };
+    var i = new Instancia { Anio = 1005 };
+    Si(Reglas.Motivo(c, i, F("a", edad: 12), SinTope, _ => null) == null, "12 <= 12");
+    Si(Reglas.Motivo(c, i, F("a", edad: 13), SinTope, _ => null) != null, "13 > 12");
+    c.Requisitos = [new Requisito { Tipo = "edad", Op = ">", Meses = 1 * 12 + 6 }];
+    Si(Reglas.Motivo(c, i, F("a", edad: 18), SinTope, _ => null) != null, "18 no es > 18");
+    Si(Reglas.Motivo(c, i, F("a", edad: 19), SinTope, _ => null) == null, "19 > 18");
+});
+
+Prueba("stat más alto, diferencia entre dos stats y contra el resto", () =>
+{
+    var c = new Competencia { Nombre = "R", ExportadoDelAnio = false, Requisitos = [new Requisito { Tipo = "statMasAlto", Stat = "velocidad" }] };
+    var i = new Instancia { Anio = 1005 };
+    Si(Reglas.Motivo(c, i, F("a", velocidad: 300), SinTope, _ => null) == null, "velocidad la más alta");
+    Si(Reglas.Motivo(c, i, F("a", poder: 300, velocidad: 200), SinTope, _ => null) != null, "poder más alto");
+    c.Requisitos = [new Requisito { Tipo = "difStats", Stat = "poder", Stat2 = "inteligencia", Op = "<", Numero = 50 }];
+    Si(Reglas.Motivo(c, i, F("a", poder: 140, inteligencia: 100), SinTope, _ => null) == null, "40 < 50");
+    Si(Reglas.Motivo(c, i, F("a", poder: 100, inteligencia: 160), SinTope, _ => null) != null, "60 no < 50 (en valor absoluto)");
+    c.Requisitos = [new Requisito { Tipo = "difStatResto", Stat = "velocidad", Op = ">", Numero = 50 }];
+    Si(Reglas.Motivo(c, i, F("a", velocidad: 200), SinTope, _ => null) == null, "100 > 50 con todos");
+    var m = Reglas.Motivo(c, i, F("a", velocidad: 200, defensa: 160), SinTope, _ => null);
+    Si(m != null && m.Contains("Defensa"), "con defensa 160 la diferencia es 40: " + m);
+});
+
+Prueba("exportado del año y año desde el origen", () =>
+{
+    Igual(1005, Reglas.AnioDeOrigen("exportado 1005-03-2 de Gareth (congelador 3)"));
+    Igual(null, Reglas.AnioDeOrigen("exportado (congelador 3)"));
+    var c = new Competencia { Nombre = "R" };
+    var i = new Instancia { Anio = 1010 };
+    Si(Reglas.Motivo(c, i, F("a", anio: 1010), SinTope, _ => null) == null, "mismo año");
+    Si(Reglas.Motivo(c, i, F("a", anio: 1005), SinTope, _ => null) != null, "otro año");
+    Si(Reglas.Motivo(c, i, F("a", anio: null), SinTope, _ => null) != null, "sin año");
+    c.ExportadoDelAnio = false;
+    Si(Reglas.Motivo(c, i, F("a", anio: null), SinTope, _ => null) == null, "requisito apagado");
+});
+
+Prueba("descalificados con motivo, no cuentan para el máximo, sin repetidos", () =>
+{
+    var c = new Competencia { Nombre = "R", Requisitos = [new Requisito { Tipo = "rango", Op = "=", Rango = "E" }] };
+    var i = new Instancia { Anio = 1005 };
+    var fichas = new Dictionary<string, Ficha>();
+    for (var k = 0; k < 22; k++) { var f = F($"x{k}"); fichas[f.Id] = f; Reglas.Inscribir(c, i, f, SinTope, id => fichas.GetValueOrDefault(id)); }
+    var malo = F("malo", rango: "D");
+    fichas["malo"] = malo;
+    var (ok, aviso) = Reglas.Inscribir(c, i, malo, SinTope, id => fichas.GetValueOrDefault(id));
+    Igual(20, i.Participantes.Count, "participantes");
+    Igual(1, i.Descalificados.Count, "descalificados");
+    Si(!ok && i.Descalificados[0].Motivo!.Contains("rango"), aviso);
+    var (ok2, _) = Reglas.Inscribir(c, i, F("x0"), SinTope, id => fichas.GetValueOrDefault(id));
+    Si(!ok2, "repetido");
+});
+
+Prueba("no campeón anterior (mismo monstruo con otro id de bóveda)", () =>
+{
+    var c = new Competencia { Nombre = "R", ExportadoDelAnio = false, Requisitos = [new Requisito { Tipo = "noCampeon" }] };
+    c.Campeones.Add(new Campeon { Anio = 1005, Boveda = "Angie_Pixie-Gali", Nombre = "Angie" });
+    var fichas = new Dictionary<string, Ficha> { ["Angie_Pixie-Gali"] = F("Angie_Pixie-Gali", nombre: "Angie") };
+    var i = new Instancia { Anio = 1010 };
+    Si(Reglas.Motivo(c, i, F("Angie_Pixie-Gali 2", nombre: "Angie"), SinTope, id => fichas.GetValueOrDefault(id)) != null, "mismo monstruo, otro id");
+    Si(Reglas.Motivo(c, i, F("Bob", nombre: "Bob"), SinTope, id => fichas.GetValueOrDefault(id)) == null, "otro monstruo");
+});
+
+// ---------- Formatos ----------
+
+Prueba("formatos armados son válidos", () =>
+{
+    foreach (var (nombre, etapas) in Formatos.Lista) Igual(null, Motor.ValidarFormato(etapas()), nombre);
+    Si(Motor.ValidarFormato([new Etapa { Tipo = "eliminatoria" }, new Etapa { Tipo = "liga" }]) != null, "eliminatoria primero");
+});
+
+Prueba("cuadro con vacíos: nunca dos vacíos juntos", () =>
+{
+    for (var n = 2; n <= 20; n++)
+    {
+        var cuadro = Motor.Cuadro(Enumerable.Range(1, n).Select(k => $"p{k}").ToList());
+        Si((cuadro.Count & (cuadro.Count - 1)) == 0 && cuadro.Count >= n, $"tamaño {cuadro.Count} para {n}");
+        for (var k = 0; k < cuadro.Count; k += 2) Si(cuadro[k] != null || cuadro[k + 1] != null, $"dos vacíos con {n}");
+        Igual(n, cuadro.Count(x => x != null), "todos adentro");
+    }
+
+    var c8 = Motor.Cuadro(Enumerable.Range(1, 8).Select(k => $"p{k}").ToList());
+    Igual("p1,p8,p4,p5,p2,p7,p3,p6", string.Join(",", c8), "cabezas de serie");
+});
+
+Prueba("liga: todos contra todos una vez, campeón el de más puntos", () =>
+{
+    for (var n = 2; n <= 9; n++)
+    {
+        var (c, i, fichas) = Armar([new Etapa { Tipo = "liga" }], n);
+        var rng = new Random(n);
+        Igual(null, Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id)), "iniciar");
+        var combates = i.Etapas[0].Rondas.SelectMany(r => r).ToList();
+        Igual(n * (n - 1) / 2, combates.Count, $"combates con {n}");
+        Igual(combates.Count, combates.Select(x => string.Join("|", new[] { x.A, x.B }.Order())).Distinct().Count(), "sin repetir");
+        foreach (var r in i.Etapas[0].Rondas)
+            Igual(r.Count * 2, r.SelectMany(x => new[] { x.A, x.B }).Distinct().Count(), "nadie pelea dos veces en una jornada");
+        JugarTodo(c, i, fichas, rng);
+        Igual($"m{n:00}", i.Campeon, "campeón");
+        Igual($"m{n - 1:00}", i.Subcampeon, "subcampeón");
+        Igual(1, c.Campeones.Count, "campeones históricos");
+    }
+});
+
+Prueba("liga ida y vuelta con empates: tabla", () =>
+{
+    var (c, i, fichas) = Armar([new Etapa { Tipo = "liga", Vueltas = 2 }], 4);
+    var rng = new Random(1);
+    Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id));
+    Igual(12, i.Etapas[0].Rondas.Sum(r => r.Count), "12 combates");
+    JugarTodo(c, i, fichas, rng, empates: true);
+    var t = Motor.Tabla(c.Etapas[0], i.Etapas[0], 0);
+    Igual(6, t[0].Jugados, "jugados");
+    Igual(t.Sum(f => f.Ganados), t.Sum(f => f.Perdidos), "ganados = perdidos");
+    Igual(t[0].Id, i.Campeon, "campeón primero de la tabla");
+});
+
+Prueba("eliminatoria con vacíos: gana el más fuerte", () =>
+{
+    for (var n = 2; n <= 20; n++)
+    {
+        var (c, i, fichas) = Armar([new Etapa { Tipo = "eliminatoria" }], n);
+        var rng = new Random(n);
+        Igual(null, Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id)), "iniciar");
+        JugarTodo(c, i, fichas, rng);
+        Igual($"m{n:00}", i.Campeon, $"campeón con {n}");
+        Si(i.Subcampeon != null && i.Subcampeon != i.Campeon, "subcampeón");
+        Igual(n - 1, i.Etapas[0].Rondas.SelectMany(r => r).Count(x => !x.Vacio), "combates = n - 1");
+    }
+});
+
+Prueba("eliminatoria: no hay empates y no se cambia un ganador que ya pasó", () =>
+{
+    var (c, i, fichas) = Armar([new Etapa { Tipo = "eliminatoria" }], 4);
+    var rng = new Random(3);
+    Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id));
+    Si(Motor.Resultado(c, i, 0, 0, 0, "empate", false, 50, 50, rng, id => fichas.GetValueOrDefault(id)) != null, "empate");
+    Igual(null, Motor.Resultado(c, i, 0, 0, 0, "a", true, 30, 0, rng, id => fichas.GetValueOrDefault(id)));
+    Igual(null, Motor.Resultado(c, i, 0, 0, 1, "a", false, 30, 10, rng, id => fichas.GetValueOrDefault(id)));
+    Igual(2, i.Etapas[0].Rondas.Count, "se armó la final");
+    Si(Motor.Resultado(c, i, 0, 0, 0, "b", true, 0, 30, rng, id => fichas.GetValueOrDefault(id)) != null, "cambiar ganador con la final armada");
+    Igual(null, Motor.Resultado(c, i, 0, 0, 0, "a", false, 45, 5, rng, id => fichas.GetValueOrDefault(id)));
+    Si(Motor.Resultado(c, i, 0, 0, 0, "a", true, 45, 5, rng, id => fichas.GetValueOrDefault(id)) != null, "KO con el perdedor vivo");
+});
+
+Prueba("preliminares: los últimos por el criterio juegan, los primeros entran directo", () =>
+{
+    var (c, i, fichas) = Armar([new Etapa { Tipo = "preliminar", Cuadro = 16, Orden = new Orden { Tipo = "criterio", Criterio = "poder" } }, new Etapa { Tipo = "eliminatoria" }], 20);
+    var rng = new Random(5);
+    Igual(null, Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id)));
+    var pre = i.Etapas[0];
+    Igual(12, pre.Directos!.Count, "directos");
+    Igual(4, pre.Rondas[0].Count, "preliminares");
+    Si(pre.Directos.All(d => int.Parse(d[1..]) > 8), "entran directo los de más poder");
+    JugarTodo(c, i, fichas, rng);
+    Igual(16, i.Etapas[0].Clasificados!.Count, "16 al cuadro");
+    Igual(16, i.Etapas[1].Grupos[0].Count, "cuadro de 16 sin vacíos");
+    Igual("m20", i.Campeon, "campeón");
+});
+
+Prueba("preliminares con pocos: nadie juega preliminar", () =>
+{
+    var (c, i, fichas) = Armar([new Etapa { Tipo = "preliminar", Cuadro = 16 }, new Etapa { Tipo = "eliminatoria" }], 10);
+    var rng = new Random(5);
+    Igual(null, Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id)));
+    Igual(2, i.Etapas.Count, "pasa directo al cuadro");
+    Igual(16, i.Etapas[1].Grupos[0].Count, "cuadro de 16 con vacíos");
+    JugarTodo(c, i, fichas, rng);
+});
+
+Prueba("suizo: sin repetir rivales, descansos repartidos", () =>
+{
+    foreach (var n in new[] { 4, 7, 8, 11, 16 })
+    {
+        var (c, i, fichas) = Armar([new Etapa { Tipo = "suizo" }], n);
+        var rng = new Random(n);
+        Igual(null, Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id)));
+        JugarTodo(c, i, fichas, rng, empates: true);
+        var ej = i.Etapas[0];
+        Igual(Motor.RondasSuizo(c.Etapas[0], n), ej.Rondas.Count, "rondas");
+        var pares = ej.Rondas.SelectMany(r => r).Where(x => !x.Vacio).Select(x => string.Join("|", new[] { x.A, x.B }.Order())).ToList();
+        Igual(pares.Count, pares.Distinct().Count(), $"sin repetir con {n}");
+        var descansos = ej.Rondas.SelectMany(r => r).Where(x => x.Vacio).Select(x => x.IdGanador).ToList();
+        Igual(descansos.Count, descansos.Distinct().Count(), "nadie descansa dos veces");
+        Si(i.Campeon != null, "campeón");
+    }
+});
+
+Prueba("2 grupos y final: un monstruo de cada entrenador por bombo", () =>
+{
+    var (c, i, fichas) = Armar(Formatos.Lista[4].Etapas(), 8, entrenadores: 4);
+    var rng = new Random(7);
+    Igual(null, Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id)));
+    var grupos = i.Etapas[0].Grupos;
+    Igual(2, grupos.Count, "2 grupos");
+    foreach (var g in grupos) Igual(4, g.Select(id => fichas[id!].Entrenador).Distinct().Count(), "cada entrenador una vez por grupo");
+    JugarTodo(c, i, fichas, rng);
+    Igual(2, i.Etapas[1].Grupos[0].Count, "final entre los dos campeones");
+    Igual(1, i.Etapas[1].Rondas.Sum(r => r.Count), "un combate");
+    Igual("m08", i.Campeon, "campeón");
+});
+
+Prueba("eliminatoria por entrenador: en la primera ronda no se cruzan dos del mismo", () =>
+{
+    for (var semilla = 0; semilla < 30; semilla++)
+    {
+        var (c, i, fichas) = Armar([new Etapa { Tipo = "eliminatoria", Orden = new Orden { Tipo = "entrenador" } }], 12, entrenadores: 3);
+        var rng = new Random(semilla);
+        Igual(null, Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id)));
+        foreach (var x in i.Etapas[0].Rondas[0].Where(x => !x.Vacio))
+            Si(fichas[x.A!].Entrenador != fichas[x.B!].Entrenador, $"{x.A} contra {x.B} (semilla {semilla})");
+    }
+});
+
+Prueba("grupos: no se cambia quién pasó después de armada la final", () =>
+{
+    var (c, i, fichas) = Armar(Formatos.Lista[4].Etapas(), 6);
+    var rng = new Random(9);
+    Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id));
+    JugarTodo(c, i, fichas, rng);
+    var x = i.Etapas[0].Rondas[0][0];
+    var nuevo = x.Ganador == "a" ? "b" : "a";
+    Si(Motor.Resultado(c, i, 0, 0, 0, nuevo, false, 10, 10, rng, id => fichas.GetValueOrDefault(id)) != null || i.Etapas[0].Clasificados!.SequenceEqual(i.Etapas[0].Clasificados!),
+        "o se rechaza o no cambia los clasificados");
+});
+
+Prueba("guardar y leer el JSON", () =>
+{
+    var (c, i, fichas) = Armar(Formatos.Lista[2].Etapas(), 18);
+    c.Requisitos.Add(new Requisito { Tipo = "stat", Stat = "total", Op = ">=", Numero = 500 });
+    var rng = new Random(11);
+    Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id));
+    var archivo = Path.Combine(Path.GetTempPath(), $"comp-{Guid.NewGuid():N}.json");
+    c.Guardar(archivo);
+    var leida = Competencia.Leer(archivo);
+    File.Delete(archivo);
+    Igual(JsonSerializer.Serialize(c, Competencia.Json), JsonSerializer.Serialize(leida, Competencia.Json), "ida y vuelta");
+    JugarTodo(leida, leida.Instancias[0], fichas, rng);
+});
+
+Prueba("reiniciar vuelve a la inscripción y borra el campeón", () =>
+{
+    var (c, i, fichas) = Armar([new Etapa { Tipo = "eliminatoria" }], 5);
+    var rng = new Random(2);
+    Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id));
+    JugarTodo(c, i, fichas, rng);
+    Motor.Reiniciar(c, i);
+    Igual("inscripcion", i.Estado);
+    Igual(0, c.Campeones.Count, "campeones");
+    Igual(5, i.Participantes.Count, "participantes intactos");
+});
+
+Console.WriteLine($"\n{total - fallas} de {total} pruebas bien.");
+return fallas == 0 ? 0 : 1;

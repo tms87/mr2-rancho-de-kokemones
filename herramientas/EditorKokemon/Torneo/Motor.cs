@@ -1,0 +1,490 @@
+namespace EditorKokemon.Torneo;
+
+/// <summary>Una fila de la tabla de una etapa por puntos.</summary>
+public sealed record FilaTabla(string Id, int Jugados, int Ganados, int Empatados, int Perdidos, int Kos, int DifVida, int Puntos);
+
+/// <summary>
+///     La ejecución de una instancia: el sorteo de cada etapa, la carga de resultados, las tablas y los campeones.
+///     Todo queda anotado en la instancia (EtapaJugada), así el editor y la Kokedex muestran lo mismo.
+/// </summary>
+public static class Motor
+{
+    /// <summary>Qué tiene de malo un formato, o null si se puede jugar.</summary>
+    public static string? ValidarFormato(IReadOnlyList<Etapa> etapas)
+    {
+        if (etapas.Count is < 1 or > 2) return T("El formato tiene que tener una o dos etapas.", "The format must have one or two stages.");
+        for (var i = 0; i < etapas.Count; i++)
+        {
+            var e = etapas[i];
+            var ultima = i == etapas.Count - 1;
+            if (!Etapa.Tipos.Contains(e.Tipo)) return T($"Etapa {i + 1}: tipo desconocido.", $"Stage {i + 1}: unknown type.");
+            if (e.Tipo == "preliminar" && (ultima || etapas[i + 1].Tipo != "eliminatoria"))
+                return T("Los combates preliminares van seguidos de una eliminatoria.", "Preliminary fights must be followed by a knockout.");
+            if (e.Tipo == "preliminar" && (e.Cuadro < 2 || (e.Cuadro & (e.Cuadro - 1)) != 0))
+                return T("El cuadro de los preliminares tiene que ser de 2, 4, 8, 16 o 32 lugares.", "The preliminaries' bracket must have 2, 4, 8, 16 or 32 places.");
+            if (e.Tipo == "eliminatoria" && !ultima) return T("La eliminatoria tiene que ser la última etapa.", "The knockout must be the last stage.");
+            if (e.Tipo == "grupos" && ultima) return T("Después de los grupos tiene que haber otra etapa (por ejemplo, una eliminatoria entre los campeones).", "Groups must be followed by another stage (for example, a knockout between the winners).");
+            if (e.Tipo == "grupos" && e.Grupos < 2) return T("Los grupos tienen que ser 2 o más.", "There must be 2 or more groups.");
+            if (!ultima && e.Tipo is "liga" or "suizo" or "grupos" && e.Clasifican < 1) return T($"Etapa {i + 1}: tiene que pasar al menos uno.", $"Stage {i + 1}: at least one must go through.");
+            if (e.Vueltas is < 1 or > 2) return T($"Etapa {i + 1}: una o dos vueltas.", $"Stage {i + 1}: one or two rounds.");
+            if (e.Orden.Tipo == "criterio" && !Orden.Criterios.Contains(e.Orden.Criterio ?? "")) return T($"Etapa {i + 1}: elegí el criterio del orden.", $"Stage {i + 1}: pick the ordering criterion.");
+        }
+
+        return null;
+    }
+
+    // =====================================================================================
+    // Inicio y avance
+    // =====================================================================================
+
+    /// <summary>Cierra la inscripción y sortea la primera etapa. Devuelve el error, o null.</summary>
+    public static string? Iniciar(Competencia c, Instancia inst, Random rng, Func<string, Ficha?> fichaDe)
+    {
+        if (inst.Estado != "inscripcion") return T("La instancia ya empezó.", "The instance has already started.");
+        if (inst.Participantes.Count < 2) return T("Hacen falta al menos 2 participantes.", "At least 2 participants are needed.");
+        if (ValidarFormato(c.Etapas) is { } error) return error;
+        var ids = inst.Participantes.Select(p => p.Boveda).ToList();
+        if (MaximoParaEtapa(c.Etapas[0], ids.Count) is { } e2) return e2;
+        inst.Etapas.Clear();
+        inst.Campeon = inst.Subcampeon = null;
+        inst.Etapas.Add(IniciarEtapa(c.Etapas[0], ids, inst, rng, fichaDe));
+        inst.Estado = "enCurso";
+        Avanzar(c, inst, rng, fichaDe);
+        return null;
+    }
+
+    /// <summary>Vuelve la instancia a la inscripción (borra el sorteo y los resultados).</summary>
+    public static void Reiniciar(Competencia c, Instancia inst)
+    {
+        inst.Etapas.Clear();
+        inst.Campeon = inst.Subcampeon = null;
+        inst.Estado = "inscripcion";
+        c.Campeones.RemoveAll(k => k.Anio == inst.Anio);
+    }
+
+    private static string? MaximoParaEtapa(Etapa e, int n)
+    {
+        if (e.Tipo == "preliminar" && n > 2 * e.Cuadro)
+            return T($"Con {n} participantes el cuadro de los preliminares tiene que ser de al menos {n / 2 + n % 2} lugares.",
+                $"With {n} participants the preliminaries' bracket needs at least {n / 2 + n % 2} places.");
+        if (e.Tipo == "grupos" && n < e.Grupos * 2)
+            return T($"Para {e.Grupos} grupos hacen falta al menos {e.Grupos * 2} participantes.", $"{e.Grupos} groups need at least {e.Grupos * 2} participants.");
+        return null;
+    }
+
+    private static EtapaJugada IniciarEtapa(Etapa cfg, List<string> ids, Instancia inst, Random rng, Func<string, Ficha?> fichaDe)
+    {
+        var orden = Ordenar(cfg.Orden, ids, inst, rng, fichaDe);
+        var ej = new EtapaJugada();
+        switch (cfg.Tipo)
+        {
+            case "liga":
+                ej.Grupos.Add([.. orden]);
+                ej.Rondas = TodosContraTodos(orden, 0, cfg.Vueltas);
+                break;
+            case "grupos":
+            {
+                var grupos = Enumerable.Range(0, cfg.Grupos).Select(_ => new List<string?>()).ToList();
+                // Serpiente: 1..G, G..1, así cada grupo recibe uno de cada bombo. Con bombos por entrenador, cada uno va
+                // al grupo (de los menos llenos) donde su entrenador tiene menos monstruos.
+                for (var i = 0; i < orden.Count; i++)
+                {
+                    var vuelta = i / cfg.Grupos;
+                    var g = i % cfg.Grupos;
+                    var destino = vuelta % 2 == 0 ? g : cfg.Grupos - 1 - g;
+                    if (cfg.Orden.Tipo == "entrenador")
+                    {
+                        var e = EntrenadorDe(orden[i], inst, fichaDe);
+                        var menor = grupos.Min(x => x.Count);
+                        destino = Enumerable.Range(0, cfg.Grupos).Where(k => grupos[k].Count == menor)
+                            .OrderBy(k => grupos[k].Count(x => EntrenadorDe(x!, inst, fichaDe) == e)).ThenBy(k => k == destino ? 0 : 1).First();
+                    }
+
+                    grupos[destino].Add(orden[i]);
+                }
+
+                ej.Grupos = grupos;
+                var porGrupo = grupos.Select((g, k) => TodosContraTodos(g.Select(x => x!).ToList(), k, cfg.Vueltas)).ToList();
+                // Las jornadas de todos los grupos juntas: la jornada 1 de cada grupo es la ronda 1.
+                for (var r = 0; r < porGrupo.Max(x => x.Count); r++)
+                    ej.Rondas.Add([.. porGrupo.Where(x => r < x.Count).SelectMany(x => x[r])]);
+                break;
+            }
+            case "suizo":
+                ej.Grupos.Add([.. orden]);
+                ej.Rondas.Add(EmparejarSuizo(cfg, ej, orden, rng));
+                break;
+            case "eliminatoria":
+                ej.Grupos.Add(cfg.Orden.Tipo == "entrenador" ? SepararEntrenadores(Cuadro(orden), id => EntrenadorDe(id, inst, fichaDe)) : Cuadro(orden));
+                ej.Rondas.Add(PrimeraRonda(ej.Grupos[0]));
+                break;
+            case "preliminar":
+            {
+                var extra = orden.Count - cfg.Cuadro;
+                if (extra <= 0) { ej.Directos = [.. orden]; ej.Grupos.Add([]); break; }
+                ej.Directos = orden.Take(orden.Count - 2 * extra).ToList();
+                var juegan = orden.Skip(ej.Directos.Count).OrderBy(_ => rng.Next()).ToList();
+                ej.Grupos.Add([.. juegan]);
+                ej.Rondas.Add(Enumerable.Range(0, extra).Select(k => new Combate { A = juegan[2 * k], B = juegan[2 * k + 1] }).ToList());
+                break;
+            }
+        }
+
+        return ej;
+    }
+
+    /// <summary>
+    ///     Después de cargar un resultado: arma la ronda siguiente, cierra la etapa y sortea la siguiente, o termina la
+    ///     instancia con su campeón y subcampeón.
+    /// </summary>
+    public static void Avanzar(Competencia c, Instancia inst, Random rng, Func<string, Ficha?> fichaDe)
+    {
+        while (inst.Estado == "enCurso" && inst.Etapas.Count > 0)
+        {
+            var i = inst.Etapas.Count - 1;
+            var cfg = c.Etapas[i];
+            var ej = inst.Etapas[i];
+            if (ej.Terminada || !ej.Rondas.All(r => r.All(x => x.Jugado))) return;
+
+            var terminada = cfg.Tipo switch
+            {
+                "eliminatoria" => ej.Rondas.Last().Count <= 1,
+                "suizo" => ej.Rondas.Count >= RondasSuizo(cfg, ej.Grupos[0].Count),
+                _ => true
+            };
+            if (!terminada)
+            {
+                ej.Rondas.Add(cfg.Tipo == "eliminatoria"
+                    ? SiguienteRonda(ej.Rondas.Last())
+                    : EmparejarSuizo(cfg, ej, Tabla(cfg, ej, 0).Select(f => f.Id).ToList(), rng));
+                continue;
+            }
+
+            ej.Terminada = true;
+            var ultima = i == c.Etapas.Count - 1;
+            ej.Clasificados = Clasificados(cfg, ej, ultima);
+            if (!ultima)
+            {
+                inst.Etapas.Add(IniciarEtapa(c.Etapas[i + 1], ej.Clasificados, inst, rng, fichaDe));
+                continue;
+            }
+
+            inst.Campeon = ej.Clasificados.ElementAtOrDefault(0);
+            inst.Subcampeon = ej.Clasificados.ElementAtOrDefault(1);
+            inst.Estado = "terminada";
+            c.Campeones.RemoveAll(k => k.Anio == inst.Anio);
+            if (inst.Participante(inst.Campeon) is { } campeon)
+            {
+                var sub = inst.Participante(inst.Subcampeon);
+                c.Campeones.Add(new Campeon
+                {
+                    Anio = inst.Anio, Boveda = campeon.Boveda, Nombre = campeon.Nombre, Entrenador = campeon.Entrenador,
+                    Subcampeon = sub == null ? null : new Inscripto { Boveda = sub.Boveda, Nombre = sub.Nombre, Entrenador = sub.Entrenador }
+                });
+                c.Campeones.Sort((a, b) => b.Anio.CompareTo(a.Anio));
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Carga (o borra, con ganador null) el resultado de un combate. No deja cambiar un resultado que ya decidió lo
+    ///     que vino después (la ronda o la etapa siguiente). Devuelve el error, o null.
+    /// </summary>
+    public static string? Resultado(Competencia c, Instancia inst, int etapa, int ronda, int combate, string? ganador, bool ko, int? vidaA, int? vidaB,
+        Random rng, Func<string, Ficha?> fichaDe)
+    {
+        if (inst.Estado == "inscripcion") return T("La instancia todavía no empezó.", "The instance hasn't started yet.");
+        if (etapa < 0 || etapa >= inst.Etapas.Count) return T("No existe esa etapa.", "That stage doesn't exist.");
+        var ej = inst.Etapas[etapa];
+        var cfg = c.Etapas[etapa];
+        if (ronda < 0 || ronda >= ej.Rondas.Count || combate < 0 || combate >= ej.Rondas[ronda].Count) return T("No existe ese combate.", "That fight doesn't exist.");
+        var x = ej.Rondas[ronda][combate];
+        if (x.Vacio) return T("En ese combate uno es un vacío: el otro pasa sin pelear.", "One side of that fight is empty: the other goes through without fighting.");
+        if (ganador is not (null or "a" or "b" or "empate")) return T("Ganador inválido.", "Invalid winner.");
+        if (ganador == "empate" && !cfg.PorPuntos) return T("En una eliminatoria no hay empates: elegí quién pasa.", "There are no draws in a knockout: pick who goes through.");
+        if (vidaA is < 0 or > 100 || vidaB is < 0 or > 100) return T("La vida final va de 0 a 100 %.", "Final life goes from 0 to 100%.");
+        if (ganador != null && ko && (ganador == "a" ? vidaB : ganador == "b" ? vidaA : null) is > 0)
+            return T("Con KO, el perdedor termina con 0 % de vida.", "With a KO, the loser ends with 0% life.");
+
+        var antes = (x.Ganador, x.Ko, x.VidaA, x.VidaB);
+        var clasificadosAntes = ej.Clasificados?.ToList();
+        var siguienteExiste = ronda < ej.Rondas.Count - 1 && cfg.Tipo is "eliminatoria" or "suizo" or "preliminar";
+        if (ganador == null && (ej.Terminada || siguienteExiste))
+            return T("Ese resultado ya decidió lo que vino después: no se puede borrar.", "That result already decided what came next: it can't be cleared.");
+
+        x.Ganador = ganador;
+        x.Ko = ganador != null && ganador != "empate" && ko;
+        x.VidaA = ganador == null ? null : vidaA;
+        x.VidaB = ganador == null ? null : vidaB;
+
+        string? Revertir(string error)
+        {
+            (x.Ganador, x.Ko, x.VidaA, x.VidaB) = antes;
+            return error;
+        }
+
+        if (siguienteExiste && (cfg.Tipo != "suizo" ? antes.Ganador != ganador : !MismaTabla(cfg, ej, ronda, antes, x)))
+            return Revertir(T("Ese combate ya decidió la ronda siguiente: solo se puede corregir el KO o la vida si no cambia quién pasó.",
+                "That fight already decided the next round: only the KO or life can be fixed if who went through stays the same."));
+        if (ej.Terminada && !Clasificados(cfg, ej, etapa == c.Etapas.Count - 1).SequenceEqual(clasificadosAntes ?? []))
+            return Revertir(T("La etapa ya terminó y el cambio altera quiénes pasaron o el campeón: no se puede.",
+                "The stage is over and the change alters who went through or the champion: not allowed."));
+
+        Avanzar(c, inst, rng, fichaDe);
+        return null;
+    }
+
+    /// <summary>
+    ///     En el suizo, que corregir una ronda vieja no cambie el orden de la tabla con que se emparejó ninguna de las
+    ///     rondas siguientes.
+    /// </summary>
+    private static bool MismaTabla(Etapa cfg, EtapaJugada ej, int ronda, (string? Ganador, bool Ko, int? VidaA, int? VidaB) antes, Combate x)
+    {
+        List<List<string>> Ordenes() => Enumerable.Range(ronda, ej.Rondas.Count - 1 - ronda)
+            .Select(t => Tabla(cfg, new EtapaJugada { Grupos = ej.Grupos, Rondas = ej.Rondas.Take(t + 1).ToList() }, 0).Select(f => f.Id).ToList()).ToList();
+        var ahora = Ordenes();
+        var nuevo = (x.Ganador, x.Ko, x.VidaA, x.VidaB);
+        (x.Ganador, x.Ko, x.VidaA, x.VidaB) = antes;
+        var antesTablas = Ordenes();
+        (x.Ganador, x.Ko, x.VidaA, x.VidaB) = nuevo;
+        return ahora.Zip(antesTablas).All(p => p.First.SequenceEqual(p.Second));
+    }
+
+    // =====================================================================================
+    // Tablas y clasificados
+    // =====================================================================================
+
+    /// <summary>Tabla de un grupo (liga y suizo: el grupo 0), ordenada: puntos, victorias, KO, diferencia de vida, sorteo.</summary>
+    public static List<FilaTabla> Tabla(Etapa cfg, EtapaJugada ej, int grupo)
+    {
+        var ids = ej.Grupos.ElementAtOrDefault(grupo)?.Where(x => x != null).Select(x => x!).ToList() ?? [];
+        var filas = ids.ToDictionary(id => id, id => new int[7]); // J G E P KO difVida puntos
+        foreach (var x in ej.Rondas.SelectMany(r => r).Where(x => x.Grupo == grupo))
+        {
+            if (x.Vacio)
+            {
+                // Descanso en el suizo: cuenta como victoria.
+                if (x.IdGanador is { } solo && filas.TryGetValue(solo, out var s)) { s[1]++; s[6] += cfg.PuntosVictoria; }
+                continue;
+            }
+
+            if (x.Ganador == null || !filas.TryGetValue(x.A!, out var a) || !filas.TryGetValue(x.B!, out var b)) continue;
+            a[0]++;
+            b[0]++;
+            var dif = (x.VidaA ?? 0) - (x.VidaB ?? 0);
+            a[5] += dif;
+            b[5] -= dif;
+            if (x.Ganador == "empate")
+            {
+                a[2]++; b[2]++;
+                a[6] += cfg.PuntosEmpate; b[6] += cfg.PuntosEmpate;
+                continue;
+            }
+
+            var (g, p) = x.Ganador == "a" ? (a, b) : (b, a);
+            g[1]++; p[3]++;
+            if (x.Ko) g[4]++;
+            g[6] += cfg.PuntosVictoria;
+            p[6] += cfg.PuntosDerrota;
+        }
+
+        return ids.Select((id, orden) => (Fila: new FilaTabla(id, filas[id][0], filas[id][1], filas[id][2], filas[id][3], filas[id][4], filas[id][5], filas[id][6]), Orden: orden))
+            .OrderByDescending(t => t.Fila.Puntos).ThenByDescending(t => t.Fila.Ganados).ThenByDescending(t => t.Fila.Kos)
+            .ThenByDescending(t => t.Fila.DifVida).ThenBy(t => t.Orden)
+            .Select(t => t.Fila).ToList();
+    }
+
+    /// <summary>Los que pasan (o, en la última etapa, el campeón primero y el subcampeón segundo).</summary>
+    private static List<string> Clasificados(Etapa cfg, EtapaJugada ej, bool ultima)
+    {
+        switch (cfg.Tipo)
+        {
+            case "eliminatoria":
+            {
+                var final = ej.Rondas.LastOrDefault()?.FirstOrDefault();
+                return new[] { final?.IdGanador, final?.IdPerdedor }.Where(x => x != null).Select(x => x!).ToList();
+            }
+            case "preliminar":
+                return [.. ej.Directos ?? [], .. ej.Rondas.SelectMany(r => r).Select(x => x.IdGanador).Where(x => x != null).Select(x => x!)];
+            case "grupos":
+            {
+                var tablas = Enumerable.Range(0, ej.Grupos.Count).Select(g => Tabla(cfg, ej, g)).ToList();
+                // Primero los primeros de cada grupo, después los segundos…
+                return Enumerable.Range(0, cfg.Clasifican).SelectMany(k => tablas.Where(t => k < t.Count).Select(t => t[k].Id)).ToList();
+            }
+            default:
+                return Tabla(cfg, ej, 0).Select(f => f.Id).Take(ultima ? 2 : cfg.Clasifican).ToList();
+        }
+    }
+
+    // =====================================================================================
+    // Sorteo
+    // =====================================================================================
+
+    public static List<string> Ordenar(Orden o, List<string> ids, Instancia inst, Random rng, Func<string, Ficha?> fichaDe)
+    {
+        var mezclados = ids.OrderBy(_ => rng.Next()).ToList();
+        switch (o.Tipo)
+        {
+            case "clasificacion":
+                return [.. ids];
+            case "criterio":
+            {
+                int Valor(string id) => fichaDe(id)?.Valor(o.Criterio ?? "total") ?? 0;
+                // Los empates quedan en el orden del sorteo.
+                return o.Descendente ? mezclados.OrderByDescending(Valor).ToList() : mezclados.OrderBy(Valor).ToList();
+            }
+            case "entrenador":
+            {
+                var porEntrenador = mezclados.GroupBy(id => EntrenadorDe(id, inst, fichaDe))
+                    .Select(g => g.ToList()).ToList();
+                var res = new List<string>();
+                for (var bombo = 0; bombo < porEntrenador.Max(g => g.Count); bombo++)
+                    res.AddRange(porEntrenador.Where(g => bombo < g.Count).Select(g => g[bombo]).OrderBy(_ => rng.Next()));
+                return res;
+            }
+            default:
+                return mezclados;
+        }
+    }
+
+    private static string EntrenadorDe(string id, Instancia inst, Func<string, Ficha?> fichaDe) =>
+        (inst.Participante(id)?.Entrenador ?? fichaDe(id)?.Entrenador ?? "").Trim().ToLowerInvariant();
+
+    /// <summary>
+    ///     Que en la primera ronda no se enfrenten dos del mismo entrenador, si se puede: cambia de lugar al segundo de un
+    ///     combate así con el de otro combate donde el cambio no arma otro igual.
+    /// </summary>
+    public static List<string?> SepararEntrenadores(List<string?> cuadro, Func<string, string> entrenadorDe)
+    {
+        var c = cuadro.ToList();
+        bool Choca(int k) => c[2 * k] != null && c[2 * k + 1] != null && entrenadorDe(c[2 * k]!) == entrenadorDe(c[2 * k + 1]!);
+        bool ChocaCon(string? a, string? b) => a != null && b != null && entrenadorDe(a) == entrenadorDe(b);
+        for (var k = 0; k < c.Count / 2; k++)
+        {
+            if (!Choca(k)) continue;
+            for (var j = 0; j < c.Count / 2 && Choca(k); j++)
+            {
+                if (j == k) continue;
+                foreach (var pos in new[] { 2 * j + 1, 2 * j })
+                {
+                    var otro = pos == 2 * j + 1 ? 2 * j : 2 * j + 1;
+                    if (c[pos] == null || ChocaCon(c[2 * k], c[pos]) || ChocaCon(c[otro], c[2 * k + 1])) continue;
+                    (c[2 * k + 1], c[pos]) = (c[pos], c[2 * k + 1]);
+                    break;
+                }
+            }
+        }
+
+        return c;
+    }
+
+    /// <summary>
+    ///     El cuadro de una eliminatoria: potencia de 2 con vacíos (null). El orden es el de los cabezas de serie (el 1 y
+    ///     el 2 en mitades distintas…) y los vacíos les tocan a los primeros, así nunca se enfrentan dos vacíos.
+    /// </summary>
+    public static List<string?> Cuadro(List<string> orden)
+    {
+        var tam = 1;
+        while (tam < orden.Count) tam *= 2;
+        var semillas = new List<int> { 1 };
+        while (semillas.Count < tam)
+        {
+            var n = semillas.Count * 2;
+            semillas = semillas.SelectMany(s => new[] { s, n + 1 - s }).ToList();
+        }
+
+        return semillas.Select(s => s <= orden.Count ? orden[s - 1] : null).ToList();
+    }
+
+    private static List<Combate> PrimeraRonda(List<string?> cuadro) =>
+        Enumerable.Range(0, cuadro.Count / 2).Select(k => new Combate { A = cuadro[2 * k], B = cuadro[2 * k + 1] }).ToList();
+
+    private static List<Combate> SiguienteRonda(List<Combate> anterior) =>
+        Enumerable.Range(0, anterior.Count / 2).Select(k => new Combate { A = anterior[2 * k].IdGanador, B = anterior[2 * k + 1].IdGanador }).ToList();
+
+    /// <summary>Todos contra todos (método del círculo); con número impar, uno descansa cada jornada.</summary>
+    public static List<List<Combate>> TodosContraTodos(List<string> ids, int grupo, int vueltas)
+    {
+        var lista = ids.Select(x => (string?)x).ToList();
+        if (lista.Count % 2 == 1) lista.Add(null);
+        var n = lista.Count;
+        var rondas = new List<List<Combate>>();
+        for (var r = 0; r < n - 1; r++)
+        {
+            var ronda = new List<Combate>();
+            for (var k = 0; k < n / 2; k++)
+            {
+                var (a, b) = (lista[k], lista[n - 1 - k]);
+                if (a == null || b == null) continue;
+                ronda.Add(r % 2 == 0 ? new Combate { Grupo = grupo, A = a, B = b } : new Combate { Grupo = grupo, A = b, B = a });
+            }
+
+            rondas.Add(ronda);
+            // Gira todos menos el primero.
+            var ultimo = lista[n - 1];
+            lista.RemoveAt(n - 1);
+            lista.Insert(1, ultimo);
+        }
+
+        if (vueltas == 2)
+            rondas.AddRange(rondas.ToList().Select(r => r.Select(x => new Combate { Grupo = grupo, A = x.B, B = x.A }).ToList()));
+        return rondas;
+    }
+
+    public static int RondasSuizo(Etapa cfg, int participantes)
+    {
+        if (cfg.Rondas > 0) return Math.Min(cfg.Rondas, Math.Max(1, participantes - 1));
+        var r = 0;
+        while (1 << r < participantes) r++;
+        return Math.Max(1, r);
+    }
+
+    /// <summary>
+    ///     Una ronda del suizo: en la primera, la mitad de arriba contra la de abajo; después, los de puntos parecidos
+    ///     sin repetir rivales (si no se puede, se repite). Con número impar descansa el último que no descansó.
+    /// </summary>
+    private static List<Combate> EmparejarSuizo(Etapa cfg, EtapaJugada ej, List<string> porTabla, Random rng)
+    {
+        var jugados = ej.Rondas.SelectMany(r => r).ToList();
+        var lista = porTabla.ToList();
+        var ronda = new List<Combate>();
+        if (lista.Count % 2 == 1)
+        {
+            var descansaron = jugados.Where(x => x.Vacio).Select(x => x.IdGanador).ToHashSet();
+            var descansa = lista.LastOrDefault(id => !descansaron.Contains(id)) ?? lista.Last();
+            lista.Remove(descansa);
+            ronda.Add(new Combate { A = descansa });
+        }
+
+        if (jugados.Count == 0)
+        {
+            var mitad = lista.Count / 2;
+            ronda.InsertRange(0, Enumerable.Range(0, mitad).Select(k => new Combate { A = lista[k], B = lista[k + mitad] }));
+            return ronda;
+        }
+
+        var vistos = new HashSet<(string, string)>();
+        foreach (var x in jugados.Where(x => !x.Vacio)) { vistos.Add((x.A!, x.B!)); vistos.Add((x.B!, x.A!)); }
+        var pares = Emparejar(lista, vistos, 0) ?? Emparejar(lista, [], 0)!;
+        ronda.InsertRange(0, pares.Select(p => new Combate { A = p.Item1, B = p.Item2 }));
+        return ronda;
+    }
+
+    private static List<(string, string)>? Emparejar(List<string> libres, HashSet<(string, string)> vistos, int profundidad)
+    {
+        if (libres.Count == 0) return [];
+        if (profundidad > 5000) return null;
+        var a = libres[0];
+        for (var k = 1; k < libres.Count; k++)
+        {
+            var b = libres[k];
+            if (vistos.Contains((a, b))) continue;
+            var resto = libres.Where((_, i) => i != 0 && i != k).ToList();
+            var sub = Emparejar(resto, vistos, profundidad + 1);
+            if (sub != null) return [(a, b), .. sub];
+        }
+
+        return null;
+    }
+}
