@@ -153,6 +153,12 @@ public partial class Mod : ModBase
             var itemId = *(byte*)(p1 + 76);
             _sinceItem.Restart();
             RegistrarObjetoDado(p1, itemId);
+            if (_pruebaConsumiblesReloj.IsRunning)
+            {
+                // Ya se dio un objeto: el inventario cambia por eso, no hay que volver a poner la prueba.
+                _pruebaConsumiblesReloj.Reset();
+                Log("Prueba de consumibles: ya se dio un objeto, el inventario no se vuelve a poner.", Color.LightGreen);
+            }
             var m = _game!.Monster;
 
             if (_config.VerboseLog)

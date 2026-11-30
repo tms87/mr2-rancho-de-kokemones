@@ -56,23 +56,24 @@ public partial class Mod
         var bajaron = _hayInicio ? Ef.StatsEntreno.Where(k => ahora[k] < _inicioSemana[k]).ToList() : [];
         var cansancio = _hayInicio ? ahora.Fatigue - _inicioSemana.Fatigue : 0;
 
+        // La escena de entreno no llega (prueba del 30/11): el drill se reconoce porque cambian stats en la semana.
+        // Heavy drill: sube dos stats (y baja uno); light: sube uno. Errantry: la semana salta más de 1.
         Actividad act;
         bool exito;
-        if (_vioErrantry)
+        if (_vioErrantry || semanas > 1 && !_vioTorneo)
         {
             act = Actividad.Errantry;
-            exito = subieron.Count > 0;
-        }
-        else if (_vioEntreno)
-        {
-            // Heavy drill: sube dos stats; light: uno. Si falla no sube ninguno: el tipo se adivina por el cansancio.
-            act = subieron.Count >= 2 ? Actividad.Heavy : subieron.Count == 1 ? Actividad.Light : cansancio >= 15 ? Actividad.Heavy : Actividad.Light;
             exito = subieron.Count > 0;
         }
         else if (_vioTorneo)
         {
             act = Actividad.Battle;
             exito = false;
+        }
+        else if (subieron.Count > 0 || _vioEntreno)
+        {
+            act = subieron.Count >= 2 ? Actividad.Heavy : Actividad.Light;
+            exito = subieron.Count > 0;
         }
         else if (!_hayInicio)
         {
@@ -81,7 +82,7 @@ public partial class Mod
         }
         else
         {
-            // Sin entreno, errantry ni torneo: Rest baja el cansancio; jugar (Play) no.
+            // Sin cambios de stats: Rest baja el cansancio; si no, jugó (Play) o el drill falló (no se distinguen).
             act = cansancio < 0 ? Actividad.Rest : Actividad.Play;
             exito = false;
         }
