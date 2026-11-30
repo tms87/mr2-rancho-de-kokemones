@@ -7,6 +7,8 @@ public sealed record Ficha
 {
     public required string Id { get; init; }
     public required string Nombre { get; init; }
+    /// <summary>La versión que tiene en la bóveda (por ejemplo "Año 1010"), para distinguir dos del mismo monstruo.</summary>
+    public string Version { get; init; } = "";
     public string? Entrenador { get; init; }
     public int Principal { get; init; }
     public int Sub { get; init; }

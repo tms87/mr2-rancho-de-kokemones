@@ -736,7 +736,7 @@ public sealed partial class Ventana
             for (var k = 0; k < Stats.Claves.Length; k++) stats[Stats.Claves[k]] = BitConverter.ToUInt16(m.Crudo, 8 + 0x08 + k * 2);
             var f = new Ficha
             {
-                Id = id, Nombre = m.Nombre, Entrenador = r.Entrenador is { Length: > 0 } e ? e : null, Principal = m.Principal, Sub = m.Sub, Raza = m.Raza,
+                Id = id, Nombre = m.Nombre, Version = r.Version, Entrenador = r.Entrenador is { Length: > 0 } e ? e : null, Principal = m.Principal, Sub = m.Sub, Raza = m.Raza,
                 Rango = m.Rango, EdadMeses = m.EdadMeses, Stats = stats,
                 // El año del exportado: el metadato "anio" (exportados nuevos) o, en los guardados antes, la fecha del origen.
                 AnioExportado = (int?)r.Datos["anio"] ?? Reglas.AnioDeOrigen(origen)
@@ -764,7 +764,7 @@ public sealed partial class Ventana
         {
             if (inscriptos.Contains(id)) continue;
             if (filtro != "" && !$"{f.Nombre} {f.Entrenador} {f.Raza}".Contains(filtro, StringComparison.CurrentCultureIgnoreCase)) continue;
-            var i = _kBoveda.Rows.Add(f.Nombre, f.Entrenador, f.Raza, f.Rango, m.Edad, f.Total, f.AnioExportado?.ToString() ?? "–", origen);
+            var i = _kBoveda.Rows.Add(f.Version == "" ? f.Nombre : $"{f.Nombre} ({f.Version})", f.Entrenador, f.Raza, f.Rango, m.Edad, f.Total, f.AnioExportado?.ToString() ?? "–", origen);
             _kBoveda.Rows[i].Tag = id;
             if (inst != null && f.AnioExportado != inst.Anio && _kComp?.ExportadoDelAnio == true) _kBoveda.Rows[i].DefaultCellStyle.ForeColor = Color.Gray;
         }

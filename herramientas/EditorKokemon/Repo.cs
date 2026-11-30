@@ -172,7 +172,12 @@ public sealed class Repo
                     }
                 }
                 else if (BovedaLiga.Id(o) is { } id)
-                    res.Add(new Rival { Archivo = f, Datos = BovedaLiga.Resolver(o, Boveda), BovedaId = id, Enlace = o });
+                {
+                    // La versión de un rival es la suya, no la que tenga el monstruo en la bóveda.
+                    var datos = BovedaLiga.Resolver(o, Boveda);
+                    if (o["version"] == null) datos.Remove("version");
+                    res.Add(new Rival { Archivo = f, Datos = datos, BovedaId = id, Enlace = o });
+                }
                 else if (o["nombre"] != null) res.Add(new Rival { Archivo = f, Datos = o });
             }
             catch
@@ -190,12 +195,16 @@ public sealed class Repo
 
     public static string IdDe(Rival deBoveda) => Path.GetFileNameWithoutExtension(deBoveda.Archivo);
 
-    /// <summary>Guarda un monstruo nuevo en la bóveda (sin lo propio de un rival: versión y activo) y devuelve su id.</summary>
-    public string GuardarEnBoveda(JsonObject datos)
+    /// <summary>
+    ///     Guarda un monstruo nuevo en la bóveda (sin lo propio de un rival: activo, issue) y devuelve su id. La versión es
+    ///     la de la bóveda: distingue dos instancias del mismo monstruo, por ejemplo exportado en 1005 y en 1010.
+    /// </summary>
+    public string GuardarEnBoveda(JsonObject datos, string version = "")
     {
         var m = datos.DeepClone().AsObject();
         foreach (var k in new[] { "version", "activo", "issue", BovedaLiga.Campo }) m.Remove(k);
         var r = new Rival { Archivo = "", Datos = m };
+        r.Version = version;
         Directory.CreateDirectory(Boveda);
         // Dos monstruos con el mismo nombre y raza (de distintos jugadores, o el mismo más grande): "Nombre_X-Y 2".
         var baseNombre = Path.GetFileNameWithoutExtension(r.NombreArchivo());

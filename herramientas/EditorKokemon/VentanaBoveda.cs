@@ -111,6 +111,7 @@ public sealed partial class Ventana
         _gridBoveda.Columns.Add(new DataGridViewComboBoxColumn { Name = "Liga", HeaderText = T("Liga", "League"), DataSource = Datos.Rangos, Width = 55 });
         _gridBoveda.Columns.Add(Solo("Estado", 300));
         _gridBoveda.Columns.Add(Solo("Origen", 260));
+        _gridBoveda.CellValueChanged += (_, e) => GuardarVersionBoveda(e.RowIndex, e.ColumnIndex);
         tabla.Controls.Add(_gridBoveda);
 
         var abajo = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill };
@@ -166,17 +167,47 @@ public sealed partial class Ventana
         foreach (var r in _exportados.Where(x => x.Archivo == a.Ruta))
         {
             var guardado = EnBoveda(r);
-            var i = _gridExportados.Rows.Add(false, r.Nombre, r.Entrenador, r.Raza, r.Total, r.Liga,
-                guardado != null ? T($"Ya está en la bóveda ({Path.GetFileName(guardado.Archivo)})", $"Already in the vault ({Path.GetFileName(guardado.Archivo)})") : T("Nuevo", "New"));
+            var otra = guardado == null ? OtraVersion(r) : null;
+            var estado = guardado != null ? T($"Ya está en la bóveda ({Path.GetFileName(guardado.Archivo)})", $"Already in the vault ({Path.GetFileName(guardado.Archivo)})")
+                : otra != null ? T($"Otra versión de {otra.Etiqueta} (se guarda como \"{VersionNueva(r)}\")", $"Another version of {otra.Etiqueta} (saved as \"{VersionNueva(r)}\")")
+                : T("Nuevo", "New");
+            var i = _gridExportados.Rows.Add(false, r.Nombre, r.Entrenador, r.Raza, r.Total, r.Liga, estado);
             _gridExportados.Rows[i].Tag = r;
             if (guardado != null) _gridExportados.Rows[i].DefaultCellStyle.ForeColor = Color.Gray;
         }
     }
 
-    /// <summary>El de la bóveda que es este mismo monstruo (mismos bytes; sin ellos, mismo nombre, raza y stats).</summary>
-    private Rival? EnBoveda(Rival r) => _boveda.FirstOrDefault(x => r.Completo
+    /// <summary>¿Es el mismo monstruo (mismos bytes; sin ellos, mismo nombre, raza y stats)?</summary>
+    private static bool MismoMonstruo(Rival x, Rival r) => r.Completo
         ? (string?)x.Datos["crudo"] == (string?)r.Datos["crudo"]
-        : x.Nombre == r.Nombre && x.Raza == r.Raza && x.Total == r.Total && x.Entrenador == r.Entrenador);
+        : x.Nombre == r.Nombre && x.Raza == r.Raza && x.Total == r.Total && x.Entrenador == r.Entrenador;
+
+    /// <summary>El año del exportado de donde salió: el metadato "anio" o, en los guardados antes, la fecha del origen.</summary>
+    private static int? AnioExportado(Rival r) => (int?)r.Datos["anio"] ?? Torneo.Reglas.AnioDeOrigen((string?)r.Datos["origen"] ?? "");
+
+    /// <summary>El de la bóveda que ya es este monstruo de este exportado: el mismo monstruo, exportado el mismo año.</summary>
+    private Rival? EnBoveda(Rival r) => _boveda.FirstOrDefault(x => MismoMonstruo(x, r) && AnioExportado(x) == AnioExportado(r));
+
+    /// <summary>
+    ///     El de la bóveda que es este mismo monstruo pero de un exportado de otro año (por ejemplo, congelado en 1005 y
+    ///     exportado de nuevo en 1010): se puede guardar como otra versión.
+    /// </summary>
+    private Rival? OtraVersion(Rival r) => _boveda.FirstOrDefault(x => MismoMonstruo(x, r));
+
+    /// <summary>La versión con la que se guarda otra versión de un monstruo: el año del exportado.</summary>
+    private static string VersionNueva(Rival r) => AnioExportado(r) is { } a ? $"Año {a}" : T("Otra versión", "Another version");
+
+    /// <summary>Guarda en el archivo de la bóveda la versión escrita en la grilla.</summary>
+    private void GuardarVersionBoveda(int fila, int columna)
+    {
+        if (fila < 0 || _gridBoveda.Columns[columna].Name != "Version" || _gridBoveda.Rows[fila].Tag is not Rival r) return;
+        var version = (_gridBoveda.Rows[fila].Cells[columna].Value as string ?? "").Trim();
+        if (version == r.Version) return;
+        r.Version = version;
+        r.Guardar(r.Archivo);
+        Exito(_avisoBoveda, version == "" ? T($"{r.Nombre}: versión borrada.", $"{r.Nombre}: version cleared.")
+            : T($"{r.Nombre}: versión \"{version}\" guardada en la bóveda.", $"{r.Nombre}: version \"{version}\" saved in the vault."));
+    }
 
     private void GuardarEnBoveda()
     {
@@ -188,8 +219,17 @@ public sealed partial class Ventana
             if (fila.Tag is not Rival r || fila.Cells["Marcar"].Value is not true) continue;
             if (EnBoveda(r) != null) { repetidos.Add(r.Nombre); continue; }
 
-            _boveda.Add(Rival.Leer(_repo.ArchivoBoveda(_repo.GuardarEnBoveda(r.Datos))));
-            guardados.Add(r.Nombre);
+            // Otra versión de uno que ya está: se guarda aparte, con el año del exportado como versión. Si el que ya
+            // estaba no tenía versión, también se le pone la de su año, para distinguirlos.
+            var version = "";
+            if (OtraVersion(r) is { } otra)
+            {
+                version = VersionNueva(r);
+                if (otra.Version == "" && AnioExportado(otra) is not null) { otra.Version = VersionNueva(otra); otra.Guardar(otra.Archivo); }
+            }
+
+            _boveda.Add(Rival.Leer(_repo.ArchivoBoveda(_repo.GuardarEnBoveda(r.Datos, version))));
+            guardados.Add(version == "" ? r.Nombre : $"{r.Nombre} ({version})");
         }
 
         CargarBoveda();
