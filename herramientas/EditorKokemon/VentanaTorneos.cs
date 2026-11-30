@@ -355,7 +355,8 @@ public sealed partial class Ventana
         _kAvisoInst = Aviso(700);
         der.Controls.Add(Renglon(Boton(T("Iniciar (sortear)", "Start (draw)"), IniciarInstancia),
             Boton(T("Volver a la inscripción", "Back to registration"), ReiniciarInstancia),
-            Boton(T("Revalidar inscriptos", "Revalidate entrants"), RevalidarInstancia), _kAvisoInst));
+            Boton(T("Revalidar inscriptos", "Revalidate entrants"), RevalidarInstancia),
+            Boton(T("Ver en la Kokedex", "See in the Kokedex"), () => ArmarKokedex(true, _kAvisoInst)), _kAvisoInst));
 
         _kTabsInst = new TabControl { Dock = DockStyle.Fill };
         _kTabsInst.TabPages.Add(PaginaParticipantes());
@@ -537,6 +538,7 @@ public sealed partial class Ventana
         if (_kArchivo == null) { CargarListaCompetenciasLiga(null); return; }
         if (!Confirmar("borrar " + _kArchivo, T($"¿Borrar la competencia \"{_kComp?.Nombre}\" con todas sus instancias y resultados?", $"Delete the competition \"{_kComp?.Nombre}\" with all its instances and results?"), _kAviso)) return;
         File.Delete(_kArchivo);
+        ArmarKokedex(false);
         _kArchivo = null;
         CargarBoveda();
         CargarListaCompetenciasLiga(null);
@@ -690,6 +692,7 @@ public sealed partial class Ventana
         _kComp.Puntos = new PuntosOtorgados { Campeon = (int)_kPuntosCampeon.Value, Subcampeon = (int)_kPuntosSub.Value };
         _kComp.Guardar(archivo);
         _kArchivo = archivo;
+        ArmarKokedex(false);
         CargarListaCompetenciasLiga(archivo);
         ExitoK(T($"Guardada \"{nombre}\". Si cambiaste los requisitos, revalidá los inscriptos de cada instancia.", $"Saved \"{nombre}\". If you changed the requirements, revalidate each instance's entrants.") +
                 T(" Subila con la pestaña \"Subir a GitHub\".", " Upload it with the \"Upload to GitHub\" tab."));
@@ -707,6 +710,7 @@ public sealed partial class Ventana
             enDisco.Instancias = _kComp.Instancias;
             enDisco.Campeones = _kComp.Campeones;
             enDisco.Guardar(_kArchivo);
+            ArmarKokedex(false, _kAvisoInst);
             return true;
         }
         catch (Exception e)

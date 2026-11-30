@@ -17,6 +17,8 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         // La carpeta del repositorio llega como argumento (Editor Kokemon.bat) o se busca desde el programa.
         var raiz = (args.Length > 0 ? Repo.Buscar(args[0]) : null) ?? Repo.Buscar(AppContext.BaseDirectory);
+        // El código del Rancho con el que se compiló (editor.ps1): lo usa la Kokedex de la pestaña Competencias.
+        if (args.Length > 1) Ventana.FuenteRancho = args[1];
         if (raiz == null)
         {
             using var d = new FolderBrowserDialog { Description = "Elegí la carpeta del repositorio de tu liga (la que tiene liga.json) / Pick your league repository folder (the one with liga.json)" };

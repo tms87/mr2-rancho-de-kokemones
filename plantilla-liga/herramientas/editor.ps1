@@ -76,4 +76,5 @@ catch {
     Write-Host (T "No se pudieron bajar los exportados recibidos: $($_.Exception.Message)" "Could not download the received exports: $($_.Exception.Message)") -ForegroundColor Yellow
 } }
 
-Start-Process $exe -ArgumentList "`"$raiz`""
+# El segundo argumento es el codigo del Rancho: el editor lo usa para armar la Kokedex de la liga.
+Start-Process $exe -ArgumentList "`"$raiz`" `"$fuente`""
