@@ -100,6 +100,7 @@ public unsafe partial class Mod
         var antes = p.Antes;
         var suma = c.Pisa.ToDictionary(k => k, _ => 0);
         var partes = new List<string>();
+        var toxicos = new List<int>(); // la intoxicación va al final: su riesgo de vida no lo tiene que pisar el de la vida
 
         foreach (var ef in c.Efectos)
         {
@@ -112,8 +113,11 @@ public unsafe partial class Mod
             var v = ef.V2 is { } v2 ? Sortear(ef, v2, m, antes) : ef.V;
             switch (ef.K)
             {
+                case Clave.Tox when ef.Pct:
+                    partes.Add(Toxico(c.Nombre, m, rec, v, true));
+                    break;
                 case Clave.Tox:
-                    partes.Add(Toxico(c.Nombre, m, rec, v, ef.Pct));
+                    toxicos.Add(v);
                     break;
                 case Clave.Antifatiga:
                 {
@@ -141,6 +145,8 @@ public unsafe partial class Mod
             if (ahora != objetivo) Poner(m, k, objetivo);
             partes.Add($"{Nombres[k]} {antes[k]}→{objetivo} (sin mod: {ahora})");
         }
+
+        foreach (var v in toxicos) partes.Add(Toxico(c.Nombre, m, rec, v, false));
 
         Log($"{c.Nombre}: {string.Join(", ", partes)}.", Color.Yellow);
     }
