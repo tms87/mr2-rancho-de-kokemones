@@ -76,6 +76,7 @@ public partial class Mod : ModBase
         public bool AnyEffect;
         public Consumible? Consumible; // consumible cambiado por el Rancho (Consumibles.cs)
         public Estado Antes;
+        public bool Pedido; // lo pidió el monstruo (no pasó por el inventario)
         public bool ConsumibleHecho;
     }
 
@@ -114,6 +115,7 @@ public partial class Mod : ModBase
         hooks.AddHook<FrameStart>(OnFrameStart).ContinueWith(r => _hookFrameStart = r.Result);
         InstalarBaul(context.Hooks);
         InstalarComidaNueva(context.Hooks);
+        InstalarPedidos(context.Hooks);
         _game.OnWeekChange += OnWeekChange;
         _game.OnGameSceneChanged += OnEscena;
         _game.OnMonsterChanged += OnMonsterChanged;
@@ -153,6 +155,7 @@ public partial class Mod : ModBase
             var itemId = *(byte*)(p1 + 76);
             _sinceItem.Restart();
             RegistrarObjetoDado(p1, itemId);
+            if (EraPedido(itemId)) goto original; // ya lo tomó el gancho de efectos (llegó antes que este aviso)
             if (_pruebaConsumiblesReloj.IsRunning)
             {
                 // Ya se dio un objeto: el inventario cambia por eso, no hay que volver a poner la prueba.
@@ -165,10 +168,28 @@ public partial class Mod : ModBase
                 Log($"Objeto dado: ID {itemId} (ya comió esta semana: {m.ItemUsed}). " +
                     $"Cansancio {m.Fatigue}, Estrés {m.Stress}, Mimo {m.LoyalSpoil}, Miedo {m.LoyalFear}");
 
+            if (!m.ItemUsed) EmpezarObjeto(itemId, false);
+        }
+        catch (Exception e)
+        {
+            Log($"Error al leer el objeto: {e.Message}", Color.Red);
+        }
+
+        original:
+        _hookItemUsed!.OriginalFunction(p1, p2, p3);
+    }
+
+    /// <summary>
+    ///     Abre la ventana del objeto: lo que cambie en el monstruo en el próximo segundo es de este objeto. Sirve para
+    ///     los objetos dados desde el inventario y para los que pide el monstruo (<paramref name="pedido" />).
+    /// </summary>
+    private void EmpezarObjeto(int itemId, bool pedido)
+    {
+            var m = _game!.Monster;
             var tipo = Objetos.TipoDe(itemId, _config.NutsOilId, _config.MagicBananaId);
             var efecto = tipo == Tipo.Otro ? Objetos.EfectoDe(itemId) : null;
             var consumible = Consumibles.De(itemId) is { CambiaEfecto: true } c ? c : null;
-            if ((tipo != Tipo.Otro || efecto != null || consumible != null) && !m.ItemUsed)
+            if (tipo != Tipo.Otro || efecto != null || consumible != null)
             {
                 var rec = _data.For(m);
                 rec.Tolerance.TryGetValue(KeyFor(tipo), out var tolerance);
@@ -182,13 +203,14 @@ public partial class Mod : ModBase
                     Effect = efecto,
                     ItemName = efecto?.Nombre ?? (tipo == Tipo.NutsOil ? "Nuts Oil" : tipo == Tipo.MagicBanana ? "Magic Banana" : consumible!.Nombre),
                     Consumible = consumible,
-                    Antes = EstadoAntesDelObjeto(m),
+                    Antes = pedido ? Estado.De(m) : EstadoAntesDelObjeto(m),
                     ToleranceBefore = tolerance,
-                    Mult = Math.Clamp(mult, 0, 100) / 100.0
+                    Mult = Math.Clamp(mult, 0, 100) / 100.0,
+                    Pedido = pedido
                 };
 
                 // Por si el juego aplicó el efecto justo antes de llamar a esta función.
-                if (_recent != null && _recent.Clock.ElapsedMilliseconds <= RecentChangeMs)
+                if (!pedido && _recent != null && _recent.Clock.ElapsedMilliseconds <= RecentChangeMs)
                 {
                     if (_config.VerboseLog) Log("El efecto llegó antes del aviso del objeto; se aplica igualmente.");
                     Process(_pending, _recent);
@@ -196,13 +218,6 @@ public partial class Mod : ModBase
 
                 _recent = null;
             }
-        }
-        catch (Exception e)
-        {
-            Log($"Error al leer el objeto: {e.Message}", Color.Red);
-        }
-
-        _hookItemUsed!.OriginalFunction(p1, p2, p3);
     }
 
     private void OnMonsterChanged(IMonsterChange change)
