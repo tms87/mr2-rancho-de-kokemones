@@ -645,6 +645,22 @@ public partial class Mod : ModBase
 
     private string KeyName(int key) => key == SharedKey ? "compartido" : NameOf(key) ?? key.ToString();
 
-    private void Log(string msg, Color? color = null) =>
+    private string? _archivoLog;
+
+    private void Log(string msg, Color? color = null)
+    {
         _logger.WriteLine($"[{_modConfig.ModId}] {msg}", color ?? Color.White);
+        if (_config is not { LogArchivo: true }) return;
+        try
+        {
+            // Reloaded guarda su log en %APPDATA% y recién lo vuelca al cerrar: este queda en la carpeta de
+            // configuración del mod (Reloaded-II\User\Mods\...) y se escribe línea a línea.
+            _archivoLog ??= Path.Combine(Path.GetDirectoryName(_dataDir)!, $"log-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+            File.AppendAllText(_archivoLog, $"{DateTime.Now:HH:mm:ss.fff} {msg}{Environment.NewLine}");
+        }
+        catch
+        {
+            // sin archivo: queda la consola
+        }
+    }
 }

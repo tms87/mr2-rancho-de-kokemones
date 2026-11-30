@@ -119,6 +119,13 @@ public class Config : Configurable<Config>
     public bool PruebaReacciones { get; set; }
 
     [Category("4. Diagnóstico")]
+    [DisplayName("Guardar el log en un archivo")]
+    [Description("Además de la consola, escribe los mensajes del mod en un archivo log-<fecha>.log en la carpeta de\n" +
+                 "configuración del mod, línea a línea (el log de Reloaded queda en AppData y se escribe al cerrar).")]
+    [DefaultValue(false)]
+    public bool LogArchivo { get; set; }
+
+    [Category("4. Diagnóstico")]
     [DisplayName("Preparar prueba de consumibles")]
     [Description("Al cargar una grabación de competencia (ranuras 8 a 14), deja estrés, miedo, mimo y cansancio en 50,\n" +
                  "forma 0 y vida de sobra, llena el inventario con los consumibles de la versión 1 a probar\n" +
