@@ -84,25 +84,9 @@ public static class Motor
                 break;
             case "grupos":
             {
-                var grupos = Enumerable.Range(0, cfg.Grupos).Select(_ => new List<string?>()).ToList();
-                // Serpiente: 1..G, G..1, así cada grupo recibe uno de cada bombo. Con bombos por entrenador, cada uno va
-                // al grupo (de los menos llenos) donde su entrenador tiene menos monstruos.
-                for (var i = 0; i < orden.Count; i++)
-                {
-                    var vuelta = i / cfg.Grupos;
-                    var g = i % cfg.Grupos;
-                    var destino = vuelta % 2 == 0 ? g : cfg.Grupos - 1 - g;
-                    if (cfg.Orden.Tipo == "entrenador")
-                    {
-                        var e = EntrenadorDe(orden[i], inst, fichaDe);
-                        var menor = grupos.Min(x => x.Count);
-                        destino = Enumerable.Range(0, cfg.Grupos).Where(k => grupos[k].Count == menor)
-                            .OrderBy(k => grupos[k].Count(x => EntrenadorDe(x!, inst, fichaDe) == e)).ThenBy(k => k == destino ? 0 : 1).First();
-                    }
-
-                    grupos[destino].Add(orden[i]);
-                }
-
+                var grupos = cfg.Orden.Tipo == "entrenador"
+                    ? GruposPorEntrenador(orden, cfg.Grupos, id => EntrenadorDe(id, inst, fichaDe))
+                    : GruposSerpiente(orden, cfg.Grupos);
                 ej.Grupos = grupos;
                 var porGrupo = grupos.Select((g, k) => TodosContraTodos(g.Select(x => x!).ToList(), k, cfg.Vueltas)).ToList();
                 // Las jornadas de todos los grupos juntas: la jornada 1 de cada grupo es la ronda 1.
@@ -346,6 +330,63 @@ public static class Motor
             default:
                 return mezclados;
         }
+    }
+
+    /// <summary>Serpiente: 1..G, G..1, así cada grupo recibe uno de cada bombo.</summary>
+    private static List<List<string?>> GruposSerpiente(List<string> orden, int cantidad)
+    {
+        var grupos = Enumerable.Range(0, cantidad).Select(_ => new List<string?>()).ToList();
+        for (var i = 0; i < orden.Count; i++)
+        {
+            var g = i % cantidad;
+            grupos[(i / cantidad) % 2 == 0 ? g : cantidad - 1 - g].Add(orden[i]);
+        }
+
+        return grupos;
+    }
+
+    /// <summary>
+    ///     Grupos parejos (como mucho uno de diferencia) con los monstruos de cada entrenador repartidos: busca un reparto
+    ///     sin dos del mismo entrenador en un grupo; si no lo hay (un entrenador con más monstruos que grupos), el que
+    ///     tenga menos choques. Respeta el orden de los bombos: cada uno va, si puede, al grupo menos lleno.
+    /// </summary>
+    public static List<List<string?>> GruposPorEntrenador(List<string> orden, int cantidad, Func<string, string> entrenadorDe)
+    {
+        var n = orden.Count;
+        var capacidad = Enumerable.Range(0, cantidad).Select(k => n / cantidad + (k < n % cantidad ? 1 : 0)).ToArray();
+        var ent = orden.Select(entrenadorDe).ToArray();
+        var asignado = new int[n];
+        var tam = new int[cantidad];
+        var pasos = 0;
+
+        bool Buscar(int i, int choques)
+        {
+            if (i == n) return true;
+            if (++pasos > 200_000) return false;
+            var candidatos = Enumerable.Range(0, cantidad).Where(k => tam[k] < capacidad[k])
+                .Select(k => (k, Mismos: Enumerable.Range(0, i).Count(j => asignado[j] == k && ent[j] == ent[i])))
+                .OrderBy(x => x.Mismos).ThenBy(x => tam[x.k]).ThenBy(x => x.k);
+            foreach (var (k, mismos) in candidatos)
+            {
+                if (mismos > choques) break;
+                asignado[i] = k; tam[k]++;
+                if (Buscar(i + 1, choques - mismos)) return true;
+                tam[k]--;
+            }
+
+            return false;
+        }
+
+        // Primero sin choques; si no se puede, con los menos posibles.
+        for (var permitidos = 0; permitidos <= n; permitidos++)
+        {
+            Array.Clear(tam); pasos = 0;
+            if (Buscar(0, permitidos)) break;
+        }
+
+        var grupos = Enumerable.Range(0, cantidad).Select(_ => new List<string?>()).ToList();
+        for (var i = 0; i < n; i++) grupos[asignado[i]].Add(orden[i]);
+        return grupos;
     }
 
     private static string EntrenadorDe(string id, Instancia inst, Func<string, Ficha?> fichaDe) =>

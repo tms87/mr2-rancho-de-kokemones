@@ -317,6 +317,22 @@ Prueba("2 grupos y final: un monstruo de cada entrenador por bombo", () =>
     Igual("m08", i.Campeon, "campeón");
 });
 
+Prueba("grupos por entrenador: nunca dos del mismo entrenador en un grupo (muchos sorteos)", () =>
+{
+    foreach (var (n, ent, g) in new[] { (10, 5, 2), (9, 3, 3), (12, 4, 3), (20, 10, 2), (7, 4, 2) })
+        for (var semilla = 1; semilla <= 300; semilla++)
+        {
+            var etapas = Formatos.Lista[4].Etapas();
+            etapas[0].Grupos = g;
+            var (c, i, fichas) = Armar(etapas, n, entrenadores: ent);
+            Igual(null, Motor.Iniciar(c, i, new Random(semilla), id => fichas.GetValueOrDefault(id)));
+            var grupos = i.Etapas[0].Grupos;
+            Si(grupos.Max(x => x.Count) - grupos.Min(x => x.Count) <= 1, $"grupos parejos ({n}, semilla {semilla})");
+            foreach (var x in grupos)
+                Igual(x.Count, x.Select(id => fichas[id!].Entrenador).Distinct().Count(), $"sin repetir entrenador ({n} en {g}, semilla {semilla})");
+        }
+});
+
 Prueba("eliminatoria por entrenador: en la primera ronda no se cruzan dos del mismo", () =>
 {
     for (var semilla = 0; semilla < 30; semilla++)
