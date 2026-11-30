@@ -1006,7 +1006,10 @@ public sealed partial class Ventana
 
     private void MostrarCombates(int? elegirRonda = null, int? elegirCombate = null)
     {
+        var antes = _kCargando;
+        _kCargando = true; // vaciar la grilla dispara SelectionChanged con filas viejas
         _kCombates.Rows.Clear();
+        _kCargando = antes;
         var inst = InstanciaElegida;
         var e = _kEtapaVer.SelectedIndex;
         if (inst == null || _kComp == null || e < 0 || e >= inst.Etapas.Count)
@@ -1065,9 +1068,10 @@ public sealed partial class Ventana
 
     private void ElegirCombate()
     {
-        if (InstanciaElegida is not { } inst || _kCombates.CurrentRow?.Tag is not ValueTuple<int, int, int> pos) return;
-
+        if (_kCargando || InstanciaElegida is not { } inst || _kCombates.CurrentRow?.Tag is not ValueTuple<int, int, int> pos) return;
         var (e, r, k) = pos;
+        // Al vaciar la grilla (por ejemplo, al volver a la inscripción) la fila elegida puede ser de un sorteo que ya no está.
+        if (e >= inst.Etapas.Count || r >= inst.Etapas[e].Rondas.Count || k >= inst.Etapas[e].Rondas[r].Count) return;
         var x = inst.Etapas[e].Rondas[r][k];
         _kCombateElegido.Text = x.Vacio ? T("Sin rival: pasa solo.", "No opponent: goes through alone.") : $"{NombreDe(inst, x.A)}  vs  {NombreDe(inst, x.B)}";
         _kGanaA.Text = T($"gana {inst.Participante(x.A)?.Nombre ?? "A"}", $"{inst.Participante(x.A)?.Nombre ?? "A"} wins");
