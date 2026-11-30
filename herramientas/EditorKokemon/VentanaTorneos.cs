@@ -737,7 +737,9 @@ public sealed partial class Ventana
             var f = new Ficha
             {
                 Id = id, Nombre = m.Nombre, Entrenador = r.Entrenador is { Length: > 0 } e ? e : null, Principal = m.Principal, Sub = m.Sub, Raza = m.Raza,
-                Rango = m.Rango, EdadMeses = m.EdadMeses, Stats = stats, AnioExportado = Reglas.AnioDeOrigen(origen)
+                Rango = m.Rango, EdadMeses = m.EdadMeses, Stats = stats,
+                // El año del exportado: el metadato "anio" (exportados nuevos) o, en los guardados antes, la fecha del origen.
+                AnioExportado = (int?)r.Datos["anio"] ?? Reglas.AnioDeOrigen(origen)
             };
             _kFichas[id] = (f, m, origen);
         }

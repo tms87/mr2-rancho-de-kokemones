@@ -227,6 +227,9 @@ public sealed class CarpetaExportados(string dir)
 
         if (!_hechos.Add(Huella(save.Monsters))) return null;
 
+        // Cada monstruo lleva el año del juego de la grabación (metadato para las competencias).
+        foreach (var m in save.Monsters) m.Year ??= LeagueMonster.AnioDeFecha(save.Date);
+
         var baseName = $"{save.Date} {Exportacion.NombreArchivo(save.Trainer ?? "Entrenador")}";
         var path = Path.Combine(dir, baseName + ".json");
         for (var n = 2; File.Exists(path); n++) path = Path.Combine(dir, $"{baseName} ({n}).json");

@@ -46,6 +46,18 @@ public sealed class LeagueMonster
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? AgeWeeks { get; set; }
 
+    /// <summary>
+    ///     Año del juego de la grabación de donde se exportó (de su fecha, "1010-01-1" → 1010). Las competencias lo
+    ///     usan para pedir monstruos exportados en el año de la instancia. Null en los rivales hechos a mano.
+    /// </summary>
+    [JsonPropertyName("anio")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Year { get; set; }
+
+    /// <summary>El año de una fecha de exportado ("1010-01-1"), o null si no es una fecha.</summary>
+    public static int? AnioDeFecha(string? fecha) =>
+        fecha != null && System.Text.RegularExpressions.Regex.Match(fecha, @"^(\d{3,5})-\d{1,2}-\d") is { Success: true } m ? int.Parse(m.Groups[1].Value) : null;
+
     /// <summary>Dónde estaba en la grabación exportada ("rancho", "congelador 3").</summary>
     [JsonPropertyName("lugar")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

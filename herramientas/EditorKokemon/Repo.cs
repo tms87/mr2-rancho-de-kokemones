@@ -163,6 +163,7 @@ public sealed class Repo
                         var datos = m.DeepClone().AsObject();
                         datos["origen"] = $"{de} ({datos["lugar"]})";
                         datos.Remove("lugar");
+                        if (datos["anio"] == null && MRDX.Custom.Leagues.LeagueMonster.AnioDeFecha((string?)o["fecha"]) is { } anio) datos["anio"] = anio;
                         if (o["entrenador"] is { } entrenador) datos["entrenador"] = (string?)entrenador;
                         // Recibidos de GitHub: "#123 fecha Entrenador.json" → issue 123.
                         var issue = System.Text.RegularExpressions.Regex.Match(Path.GetFileName(f), @"^#(\d+) ");
