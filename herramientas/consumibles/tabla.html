@@ -1,0 +1,401 @@
+<title>Consumibles del Rancho</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@600&display=swap">
+<style>
+/* Layout: barra de filtros fija arriba, una ficha por objeto con tres columnas (normal, le gusta, no le gusta). */
+:root{
+  --bg:#f4f6f3; --panel:#ffffff; --fg:#1d2a22; --muted:#5d6b62; --line:#d5ddd7;
+  --accent:#2f7a4f; --accent-soft:#e2f0e7; --good:#1f7a3a; --bad:#b3261e; --neutral:#2a5c9a;
+  --chip:#eef2ef; --like:#e6f4ea; --dislike:#fbe9e7;
+  --f-display:"Space Grotesk",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121815; --panel:#1a221d; --fg:#e3ebe5; --muted:#98a69d; --line:#2e3a33;
+  --accent:#5dbb84; --accent-soft:#1f3328; --good:#6fd08f; --bad:#f08a80; --neutral:#83b2ec;
+  --chip:#232d27; --like:#1c3124; --dislike:#3a2220; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121815; --panel:#1a221d; --fg:#e3ebe5; --muted:#98a69d; --line:#2e3a33;
+  --accent:#5dbb84; --accent-soft:#1f3328; --good:#6fd08f; --bad:#f08a80; --neutral:#83b2ec;
+  --chip:#232d27; --like:#1c3124; --dislike:#3a2220; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 60px}
+h1{font-family:var(--f-display);font-size:26px;margin:0 0 4px;text-wrap:balance}
+.lead{color:var(--muted);max-width:70ch;margin:0 0 14px}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar input[type=search]{flex:1 1 200px;min-width:0;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);font:inherit}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--panel);color:var(--fg);padding:7px 10px;font:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.estado{font-size:12px;color:var(--muted);font-family:var(--f-mono)}
+.estado.err{color:var(--bad)}
+.lista{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.item.irr{border-left:4px solid var(--accent)}
+.cab{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}
+.cab h2{font-family:var(--f-display);font-size:18px;margin:0}
+.tag{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-family:var(--f-mono)}
+.pill{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.precio{display:flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums}
+.precio input{width:80px}
+input.n{width:54px;padding:3px 5px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--fg);font:500 13px var(--f-mono);text-align:right}
+.actual{font-size:13px;color:var(--muted)}
+.actual b{color:var(--fg);font-weight:500}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.col{border:1px solid var(--line);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.col.like{background:var(--like)} .col.dislike{background:var(--dislike)}
+.col h3{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;gap:6px}
+.col h3 small{text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)}
+.chips{display:flex;flex-direction:column;gap:5px}
+.chip{display:flex;flex-direction:column;gap:5px;background:var(--chip);border-radius:6px;padding:6px 8px;font-size:13px}
+.chip .fila{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;min-height:26px}
+.chip .lbl{font-weight:600;min-width:80px}
+.chip .lbl.good{color:var(--good)} .chip .lbl.bad{color:var(--bad)} .chip .lbl.neu{color:var(--neutral)}
+.chip .x{margin-left:auto;border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 4px}
+.chip .tipos{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}
+.chip .tipos button{border:0;border-left:1px solid var(--line);background:none;color:var(--fg);font:500 12px var(--f-body);padding:4px 9px;cursor:pointer}
+.chip .tipos button:first-child{border-left:0}
+.chip .tipos button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:600}
+.chip .tipos button:disabled{color:var(--line);cursor:not-allowed}
+.chip .tipos.chico button{font-size:11px;padding:3px 8px}
+.chip .valores{padding-left:2px}
+.chip .dato{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+.chip .mods{border-left:3px solid var(--accent);padding-left:6px}
+.chip .conds{border-top:1px dashed var(--line);padding-top:4px}
+.chip .etq{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);min-width:76px}
+.chip .mini{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:99px;font:12px var(--f-body);padding:3px 10px 3px 8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.chip .mini::before{content:"";width:9px;height:9px;border-radius:50%;border:1.5px solid var(--muted);box-sizing:border-box}
+.chip .mini:hover{border-color:var(--accent);color:var(--fg)}
+.chip .mini[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:#fff;font-weight:600}
+.chip .mini[aria-pressed=true]::before{background:#fff;border-color:#fff}
+.chip .ro{font-size:11px;color:var(--muted)}
+.vacio{font-size:12px;color:var(--muted)}
+.botones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.botones button{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:5px;padding:7px 6px;font:500 13px var(--f-body);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.botones button:hover{border-color:var(--accent)}
+.botones button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+textarea{width:100%;box-sizing:border-box;min-height:34px;padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--fg);font:13px var(--f-body);resize:vertical}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+details.ayuda{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:12px}
+details.ayuda summary{cursor:pointer;font-weight:600}
+details.ayuda ul{margin:6px 0 0;padding-left:18px;max-width:80ch}
+.oculto{display:none}
+</style>
+<div class="wrap">
+  <h1>Consumibles del Rancho</h1>
+  <p class="lead">Efectos y precios de los objetos que se dan en la semana, para cargar la versión nueva. Lo que cambies se guarda solo y lo leo desde acá para pasarlo al mod.</p>
+  <details class="ayuda"><summary>Cómo se usa</summary><ul>
+    <li><b>Normal</b> arranca con el efecto que tiene hoy el objeto (el del juego más lo que ya le cambia el Rancho). Es lo que hace cuando el gusto es normal.</li>
+    <li><b>Le gusta</b> y <b>No le gusta</b> se suman encima del normal. Vacío quiere decir que hace lo mismo que el normal.</li>
+    <li>Con el botón de cada stat se agrega el efecto, y arriba escribís el número (negativo resta).</li>
+    <li><b>rango</b>: el valor sale al azar entre los dos números. <b>%</b>: proporcional al valor del monstruo. <b>chance</b>: probabilidad de que pase.</li>
+    <li><b>Intoxicación</b> en negativo es desintoxicar. <b>Antifatiga</b> es el acostumbramiento de la Nuts Oil y la Magic Banana. <b>Relajación</b> es la racha del Green Tea (cada punto, 15 % de chance de bajar 1 de intoxicación al tomarlo; máximo 10).</li>
+    <li><b>regular</b> (en el efecto) acerca ese valor a un objetivo: si se pasa baja y si le falta sube. Mueve un % de la distancia, nunca menos que el mínimo y sin pasarse del objetivo. Ejemplo con Form 60, objetivo 0, 20 % y mínimo 3: baja 12. Con Form 8: baja 3. Con Form 2: baja 2. Con <b>solo positivo</b> únicamente sube (si está por encima no hace nada) y con <b>solo negativo</b> únicamente baja.</li>
+    <li><b>si…</b> hace que el efecto se aplique solo si esta semana (o la semana pasada) hizo Rest, Heavy drill, Light drill, Battle, Play o Errantry. Cada botón de stat agrega un efecto nuevo, así que el mismo stat puede estar varias veces.</li>
+    <li>Los marcados con una franja verde son los que hoy son irrelevantes (solo Stress −1 o Form chico).</li>
+  </ul></details>
+  <div class="bar">
+    <input type="search" id="buscar" placeholder="Buscar objeto…" aria-label="Buscar objeto">
+    <div class="seg" id="filtro" role="group" aria-label="Qué objetos mostrar">
+      <button data-f="irr" aria-pressed="true">Irrelevantes</button>
+      <button data-f="todos" aria-pressed="false">Todos</button>
+      <button data-f="comida" aria-pressed="false">Comida</button>
+      <button data-f="uso" aria-pressed="false">De uso</button>
+      <button data-f="otros" aria-pressed="false">Torneo y entreno</button>
+    </div>
+    <span class="estado" id="estado">Conectando…</span>
+  </div>
+  <div class="lista" id="lista"></div>
+</div>
+<script>
+const CAT = [{"id":14,"n":"Mango","c":"comida","buy":60,"fx":[{"k":"p15","v":-10},{"k":"p19","v":1},{"k":"p18","v":1},{"k":"p20","v":1}],"reac":null,"irr":0},{"id":15,"n":"Candy","c":"comida","buy":120,"fx":[{"k":"p18","v":1},{"k":"p20","v":10},{"k":"p17","v":-2}],"reac":null,"irr":0},{"id":16,"n":"Smoked Snake","c":"comida","buy":600,"fx":[{"k":"p19","v":40,"pct":1},{"k":"p18","v":-20,"pct":1},{"k":"p20","v":-10}],"reac":"se arrepiente","irr":0},{"id":17,"n":"Apple Cake","c":"comida","buy":600,"fx":[{"k":"p19","v":-10,"pct":1},{"k":"p18","v":10},{"k":"p20","v":10}],"reac":"se pone contento","irr":0},{"id":18,"n":"Mint Leaf","c":"comida","buy":200,"fx":[{"k":"p17","v":-50,"pct":1},{"k":"p18","v":-2},{"k":"p20","v":-5}],"reac":null,"irr":0},{"id":19,"n":"Powder","c":"comida","buy":100,"fx":[{"k":"p15","v":5},{"k":"p20","v":-24}],"reac":null,"irr":0},{"id":20,"n":"Sweet Jellies","c":"comida","buy":200,"fx":[{"k":"p20","v":5},{"k":"p25","v":-5}],"reac":null,"irr":0},{"id":21,"n":"Sour Jellies","c":"comida","buy":200,"fx":[{"k":"p20","v":5},{"k":"p25","v":5}],"reac":null,"irr":0},{"id":23,"n":"Nuts oil","c":"comida","buy":200,"fx":[{"k":"p15","v":-28},{"k":"p19","v":1},{"k":"p18","v":1},{"k":"tox","v":1},{"k":"af","v":2}],"reac":null,"irr":0},{"id":24,"n":"Nuts oil","c":"comida","buy":200,"fx":[{"k":"p15","v":-28},{"k":"p17","v":-20,"pct":1},{"k":"p19","v":1},{"k":"p18","v":1},{"k":"tox","v":1},{"k":"af","v":2}],"reac":null,"irr":0},{"id":25,"n":"Star Prune","c":"comida","buy":1000,"fx":[{"k":"p20","v":1},{"k":"p18","v":5},{"k":"p16","v":20}],"reac":"se pone contento","irr":0},{"id":26,"n":"Gold Peach","c":"comida","buy":-1,"fx":[{"k":"p21","v":50},{"k":"tox","v":-50,"pct":1},{"k":"tox","v":-100,"pct":1,"ch":50}],"reac":null,"irr":0},{"id":27,"n":"Silver Peach","c":"comida","buy":-1,"fx":[{"k":"p21","v":25},{"k":"tox","v":-25,"pct":1},{"k":"tox","v":-34,"pct":1,"ch":50}],"reac":null,"irr":0},{"id":28,"n":"Magic Banana","c":"comida","buy":150,"fx":[{"k":"p20","v":1},{"k":"p19","v":-10},{"k":"p18","v":-10},{"k":"p15","v":-30},{"k":"tox","v":1},{"k":"af","v":2}],"reac":null,"irr":0},{"id":29,"n":"Magic Banana","c":"comida","buy":150,"fx":[{"k":"p19","v":-10},{"k":"p18","v":10},{"k":"p15","v":-15},{"k":"p17","v":-5},{"k":"tox","v":1},{"k":"af","v":1}],"reac":null,"irr":0},{"id":30,"n":"Magic Banana","c":"comida","buy":150,"fx":[{"k":"p20","v":-1},{"k":"p19","v":10},{"k":"p18","v":10},{"k":"p17","v":-10},{"k":"tox","v":1}],"reac":null,"irr":0},{"id":31,"n":"Half-Eaten","c":"comida","buy":-1,"fx":[{"k":"p20","v":1},{"k":"tox","v":-1}],"reac":null,"irr":0},{"id":32,"n":"Irritater","c":"comida","buy":-1,"fx":[{"k":"p20","v":-1},{"k":"p15","v":10},{"k":"p17","v":15},{"k":"tox","v":-1,"ch":30}],"reac":"se enoja","irr":0},{"id":33,"n":"Griever","c":"comida","buy":-1,"fx":[{"k":"p20","v":-1},{"k":"p15","v":10},{"k":"p17","v":-40,"pct":1},{"k":"tox","v":-1,"ch":30}],"reac":"se deprime","irr":0},{"id":34,"n":"Teromeamn","c":"torneo","buy":-1,"fx":[{"k":"p11","v":100,"pct":1},{"k":"p8","v":20,"pct":1},{"k":"p10","v":20,"pct":1},{"k":"tox","v":1,"v2":5}],"reac":"se enoja","irr":0},{"id":35,"n":"Manseitan","c":"uso","buy":3000,"fx":[{"k":"p21","v":0,"v2":-5},{"k":"p7","v":10},{"k":"p10","v":10},{"k":"p11","v":-10}],"reac":"se decepciona","irr":0},{"id":36,"n":"Larox","c":"uso","buy":2200,"fx":[{"k":"p21","v":0,"v2":-4},{"k":"p7","v":-10},{"k":"p8","v":10},{"k":"p9","v":10}],"reac":null,"irr":0},{"id":37,"n":"Kasseitan","c":"torneo","buy":1500,"fx":[{"k":"p11","v":50,"pct":1},{"k":"p8","v":50,"pct":1},{"k":"tox","v":1,"v2":5}],"reac":null,"irr":0},{"id":38,"n":"Troron","c":"entrenamiento","buy":1200,"fx":[{"k":"p21","v":-1,"v2":-3},{"k":"p8","v":10,"ent":1},{"k":"p10","v":5,"ent":1},{"k":"tox","v":2}],"reac":null,"irr":0},{"id":39,"n":"Nageel","c":"torneo","buy":1000,"fx":[{"k":"p10","v":50,"pct":1},{"k":"p9","v":50,"pct":1},{"k":"tox","v":1,"v2":5}],"reac":null,"irr":0},{"id":41,"n":"Paradoxine","c":"entrenamiento","buy":-1,"fx":[{"k":"p21","v":-3,"v2":-10},{"k":"p8","v":30,"ent":1},{"k":"p10","v":30,"ent":1},{"k":"p11","v":-10,"pct":1,"ent":1},{"k":"p9","v":-10,"pct":1,"ent":1},{"k":"tox","v":6}],"reac":null,"irr":0},{"id":58,"n":"Bay Shrimp","c":"comida","buy":20,"fx":[{"k":"p20","v":1}],"reac":null,"irr":1},{"id":59,"n":"Incense","c":"uso","buy":20,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":60,"n":"Shoes","c":"uso","buy":80,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":61,"n":"Rice Cracker","c":"comida","buy":20,"fx":[{"k":"p20","v":1}],"reac":null,"irr":1},{"id":63,"n":"Olive Oil","c":"comida","buy":200,"fx":[{"k":"p20","v":1},{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":64,"n":"Kaleidoscope","c":"uso","buy":1000,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":65,"n":"Torles Water","c":"comida","buy":120,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":67,"n":"Perfume","c":"uso","buy":300,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":68,"n":"Stick","c":"uso","buy":500,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":69,"n":"Bone","c":"comida","buy":20,"fx":[{"k":"p20","v":1}],"reac":null,"irr":1},{"id":70,"n":"Perfume Oil","c":"comida","buy":400,"fx":[{"k":"p20","v":10},{"k":"p17","v":-2}],"reac":null,"irr":0},{"id":71,"n":"Wool Ball","c":"uso","buy":700,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":72,"n":"Cedar Log","c":"uso","buy":300,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":73,"n":"Pile of Meat","c":"comida","buy":900,"fx":[{"k":"p20","v":12}],"reac":null,"irr":0},{"id":74,"n":"Soil","c":"uso","buy":250,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":75,"n":"Rock Candy","c":"comida","buy":700,"fx":[{"k":"p20","v":1},{"k":"tox","v":-3,"ch":50}],"reac":null,"irr":0},{"id":76,"n":"Dummy","c":"uso","buy":200,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":77,"n":"Ice of Papas","c":"comida","buy":200,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":78,"n":"Grease","c":"uso","buy":100,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":105,"n":"Parepare Tea","c":"comida","buy":80,"fx":[{"k":"p17","v":-1},{"k":"p20","v":1}],"reac":null,"irr":1},{"id":106,"n":"Match","c":"uso","buy":20,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":107,"n":"Toothpick","c":"uso","buy":100,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":108,"n":"Playmate","c":"uso","buy":500,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":109,"n":"Whetstone","c":"uso","buy":200,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":110,"n":"Polish","c":"uso","buy":300,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":111,"n":"Silk Cloth","c":"uso","buy":200,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":112,"n":"Disc Dish","c":"comida","buy":700,"fx":[{"k":"p20","v":1}],"reac":null,"irr":1},{"id":113,"n":"Gramophone","c":"uso","buy":700,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":116,"n":"Steamed Bun","c":"comida","buy":100,"fx":[{"k":"p20","v":2}],"reac":null,"irr":1},{"id":117,"n":"Razor Blade","c":"uso","buy":20,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":118,"n":"Ice Candy","c":"comida","buy":40,"fx":[{"k":"p20","v":1}],"reac":null,"irr":1},{"id":119,"n":"Fish Bone","c":"comida","buy":20,"fx":[{"k":"p20","v":1}],"reac":null,"irr":1},{"id":120,"n":"Sun Lamp","c":"uso","buy":1000,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":121,"n":"Silk Hat","c":"uso","buy":700,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":122,"n":"Half Cake","c":"comida","buy":300,"fx":[{"k":"p19","v":-5,"pct":1},{"k":"p18","v":5},{"k":"p20","v":5}],"reac":null,"irr":0},{"id":123,"n":"Shaved Ice","c":"comida","buy":300,"fx":[{"k":"p20","v":1},{"k":"p17","v":-25,"pct":1}],"reac":null,"irr":0},{"id":124,"n":"Sweet Potato","c":"comida","buy":300,"fx":[{"k":"p20","v":10},{"k":"p17","v":-10,"pct":1}],"reac":null,"irr":0},{"id":135,"n":"Colart Tea","c":"comida","buy":400,"fx":[{"k":"p17","v":-5},{"k":"p20","v":5}],"reac":null,"irr":0},{"id":136,"n":"Galoe Nut","c":"comida","buy":60,"fx":[{"k":"p20","v":-1}],"reac":null,"irr":1},{"id":137,"n":"Stick of Ice","c":"uso","buy":20,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":139,"n":"Seaweed","c":"comida","buy":40,"fx":[{"k":"p20","v":-2}],"reac":null,"irr":1},{"id":140,"n":"Clay Doll","c":"uso","buy":20,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":141,"n":"Clay Doll","c":"uso","buy":20,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":142,"n":"Clay Doll","c":"uso","buy":20,"fx":[{"k":"p17","v":-1}],"reac":null,"irr":1},{"id":143,"n":"Clay Doll","c":"comida","buy":100,"fx":[{"k":"p20","v":1}],"reac":null,"irr":1},{"id":144,"n":"Colt's Cake","c":"comida","buy":20,"fx":[{"k":"p20","v":15}],"reac":null,"irr":0},{"id":177,"n":"Quack Doll","c":"uso","buy":-1,"fx":[{"k":"p15","v":50,"pct":1},{"k":"p17","v":-50,"pct":1},{"k":"tox","v":-1,"v2":-5}],"reac":null,"irr":0}];
+const EF = {
+  p17:["Stress",-1], p19:["Fear",0], p18:["Spoil",0], p20:["Form",0], p15:["Fatigue",-1],
+  tox:["Intoxicación",-1], af:["Antifatiga",-1], rel:["Relajación",1], p21:["Lifespan",1], p25:["Nature",0], p16:["Fame",1],
+  p7:["Life",1], p8:["Power",1], pInt:["Intelligence",1], p9:["Defense",1], p10:["Skill",1], p11:["Speed",1]
+};
+const ORDEN = Object.keys(EF);
+const STATS_ENTRENO = ["p7", "p8", "pInt", "p9", "p10", "p11"];
+// Regular: acerca el valor a un objetivo (si se pasa baja, si le falta sube), un % de la distancia con un mínimo,
+// sin pasarse del objetivo.
+const regulable = k => k.startsWith("p") && k !== "p21";
+// Datos viejos: el regulador era un efecto aparte {k:"rg", p}; ahora es un modo del efecto del stat.
+// "rg" viejo pasa a modo Regular; "ent" (efecto de entreno del juego) pasa a "durante 4 semanas, si el entreno sale bien".
+const normalizar = l => (l || []).map(e => e.k === "rg" ? (({k, p, ...r}) => ({k: p, reg: 1, ...r}))(e)
+  : e.ent ? (({ent, ...r}) => ({...r, dur: 4, exito: 1}))(e) : e);
+// Condición: el efecto solo se aplica si esa semana (o la anterior) hizo una actividad.
+const ACTIVIDADES = {rest:"Rest", heavy:"Heavy drill", light:"Light drill", battle:"Battle", play:"Play", errantry:"Errantry"};
+const SEMANAS = {esta:"esta semana", pasada:"la semana pasada"};
+const CATNOM = {comida:"Comida", uso:"De uso", torneo:"Torneo", entrenamiento:"Entreno"};
+const COLS = [["normal","Normal",""],["like","Le gusta","además del normal"],["dislike","No le gusta","además del normal"]];
+const estado = {}; // id -> {precio, normal, like, dislike, notas}
+let db = null, filtro = "irr", texto = "";
+const timers = {}, pendientes = new Set(), vuelta = {};
+
+const clon = x => JSON.parse(JSON.stringify(x));
+function base(it){ return {precio: it.buy, normal: normalizar(clon(it.fx)), like: [], dislike: [], notas: ""}; }
+for (const it of CAT) estado[it.id] = base(it);
+
+const signo = v => v > 0 ? "+" + v : v < 0 ? "−" + Math.abs(v) : "0";
+function txtEf(e){
+  const [n] = EF[e.k] || [e.k];
+  if (e.mant) return `${n}: mantiene si es ≤ ${e.v}` + (e.ch != null && e.ch < 100 ? ` (${e.ch} %)` : "") + txtSi(e);
+  if (e.reg) return `${n}: regula hacia ${e.obj} (${e.v} % de la distancia, mínimo ${e.min}${e.dir === "pos" ? ", solo sube" : e.dir === "neg" ? ", solo baja" : ""})` + (e.ch != null && e.ch < 100 ? ` (${e.ch} %)` : "") + txtSi(e);
+  let s = signo(e.v) + (e.v2 != null ? " a " + signo(e.v2) : "") + (e.pct ? " %" : "") + (e.k === "p21" ? " sem." : "");
+  if (e.ch != null && e.ch < 100) s += ` (${e.ch} %)`;
+
+  return `${n} ${s}` + txtSi(e);
+}
+// El efecto en palabras, para la línea "Hace:" de cada efecto.
+function describir(e){
+  const [n] = EF[e.k] || [e.k];
+  const ch = e.ch != null && e.ch < 100 ? ` con ${e.ch} % de chance` : "";
+  if (e.reg){
+    const lado = e.dir === "pos" ? "solo si está por debajo, lo sube" : e.dir === "neg" ? "solo si está por encima, lo baja" : "si está por encima baja, si está por debajo sube";
+    return `Lleva ${n} hacia ${e.obj}: ${lado}, el ${e.v} % de la distancia (mínimo ${e.min}, sin pasarse)${ch}` + txtSi(e) + ".";
+  }
+  if (e.mant) return `Si ${n} está en ${e.v} o menos, la mantiene (ese mes no baja) y tira${ch}` + txtSi(e) + ".";
+  if (!e.v && (e.v2 == null || !e.v2)) return `Todavía nada: escribí un número (negativo resta)${txtSi(e)}.`;
+  const verbo = x => x < 0 ? "Resta" : "Suma";
+  const cuanto = e.v2 != null ? `entre ${Math.abs(e.v)} y ${Math.abs(e.v2)} al azar` : `${Math.abs(e.v)}`;
+  const unidad = e.pct ? " % de lo que tiene" : e.k === "p21" ? " semanas" : "";
+  const que = e.k === "tox" && (e.v < 0) ? "Intoxicación (desintoxica)" : n;
+  return `${verbo(e.v)} ${cuanto}${unidad} de ${que}${ch}` + txtSi(e) + ".";
+}
+const txtSi = e => (e.dur ? `, cada semana durante ${e.dur} semanas` + (e.exito ? " en que el entreno no falla" : "") : e.exito ? ", si el entreno no falla" : "")
+  + (e.exito && e.mismo ? ` y sube ${(EF[e.k] || [e.k])[0]}` : "")
+  + (e.si ? `, si ${SEMANAS[e.si.sem]} hizo ${ACTIVIDADES[e.si.act]}` : "");
+function clase(e){ if (e.mant) return "good"; if (e.reg) return "neu"; const b = (EF[e.k]||[])[1]; if (!b || !e.v) return "neu"; return (b * e.v) > 0 ? "good" : "bad"; }
+
+function poner(estadoTxt, err){ const el = document.getElementById("estado"); el.textContent = estadoTxt; el.classList.toggle("err", !!err); }
+
+function guardar(id){
+  if (!db){ poner("Sin conexión: los cambios no se guardan", true); return; }
+  pendientes.add(id); poner("Guardando…");
+  clearTimeout(timers[id]);
+  const mio = (vuelta[id] = (vuelta[id] || 0) + 1);
+  timers[id] = setTimeout(async () => {
+    try {
+      const it = CAT.find(x => x.id == id);
+      await db.doc("items/" + id).set({id: Number(id), n: it.n, ...clon(estado[id]), cambiado: new Date().toISOString()});
+      if (vuelta[id] !== mio) return; // hubo otro cambio mientras se guardaba: lo guarda el siguiente
+      pendientes.delete(id);
+      if (!pendientes.size) poner("Guardado");
+    } catch (e) { poner("No se pudo guardar: " + (e && e.message || e), true); }
+  }, 700);
+}
+
+function agregar(id, col, k){
+  const l = estado[id][col];
+  // Ya está sin condición: se configura en su efecto. Si todos los que hay tienen condición, se agrega otro.
+  l.push({k, v: 0}); l.sort((a,b) => ORDEN.indexOf(a.k) - ORDEN.indexOf(b.k));
+  guardar(id); pintarItem(id);
+  const todos = document.querySelectorAll(`#o${id} .col.${col} .chip[data-k="${k}"]`);
+  todos[todos.length - 1]?.querySelector("input")?.focus();
+}
+
+function el(tag, attrs = {}, ...hijos){
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)){
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (k.startsWith("aria-") && typeof v === "boolean") n.setAttribute(k, String(v));
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const h of hijos) if (h != null) n.append(h);
+  return n;
+}
+function num(val, alCambiar, etiqueta){
+  return el("input", {class:"n", type:"number", value: val, "aria-label": etiqueta,
+    oninput: ev => { const v = parseInt(ev.target.value, 10); if (!isNaN(v)) alCambiar(v); }});
+}
+
+// Cada efecto: arriba, fijos, el stat, los tipos (Fijo, Rango, %, Regular) y quitar; debajo, los valores del tipo
+// elegido; después, los modificadores propios del tipo (Regular: dirección) y, separadas, las condiciones (chance, si…).
+const TIPOS = [["fijo","Fijo","Suma o resta siempre lo mismo"],["rango","Rango","Un valor al azar entre dos números"],
+  ["pct","%","Proporcional al valor que tiene el monstruo"],["reg","Regular","Lo acerca a un objetivo: si se pasa baja, si le falta sube"]];
+const TIPOS_REL = [TIPOS[0], TIPOS[1], ["mant","Mantener","Si la relajación está en el valor o menos, no baja ese mes"]];
+const tipoDe = e => e.mant ? "mant" : e.reg ? "reg" : e.pct ? "pct" : e.v2 != null ? "rango" : "fijo";
+function puedeTipo(k, t){
+  if (t === "mant") return k === "rel";
+  if (t === "pct") return (k.startsWith("p") && k !== "p21") || k === "tox";
+  if (t === "reg") return regulable(k);
+  return true;
+}
+function ponerTipo(e, t){
+  const veniaDeReg = !!e.reg;
+  delete e.v2; delete e.pct; delete e.reg; delete e.obj; delete e.min; delete e.dir;
+  const veniaDeMant = !!e.mant; delete e.mant;
+  if (veniaDeReg || veniaDeMant) e.v = 0;
+  if (t === "mant"){ e.mant = 1; e.v = 2; }
+  if (t === "rango") e.v2 = e.v;
+  if (t === "pct") e.pct = 1;
+  if (t === "reg"){ e.reg = 1; e.obj = 0; e.v = 20; e.min = 3; }
+}
+function chip(id, col, e, i){
+  const lista = estado[id][col];
+  const cambio = () => { guardar(id); pintarItem(id); };
+  // escribir un número: se guarda sin redibujar (redibujar al salir del campo se comía el clic siguiente)
+  const solo = () => { lbl.className = "lbl " + clase(e); guardar(id); };
+  const [nombre] = EF[e.k] || [e.k];
+  const lbl = el("span", {class:"lbl " + clase(e)}, nombre);
+  const quitar = el("button", {class:"x", title:"Quitar", "aria-label":"Quitar " + nombre, onclick: () => { lista.splice(i, 1); cambio(); }}, "×");
+  const c = el("div", {class:"chip", "data-k": e.k});
+  const t = tipoDe(e);
+  const tipos = el("div", {class:"tipos", role:"group", "aria-label":"Tipo de efecto"});
+  for (const [k, txt, title] of (e.k === "rel" ? TIPOS_REL : TIPOS)){
+    const ok = puedeTipo(e.k, k);
+    tipos.append(el("button", {"aria-pressed": t === k, disabled: !ok, title: ok ? title : `${nombre} no admite este tipo`,
+      onclick: () => { if (t !== k){ ponerTipo(e, k); cambio(); } }}, txt));
+  }
+  c.append(el("div", {class:"fila cab"}, lbl, tipos, quitar));
+
+  const valores = el("div", {class:"fila valores"});
+  const dato = (txt, campo) => el("label", {class:"dato"}, el("span", {}, txt), campo);
+  if (t === "mant"){
+    valores.append(dato("si está en ≤", num(e.v, v => { e.v = Math.max(0, v); solo(); }, nombre + " mantener hasta")));
+  } else if (t === "reg"){
+    valores.append(dato("objetivo", num(e.obj, v => { e.obj = v; solo(); }, nombre + " objetivo")),
+      dato("% dist.", num(e.v, v => { e.v = Math.max(1, Math.min(100, v)); solo(); }, nombre + " porcentaje")),
+      dato("mínimo", num(e.min, v => { e.min = Math.max(0, v); solo(); }, nombre + " mínimo")));
+  } else if (t === "rango"){
+    valores.append(dato("de", num(e.v, v => { e.v = v; solo(); }, nombre + " desde")),
+      dato("a", num(e.v2, v => { e.v2 = v; solo(); }, nombre + " hasta")), ...(e.k === "p21" ? [el("span", {class:"ro"}, "semanas")] : []));
+  } else {
+    valores.append(dato(t === "pct" ? "% del valor" : "valor", num(e.v, v => { e.v = v; solo(); }, nombre + " valor")),
+      ...(e.k === "p21" ? [el("span", {class:"ro"}, "semanas")] : []));
+  }
+  c.append(valores);
+
+  if (t === "reg"){
+    const dir = el("div", {class:"tipos chico", role:"group", "aria-label":"Dirección"});
+    for (const [k, txt, title] of [["", "Ambos", "Sube o baja según haga falta"], ["pos", "Solo positivo", "Solo sube: si está en el objetivo o por encima, no hace nada"],
+      ["neg", "Solo negativo", "Solo baja: si está en el objetivo o por debajo, no hace nada"]])
+      dir.append(el("button", {"aria-pressed": (e.dir || "") === k, title, onclick: () => { if (k) e.dir = k; else delete e.dir; cambio(); }}, txt));
+    c.append(el("div", {class:"fila mods"}, el("span", {class:"etq"}, "Regular"), dir));
+  }
+
+  // Condiciones: los botones quedan abajo, fijos; los campos de cada condición prendida van en su propia fila
+  // arriba de ellos, como los modificadores de Regular.
+  if (e.ch != null)
+    c.append(el("div", {class:"fila mods"}, el("span", {class:"etq"}, "Chance"),
+      num(e.ch, v => { e.ch = Math.max(1, Math.min(100, v)); solo(); }, nombre + " chance"), el("span", {class:"ro"}, "% de que pase")));
+  if (e.dur){
+    c.append(el("div", {class:"fila mods"}, el("span", {class:"etq"}, "Durante"),
+      num(e.dur, v => { e.dur = Math.max(1, Math.min(52, v)); solo(); }, nombre + " semanas"), el("span", {class:"ro"}, "semanas"),
+      el("div", {class:"tipos chico", role:"group", "aria-label":"Según el entreno"},
+        el("button", {"aria-pressed": !e.exito, title:"Se aplica todas las semanas", onclick: () => { delete e.exito; delete e.mismo; cambio(); }}, "Siempre"),
+        el("button", {"aria-pressed": !!e.exito, title:"Solo las semanas en que el entrenamiento no es Fail", onclick: () => { e.exito = 1; cambio(); }}, "Si el entreno no falla")),
+      ...(e.exito && STATS_ENTRENO.includes(e.k) ? [el("button", {class:"mini", "aria-pressed": !!e.mismo,
+        title:`Solo si ese entreno sube ${nombre}; si no, vale cualquier entreno`, onclick: () => { if (e.mismo) delete e.mismo; else e.mismo = 1; cambio(); }}, `solo si sube ${nombre}`)] : [])));
+  }
+  if (e.si){
+    const sel = (opts, val, al, etiqueta) => {
+      const x = el("select", {class:"n", style:"width:auto;text-align:left", "aria-label": etiqueta, onchange: ev => { al(ev.target.value); solo(); }});
+      for (const [k, tx] of Object.entries(opts)) x.append(el("option", {value:k, selected: k === val}, tx));
+      return x;
+    };
+    c.append(el("div", {class:"fila mods"}, el("span", {class:"etq"}, "Si"),
+      sel(SEMANAS, e.si.sem, v => e.si.sem = v, nombre + " qué semana"), el("span", {class:"ro"}, "hizo"),
+      sel(ACTIVIDADES, e.si.act, v => e.si.act = v, nombre + " qué actividad")));
+  }
+  const cond = el("div", {class:"fila conds"}, el("span", {class:"etq"}, "Condiciones"));
+  cond.append(el("button", {class:"mini", "aria-pressed": e.ch != null, title:"Probabilidad de que pase",
+    onclick: () => { if (e.ch != null) delete e.ch; else e.ch = 50; cambio(); }}, "chance"));
+  cond.append(el("button", {class:"mini", "aria-pressed": !!e.dur, title:"Se aplica cada semana durante varias semanas, desde la que se usa",
+    onclick: () => { if (e.dur){ delete e.dur; delete e.exito; delete e.mismo; } else e.dur = 4; cambio(); }}, "durante…"));
+  cond.append(el("button", {class:"mini", "aria-pressed": !!e.si, title:"Solo se aplica si esta semana o la anterior hizo una actividad",
+    onclick: () => { if (e.si) delete e.si; else e.si = {sem:"esta", act:"rest"}; cambio(); }}, "si…"));
+  c.append(cond);
+  return c;
+}
+
+function columna(id, [col, titulo, sub]){
+  const lista = estado[id][col];
+  const chips = el("div", {class:"chips"});
+  if (!lista.length) chips.append(el("div", {class:"vacio"}, col === "normal" ? "Sin efecto" : "Igual que el normal"));
+  lista.forEach((e, i) => chips.append(chip(id, col, e, i)));
+  const bot = el("div", {class:"botones"});
+  for (const k of ORDEN){
+    const esta = lista.some(x => x.k === k);
+    bot.append(el("button", {"aria-pressed": esta, title: esta ? `Agregar otro efecto de ${EF[k][0]}` : `Agregar ${EF[k][0]}`,
+      onclick: () => agregar(id, col, k)}, EF[k][0]));
+  }
+  return el("div", {class:"col " + col}, el("h3", {}, titulo, sub ? el("small", {}, sub) : null), chips, bot);
+}
+
+function ficha(it){
+  const s = estado[it.id];
+  const actual = it.fx.length ? it.fx.map(txtEf).join(", ") : "sin efecto";
+  const div = el("div", {class:"item" + (it.irr ? " irr" : ""), id:"o" + it.id, "data-id": it.id});
+  div.append(
+    el("div", {class:"cab"},
+      el("h2", {}, it.n), el("span", {class:"tag"}, `#${it.id} · ${CATNOM[it.c]}`),
+      it.irr ? el("span", {class:"pill"}, "Irrelevante hoy") : null,
+      el("span", {class:"precio"}, "Precio hoy", el("b", {}, it.buy > 0 ? it.buy + " G" : "no se compra"), "→ nuevo",
+        num(s.precio, v => { s.precio = v; guardar(it.id); }, "Precio nuevo de " + it.n), "G")),
+    el("div", {class:"actual"}, "Hoy: ", el("b", {}, actual), it.reac ? ` · Reacción: ${it.reac}` : ""),
+    el("div", {class:"cols"}, ...COLS.map(c => columna(it.id, c))),
+    el("textarea", {id:"notas" + it.id, placeholder:"Notas (idea, efecto especial, dudas)…", "aria-label":"Notas de " + it.n,
+      oninput: ev => { s.notas = ev.target.value; guardar(it.id); }}));
+  div.querySelector("textarea").value = s.notas || "";
+  return div;
+}
+function pintarItem(id){
+  const viejo = document.getElementById("o" + id); if (!viejo) return;
+  const y = window.scrollY; viejo.replaceWith(ficha(CAT.find(x => x.id == id))); window.scrollTo(0, y);
+}
+function visible(it){
+  if (texto && !it.n.toLowerCase().includes(texto)) return false;
+  if (filtro === "irr") return !!it.irr;
+  if (filtro === "otros") return it.c === "torneo" || it.c === "entrenamiento";
+  if (filtro === "comida" || filtro === "uso") return it.c === filtro;
+  return true;
+}
+function pintar(){
+  const l = document.getElementById("lista"); l.replaceChildren();
+  const vis = CAT.filter(visible);
+  if (!vis.length) l.append(el("p", {class:"vacio"}, "Ningún objeto coincide con la búsqueda."));
+  vis.forEach(it => l.append(ficha(it)));
+}
+document.getElementById("filtro").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return; filtro = b.dataset.f;
+  document.querySelectorAll("#filtro button").forEach(x => x.setAttribute("aria-pressed", x === b)); pintar();
+});
+document.getElementById("buscar").addEventListener("input", ev => { texto = ev.target.value.trim().toLowerCase(); pintar(); });
+pintar();
+
+(async () => {
+  const t = setTimeout(() => { if (!db) poner("Sin conexión: los cambios no se guardan", true); }, 10000);
+  try { db = await window.claude?.use?.("db"); } catch { db = null; }
+  clearTimeout(t);
+  if (!db){ poner("Sin conexión: los cambios no se guardan", true); return; }
+  poner("Conectado");
+  // Lo que llega de la base reemplaza el estado del objeto. Para no pisar lo que se está editando:
+  // se ignora si hay un guardado pendiente o si es igual a lo que ya hay (el eco de lo propio), y si el foco está
+  // en la ficha se aplica recién cuando el foco sale (los campos de la ficha apuntan al estado viejo).
+  const diferidos = {};
+  const ordenar = x => Array.isArray(x) ? x.map(ordenar) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map(k => [k, ordenar(x[k])])) : x;
+  const igual = (a, b) => JSON.stringify(ordenar(a)) === JSON.stringify(ordenar(b));
+  const aplicar = (id, nuevo) => { estado[id] = nuevo; delete diferidos[id]; pintarItem(id); };
+  document.addEventListener("focusout", ev => {
+    const f = ev.target.closest?.(".item"); if (!f) return;
+    const id = f.dataset.id;
+    setTimeout(() => { if (diferidos[id] && !pendientes.has(id) && !document.activeElement?.closest?.(`#o${id}`)) aplicar(id, diferidos[id]); }, 0);
+  });
+  db.collection("items").onSnapshot(snap => {
+    for (const ch of snap.docChanges()){
+      const id = ch.doc.id; if (!estado[id] || pendientes.has(id)) continue;
+      const it = CAT.find(x => x.id == id);
+      let nuevo;
+      if (ch.type === "removed") nuevo = base(it);
+      else { const d = ch.doc.data() || {}; const b = base(it);
+        // Los datos que llegan de la base vienen congelados: se copian para poder editarlos.
+        nuevo = clon({precio: d.precio ?? b.precio, normal: normalizar(d.normal ?? b.normal), like: normalizar(d.like), dislike: normalizar(d.dislike), notas: d.notas ?? ""}); }
+      if (igual(nuevo, estado[id])){ delete diferidos[id]; continue; }
+      if (document.activeElement?.closest?.(`#o${id}`)){ diferidos[id] = nuevo; continue; }
+      aplicar(id, nuevo);
+    }
+  }, e => poner("Error al leer: " + e.message, true));
+})();
+</script>

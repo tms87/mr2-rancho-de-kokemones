@@ -1,0 +1,53 @@
+{
+ "cambiado": "2026-11-29T21:11:41.386Z",
+ "dislike": [
+  {
+   "k": "p18",
+   "si": {
+    "act": "rest",
+    "sem": "esta"
+   },
+   "v": -5
+  }
+ ],
+ "id": 110,
+ "like": [
+  {
+   "k": "p18",
+   "si": {
+    "act": "rest",
+    "sem": "esta"
+   },
+   "v": 5
+  }
+ ],
+ "n": "Polish",
+ "normal": [
+  {
+   "dir": "neg",
+   "k": "p17",
+   "min": 5,
+   "obj": 30,
+   "reg": 1,
+   "si": {
+    "act": "rest",
+    "sem": "esta"
+   },
+   "v": 30
+  },
+  {
+   "dir": "neg",
+   "k": "p15",
+   "min": 5,
+   "obj": 30,
+   "reg": 1,
+   "si": {
+    "act": "rest",
+    "sem": "esta"
+   },
+   "v": 30
+  }
+ ],
+ "notas": "cambiar nombre por ointment o un termino que haga referencia a una pomada antiinflamatoria",
+ "precio": 500
+}

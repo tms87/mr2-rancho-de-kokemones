@@ -1,0 +1,49 @@
+{
+ "cambiado": "2026-11-29T21:07:29.406Z",
+ "dislike": [
+  {
+   "k": "p15",
+   "si": {
+    "act": "play",
+    "sem": "pasada"
+   },
+   "v": 4
+  }
+ ],
+ "id": 108,
+ "like": [
+  {
+   "k": "p21",
+   "si": {
+    "act": "play",
+    "sem": "pasada"
+   },
+   "v": 2
+  }
+ ],
+ "n": "Playmate",
+ "normal": [
+  {
+   "k": "p17",
+   "v": -1
+  },
+  {
+   "k": "p15",
+   "si": {
+    "act": "play",
+    "sem": "pasada"
+   },
+   "v": -20
+  },
+  {
+   "k": "af",
+   "si": {
+    "act": "play",
+    "sem": "pasada"
+   },
+   "v": 1
+  }
+ ],
+ "notas": "",
+ "precio": 500
+}

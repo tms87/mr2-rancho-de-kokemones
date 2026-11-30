@@ -1,0 +1,57 @@
+{
+ "cambiado": "2026-11-29T21:00:22.676Z",
+ "dislike": [
+  {
+   "k": "p18",
+   "v": -5
+  }
+ ],
+ "id": 105,
+ "like": [
+  {
+   "k": "p15",
+   "v": -5
+  }
+ ],
+ "n": "Parepare Tea",
+ "normal": [
+  {
+   "dir": "neg",
+   "k": "p17",
+   "min": 3,
+   "obj": 0,
+   "reg": 1,
+   "si": {
+    "act": "errantry",
+    "sem": "pasada"
+   },
+   "v": 30
+  },
+  {
+   "k": "p19",
+   "v": -5
+  },
+  {
+   "k": "p18",
+   "v": -5
+  },
+  {
+   "k": "p20",
+   "v": -14
+  },
+  {
+   "dir": "neg",
+   "k": "p15",
+   "min": 5,
+   "obj": 0,
+   "reg": 1,
+   "si": {
+    "act": "errantry",
+    "sem": "pasada"
+   },
+   "v": 20
+  }
+ ],
+ "notas": "",
+ "precio": 1500
+}

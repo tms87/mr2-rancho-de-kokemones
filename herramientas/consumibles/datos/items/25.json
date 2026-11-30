@@ -1,0 +1,49 @@
+{
+ "cambiado": "2026-11-29T21:37:48.900Z",
+ "dislike": [
+  {
+   "k": "p19",
+   "si": {
+    "act": "battle",
+    "sem": "esta"
+   },
+   "v": 10
+  }
+ ],
+ "id": 25,
+ "like": [
+  {
+   "k": "p16",
+   "si": {
+    "act": "battle",
+    "sem": "esta"
+   },
+   "v": 5
+  }
+ ],
+ "n": "Star Prune",
+ "normal": [
+  {
+   "k": "p18",
+   "si": {
+    "act": "battle",
+    "sem": "esta"
+   },
+   "v": 3
+  },
+  {
+   "k": "p20",
+   "v": 4
+  },
+  {
+   "k": "p16",
+   "si": {
+    "act": "battle",
+    "sem": "esta"
+   },
+   "v": 10
+  }
+ ],
+ "notas": "",
+ "precio": 1000
+}

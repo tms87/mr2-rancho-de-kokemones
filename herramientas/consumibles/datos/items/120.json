@@ -1,0 +1,45 @@
+{
+ "cambiado": "2026-11-29T21:17:45.946Z",
+ "dislike": [
+  {
+   "k": "p19",
+   "v": 2
+  }
+ ],
+ "id": 120,
+ "like": [
+  {
+   "k": "p18",
+   "v": 2
+  }
+ ],
+ "n": "Sun Lamp",
+ "normal": [
+  {
+   "k": "p17",
+   "si": {
+    "act": "errantry",
+    "sem": "esta"
+   },
+   "v": -5
+  },
+  {
+   "k": "p19",
+   "si": {
+    "act": "errantry",
+    "sem": "esta"
+   },
+   "v": -2
+  },
+  {
+   "k": "p15",
+   "si": {
+    "act": "errantry",
+    "sem": "esta"
+   },
+   "v": -5
+  }
+ ],
+ "notas": "este efecto aplica si se da en la semana que se hace el errantry, pero aplica el efecto todas las semanas hasta que vuelve del errantry",
+ "precio": 1000
+}
