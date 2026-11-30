@@ -23,6 +23,7 @@ public sealed partial class Ventana : Form
         tabs.TabPages.Add(PestanaRivales());
         tabs.TabPages.Add(PestanaTorneos());
         tabs.TabPages.Add(PestanaBanners());
+        tabs.TabPages.Add(PestanaCompetenciasLiga());
         tabs.TabPages.Add(PestanaCompetencias());
         tabs.TabPages.Add(PestanaSubir());
         tabs.SelectedIndexChanged += (_, _) =>

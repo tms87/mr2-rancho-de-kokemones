@@ -348,5 +348,59 @@ Prueba("reiniciar vuelve a la inscripción y borra el campeón", () =>
     Igual(5, i.Participantes.Count, "participantes intactos");
 });
 
+// "dotnet run -- muestra <carpeta>": escribe competencias de ejemplo (para ver la Kokedex sin armar una liga).
+if (args.Length == 2 && args[0] == "muestra")
+{
+    var nombres = new[] { "Angie", "Bob", "Capella", "Daphiel", "Epsilon", "Fiona", "Gabito", "Hopi", "Iris", "Jade", "Kiko", "Luna", "Moro", "Nube", "Oso", "Pipo", "Quena", "Rulo" };
+    var ent = new[] { "Gareth", "Tomas", "Mercedes", "Lucho" };
+    (Competencia, Dictionary<string, Ficha>) Muestra(string nombre, string? rango, List<Etapa> etapas, int anio, int n, int jugar, int semilla, string fecha)
+    {
+        var (c, i, fichas) = Armar(etapas, 0);
+        c.Nombre = nombre; c.Rango = rango; i.Anio = anio; i.FechaReal = fecha;
+        c.Requisitos.Add(new Requisito { Tipo = "rango", Op = "=", Rango = rango ?? "E" });
+        c.Requisitos.Add(new Requisito { Tipo = "edadOficial" });
+        for (var k = 0; k < n; k++)
+        {
+            var f = F($"{nombres[k]}_Pixie-Gali", ent[k % ent.Length], anio: anio, poder: 100 + (k * 37) % 200, nombre: nombres[k]);
+            fichas[f.Id] = f;
+            Reglas.Inscribir(c, i, f, SinTope, id => fichas.GetValueOrDefault(id));
+        }
+
+        var malo = F("Zorro_Hare-Hare", "Lucho", anio: anio - 5, nombre: "Zorro");
+        Reglas.Inscribir(c, i, malo, SinTope, id => fichas.GetValueOrDefault(id));
+        var rng = new Random(semilla);
+        Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id));
+        for (var paso = 0; paso < jugar && i.Estado == "enCurso"; paso++)
+        {
+            var e = i.Etapas.Count - 1;
+            var ej = i.Etapas[e];
+            var hecho = false;
+            for (var r = 0; r < ej.Rondas.Count && !hecho; r++)
+            for (var k = 0; k < ej.Rondas[r].Count && !hecho; k++)
+            {
+                var x = ej.Rondas[r][k];
+                if (x.Jugado) continue;
+                var ganaA = fichas[x.A!].Stats["poder"] >= fichas[x.B!].Stats["poder"];
+                var ko = (r + k) % 2 == 0;
+                Motor.Resultado(c, i, e, r, k, ganaA ? "a" : "b", ko, ganaA ? 55 : (ko ? 0 : 20), ganaA ? (ko ? 0 : 15) : 70, rng, id => fichas.GetValueOrDefault(id));
+                hecho = true;
+            }
+        }
+
+        return (c, fichas);
+    }
+
+    Directory.CreateDirectory(args[1]);
+    var (a, _) = Muestra("Torneo Oficial Rank E", "E", Formatos.Lista[2].Etapas(), 1005, 18, 999, 1, "2026-11-01");
+    var (b, fb) = Muestra("Torneo Oficial Rank E", "E", Formatos.Lista[2].Etapas(), 1010, 12, 7, 2, "2026-12-06");
+    a.Instancias.AddRange(b.Instancias);
+    a.Campeones.AddRange(b.Campeones);
+    a.Guardar(Path.Combine(args[1], "Torneo Oficial Rank E.json"));
+    Muestra("Copa de Grupos D", "D", Formatos.Lista[4].Etapas(), 1007, 8, 999, 3, "2026-11-15").Item1.Guardar(Path.Combine(args[1], "Copa de Grupos D.json"));
+    Muestra("Liga Suiza", null, Formatos.Lista[3].Etapas(), 1008, 9, 9, 4, "").Item1.Guardar(Path.Combine(args[1], "Liga Suiza.json"));
+    Console.WriteLine("muestra escrita en " + args[1]);
+    return 0;
+}
+
 Console.WriteLine($"\n{total - fallas} de {total} pruebas bien.");
 return fallas == 0 ? 0 : 1;

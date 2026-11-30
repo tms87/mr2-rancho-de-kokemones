@@ -26,3 +26,11 @@ antes, con los datos adentro: { "nombre": "Angie", "crudo": "<datos del monstruo
 "rango" (S, A, B, C, D o E) y "reglas" son opcionales y el mod no los usa: son datos de la competencia
 para los jugadores. Todas las grabaciones de una misma competencia comparten nombre, rango y reglas.
 Los arma el Editor Kokemon (pestaña Competencias).
+
+Competencias de la liga (carpeta definiciones\)
+
+Cada archivo definiciones\<nombre>.json es una competencia: requisitos, formato (etapas), orden del sorteo,
+puntos que otorga y sus instancias por año del juego, con participantes, descalificados (con el motivo),
+combates, resultados y campeones. Los arma el Editor Kokemon (pestana Competencias) y la Kokedex los muestra
+en la pestana Competencias. Los participantes son monstruos de la boveda ("boveda": id). El mod no los usa:
+para jugar los combates en el modo VS, "Armar la ranura" escribe un competenciaNN.json con los participantes.

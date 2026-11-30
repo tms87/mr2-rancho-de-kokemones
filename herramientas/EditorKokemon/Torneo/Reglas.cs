@@ -90,9 +90,9 @@ public static class Reglas
             var falla = r.Tipo switch
             {
                 "rango" => NivelRango(f.Rango) is var n && n >= 0 && Comparar(n, r.Op, NivelRango(r.Rango))
-                    ? null : T($"su rango es {f.Rango} (pide {r.Texto(c).ToLowerInvariant()})", $"its rank is {f.Rango} (requires {r.Texto(c).ToLowerInvariant()})"),
+                    ? null : T($"su rango es {f.Rango} (pide {Minuscula(r.Texto(c))})", $"its rank is {f.Rango} (requires {Minuscula(r.Texto(c))})"),
                 "edad" => Comparar(f.EdadMeses, r.Op, r.Meses ?? 0)
-                    ? null : T($"tiene {TextoEdad(f.EdadMeses)} (pide {r.Texto(c).ToLowerInvariant()})", $"it is {TextoEdad(f.EdadMeses)} (requires {r.Texto(c).ToLowerInvariant()})"),
+                    ? null : T($"tiene {TextoEdad(f.EdadMeses)} (pide {Minuscula(r.Texto(c))})", $"it is {TextoEdad(f.EdadMeses)} (requires {Minuscula(r.Texto(c))})"),
                 "edadOficial" => EdadOficial(c, r, f, tope),
                 "noCampeon" => NoCampeon(c, inst, f, fichaDe),
                 "statMasAlto" => Stats.Claves.All(s => f.Valor(r.Stat!) >= f.Valor(s))
@@ -112,6 +112,8 @@ public static class Reglas
 
         return motivos.Count == 0 ? null : string.Join("; ", motivos);
     }
+
+    private static string Minuscula(string s) => s.Length > 0 ? char.ToLowerInvariant(s[0]) + s[1..] : s;
 
     private static string NombreOpCorto(Requisito r) => $"{Requisito.NombreOp(r.Op)} {r.Numero}";
 

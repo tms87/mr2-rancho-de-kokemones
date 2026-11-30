@@ -1,5 +1,5 @@
 # Arma la Kokedex de una liga: la plantilla del Rancho con los datos de la liga en window.LIGA (nombre, configuracion
-# de los mods, competencias de las ranuras 8 a 14 y torneos nuevos). Lo usan sincronizar.ps1 (en cada instalacion) y
+# de los mods, competencias de las ranuras 8 a 14, competencias de la liga y torneos nuevos). Lo usan sincronizar.ps1 (en cada instalacion) y
 # herramientas\kokedex-desarrollo.ps1 (desde la carpeta de una liga). Devuelve los avisos (lo que no pudo leer).
 param(
     [Parameter(Mandatory)][string]$Plantilla,
@@ -43,6 +43,19 @@ if ($DirCompetencias) {
     }
 }
 
+# Competencias de la liga (pestana Competencias): cada archivo de competencias\definiciones tal cual (ya trae los nombres).
+$competenciasLiga = @()
+if ($DirCompetencias -and (Test-Path (Join-Path $DirCompetencias 'definiciones'))) {
+    foreach ($f in Get-ChildItem (Join-Path $DirCompetencias 'definiciones') -Filter '*.json' | Sort-Object Name) {
+        try {
+            $texto = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8)
+            $texto | ConvertFrom-Json | Out-Null # que sea JSON valido
+            $competenciasLiga += $texto
+        }
+        catch { $avisos += "Kokedex: competencia ilegible definiciones\$($f.Name)" }
+    }
+}
+
 # Torneos nuevos (pestana Liga): torneos.json tal cual, sin las lineas de comentario.
 $torneos = 'null'
 if ($ArchivoTorneos -and (Test-Path $ArchivoTorneos)) {
@@ -58,8 +71,9 @@ $datos = [ordered]@{
     nombre = $Liga.nombre; idioma = $Liga.idioma; descripcion = $Liga.descripcion
     repo = $RepoLiga; rancho = $(if ($Rancho) { [ordered]@{ repo = $Rancho.repo; version = $Rancho.version } } else { $null })
     config = $Config; competencias = $competencias; torneosBase = $TorneosBase; torneos = '__TORNEOS__'
+    competenciasLiga = '__COMPETENCIAS__'
 }
-$json = ([pscustomobject]$datos | ConvertTo-Json -Depth 8 -Compress).Replace('"__TORNEOS__"', $torneos) -replace '</', '<\/'
+$json = ([pscustomobject]$datos | ConvertTo-Json -Depth 8 -Compress).Replace('"__TORNEOS__"', $torneos).Replace('"__COMPETENCIAS__"', "[$($competenciasLiga -join ',')]") -replace '</', '<\/'
 $html = [IO.File]::ReadAllText($Plantilla, [Text.Encoding]::UTF8)
 $marca = 'window.LIGA = null;'
 if (-not $html.Contains($marca)) { throw 'la plantilla de la Kokedex no tiene el lugar para los datos de la liga' }

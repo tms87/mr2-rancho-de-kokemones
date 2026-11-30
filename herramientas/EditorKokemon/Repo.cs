@@ -93,6 +93,9 @@ public sealed class Repo
     public string Imagenes => Path.Combine(Raiz, @"torneos\imagenes");
     public string Competencias => Path.Combine(Raiz, "competencias");
 
+    /// <summary>Las competencias de la liga (configuración, instancias por año y resultados), una por archivo.</summary>
+    public string Definiciones => Path.Combine(Competencias, "definiciones");
+
     /// <summary>
     ///     Todos los monstruos de la liga, un archivo por monstruo: los rivales (originales y de jugadores) y los
     ///     participantes de las competencias son referencias a ella.
@@ -243,6 +246,19 @@ public sealed class Repo
                 foreach (var p in BovedaLiga.Leer(f)["participantes"]?.AsArray() ?? [])
                     if (p is JsonObject po && BovedaLiga.Id(po) is { } id)
                         Anotar(id, T($"competencia {Path.GetFileNameWithoutExtension(f)[^2..]}", $"competition {Path.GetFileNameWithoutExtension(f)[^2..]}"));
+            }
+            catch
+            {
+                // archivo inválido: no usa nada
+            }
+
+        foreach (var f in Directory.Exists(Definiciones) ? Directory.GetFiles(Definiciones, "*.json") : [])
+            try
+            {
+                var c = EditorKokemon.Torneo.Competencia.Leer(f);
+                foreach (var i in c.Instancias)
+                foreach (var p in i.Participantes.Concat(i.Descalificados))
+                    Anotar(p.Boveda, $"{c.Nombre} {i.Anio}");
             }
             catch
             {

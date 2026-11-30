@@ -134,6 +134,28 @@ html[data-pestana="liga"] #q,html[data-pestana="liga"] #abrirTodo,html[data-pest
 .datos > li{display:grid;grid-template-columns:92px 1fr;gap:8px}
 .datos > li > span:first-child{color:var(--muted)}
 .campeones td b{white-space:nowrap}
+/* Competencias de la liga */
+html[data-pestana="comp"] #q,html[data-pestana="comp"] #abrirTodo,html[data-pestana="comp"] #cerrarTodo{display:none}
+#pComp section > h2{display:flex;gap:8px;align-items:baseline}
+#pComp details.inst{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:0 0 10px;box-shadow:var(--shadow)}
+#pComp details.inst > summary{cursor:pointer;padding:10px 14px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;list-style:none}
+#pComp details.inst > summary::-webkit-details-marker{display:none}
+#pComp details.inst > summary b{font-size:16px}
+#pComp details.inst > .cuerpo{padding:0 14px 14px}
+#pComp h4{margin:14px 0 6px;font-size:14px}
+.estado{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.estado.enCurso{background:var(--mod-soft);color:var(--mod);border-color:var(--mod-line)}
+.estado.terminada{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.podio{font-size:15px;margin:8px 0;display:flex;gap:18px;flex-wrap:wrap}
+.cuadro{display:flex;gap:14px;overflow-x:auto;padding-bottom:6px}
+.cuadro .col{display:flex;flex-direction:column;justify-content:space-around;gap:8px;min-width:190px}
+.cuadro .col > .note{text-align:center;font-weight:600}
+.cuadro .cmb{border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:13px}
+.cuadro .cmb > div{padding:4px 8px;display:flex;justify-content:space-between;gap:8px}
+.cuadro .cmb > div + div{border-top:1px solid var(--line)}
+.cuadro .cmb .gana{font-weight:700}
+.cuadro .cmb .vacio{color:var(--meh);font-style:italic}
+tr.pasa td{background:var(--accent-soft)}
 /* Límites de edad (sección Torneos y batallas) */
 #limitesEdad .tablewrap{max-width:820px}
 #limitesEdad input[type=search]{width:100%;max-width:360px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;margin:4px 0 8px}
@@ -161,6 +183,7 @@ html[data-pestana="liga"] #q,html[data-pestana="liga"] #abrirTodo,html[data-pest
     <div class="pestanas hidden" id="pestanas" role="tablist">
       <button class="pestana" role="tab" data-p="guia" aria-selected="true">📖 <span lang="es">Guía</span><span lang="en">Guide</span></button>
       <button class="pestana" role="tab" data-p="liga" aria-selected="false">🏟️ <span id="ligaNombre"></span></button>
+      <button class="pestana hidden" role="tab" data-p="comp" aria-selected="false" id="pestanaComp">🏆 <span lang="es">Competencias</span><span lang="en">Competitions</span></button>
     </div>
     <div class="row">
       <input type="search" id="q" aria-label="Buscar">
@@ -213,7 +236,8 @@ html[data-pestana="liga"] #q,html[data-pestana="liga"] #abrirTodo,html[data-pest
           <li><b>Bóveda:</b> arriba, los archivos de exportados (los tuyos, o con <i>Recibidos (GitHub)</i> los que subieron los jugadores<span data-si="liga.repo">, <a data-href="exportados" target="_blank" rel="noopener">issues con la etiqueta <code>exportado</code></a></span>, que se bajan al abrir el editor). Elegís un archivo a la izquierda, ves sus monstruos a la derecha y guardás en la bóveda los que te interesan; descartar un archivo recibido cierra su issue. Abajo está la bóveda: desde ahí los sumás como rivales, o los elegís en <b>Competencias</b>. La bóveda tiene todos los monstruos de la liga (también los 50 originales): los rivales y las competencias leen sus datos de ahí, así que un monstruo que se usa no se puede quitar.</li>
           <li><b>Rivales:</b> la lista de cada liga (E a S), con la versión y la liga de cada uno.</li>
           <li><b>Torneos</b> y <b>Banners:</b> los torneos nuevos del calendario, con su nombre, premio, bonus y banner.</li>
-          <li><b>Competencias:</b> las grabaciones de las ranuras 8 a 14, con los participantes sacados de una grabación o de la bóveda (hasta 20 por grabación).</li>
+          <li><b>Competencias:</b> las competencias de la liga. Cada una tiene requisitos (rango, edad, stats, no haber ganado antes…), un formato (liga, eliminatoria, preliminares, sistema suizo, grupos y final), cómo se ordena el sorteo y los puntos que otorga. Se juega una vez por año del juego (una instancia por año): inscribís desde la bóveda (el que no cumple queda descalificado con el motivo, hasta 20 participantes), le ponés la fecha real, la iniciás (sortea) y cargás los resultados (ganador, KO y vida final). Los jugadores la siguen en la pestaña 🏆 Competencias de la Kokedex.</li>
+          <li><b>Ranuras VS:</b> las grabaciones de las ranuras 8 a 14, con los participantes sacados de una grabación o de la bóveda (hasta 20 por grabación). Desde Competencias, "Armar la ranura" arma una con los participantes de una instancia.</li>
           <li><b>Subir a GitHub:</b> publica los cambios para todos.</li>
         </ul>
         <h3>Versión del Rancho y configuración</h3>
@@ -611,6 +635,9 @@ html[data-pestana="liga"] #q,html[data-pestana="liga"] #abrirTodo,html[data-pest
 
 <!-- Pestaña Liga: la arma armarLiga() con los datos de la liga (solo en la Kokedex de una instalación). -->
 <main class="wrap hidden" id="pLiga"></main>
+
+<!-- Pestaña Competencias: la arma armarCompetencias() con las competencias de la liga (competencias\definiciones). -->
+<main class="wrap hidden" id="pComp"></main>
 
 <footer class="wrap">
   <span lang="es">Kokedex del Rancho de Kokemones<span id="pieVersion"></span>. Datos: tablas de objetos del juego (Monster Rancher 2 DX, <code>item_dat.bin</code>) con las reglas del Rancho de Kokemones. Observaciones de juego reunidas por la comunidad en LegendCup.com, escritas con nuestras palabras.</span>
@@ -1305,6 +1332,174 @@ function armarLiga(){
   document.getElementById("pLiga").innerHTML = h;
 }
 
+// ---------- Competencias de la liga ----------
+// Cada competencia (como la guarda el Editor Kokemon): requisitos, formato (etapas), puntos que otorga e instancias por
+// año del juego, con participantes, descalificados, combates y campeones. Las instancias se ven por fecha real y año.
+const hayCompetencias = () => !!(window.LIGA && (window.LIGA.competenciasLiga || []).length);
+const STATS_NOMBRE = {vida:{es:"Vida",en:"Life"},poder:{es:"Poder",en:"Power"},defensa:{es:"Defensa",en:"Defense"},habilidad:{es:"Habilidad",en:"Skill"},
+  velocidad:{es:"Velocidad",en:"Speed"},inteligencia:{es:"Inteligencia",en:"Intelligence"},total:{es:"Total",en:"Total"},edad:{es:"Edad",en:"Age"},rango:{es:"Rango",en:"Rank"}};
+const statN = s => L(STATS_NOMBRE[s] || s || "?");
+const OPS = {"<":{es:"menor a",en:"less than"},"<=":{es:"menor o igual a",en:"at most"},"=":{es:"igual a",en:"equal to"},">=":{es:"mayor o igual a",en:"at least"},
+  ">":{es:"mayor a",en:"greater than"},"!=":{es:"distinto de",en:"not"}};
+const opN = o => L(OPS[o] || o || "?");
+function textoRequisito(r, c){
+  switch (r.tipo){
+    case "rango": return L({es:`Rango ${opN(r.op)} ${r.rango}`,en:`Rank ${opN(r.op)} ${r.rango}`});
+    case "edad": return L({es:`Edad ${opN(r.op)} ${edadTexto(r.meses || 0)}`,en:`Age ${opN(r.op)} ${edadTexto(r.meses || 0)}`});
+    case "edadOficial": { const rg = r.rango || c.rango;
+      return rg ? L({es:`Edad dentro del tope oficial del rango ${rg} de su especie`,en:`Age within its species' official rank ${rg} cap`})
+                : L({es:"Edad dentro del tope oficial de su rango",en:"Age within its rank's official cap"}); }
+    case "noCampeon": return L({es:"No haber ganado antes esta competencia",en:"Not a previous champion of this competition"});
+    case "statMasAlto": return L({es:`${statN(r.stat)} es su stat más alto`,en:`${statN(r.stat)} is its highest stat`});
+    case "statMasBajo": return L({es:`${statN(r.stat)} es su stat más bajo`,en:`${statN(r.stat)} is its lowest stat`});
+    case "stat": return `${statN(r.stat)} ${opN(r.op)} ${r.numero}`;
+    case "difStats": return L({es:`Diferencia entre ${statN(r.stat)} y ${statN(r.stat2)} ${opN(r.op)} ${r.numero}`,en:`Difference between ${statN(r.stat)} and ${statN(r.stat2)} ${opN(r.op)} ${r.numero}`});
+    case "difStatResto": return L({es:`${statN(r.stat)} menos cada otro stat: ${opN(r.op)} ${r.numero}`,en:`${statN(r.stat)} minus each other stat: ${opN(r.op)} ${r.numero}`});
+  }
+  return r.tipo;
+}
+function textoOrden(o){
+  o = o || {};
+  if (o.tipo === "criterio") return L({es:`orden por ${statN(o.criterio || "total")} ${o.descendente === false ? "de menor a mayor" : "de mayor a menor"}`,
+    en:`ordered by ${statN(o.criterio || "total")} ${o.descendente === false ? "lowest first" : "highest first"}`});
+  if (o.tipo === "entrenador") return L({es:"bombos por entrenador",en:"pots by trainer"});
+  if (o.tipo === "clasificacion") return L({es:"según la etapa anterior",en:"by the previous stage"});
+  return L({es:"sorteo al azar",en:"random draw"});
+}
+function textoEtapa(e){
+  const v = e.vueltas === 2, pts = L({es:`victoria ${e.puntosVictoria ?? 3}, empate ${e.puntosEmpate ?? 1}, derrota ${e.puntosDerrota ?? 0}`,
+    en:`win ${e.puntosVictoria ?? 3}, draw ${e.puntosEmpate ?? 1}, loss ${e.puntosDerrota ?? 0}`});
+  let t;
+  switch (e.tipo){
+    case "liga": t = L({es:`Liga, ${v ? "ida y vuelta" : "una vuelta"} (${pts})`,en:`League, ${v ? "home and away" : "single round"} (${pts})`}); break;
+    case "grupos": t = L({es:`${e.grupos} grupos${v ? " ida y vuelta" : ""}, pasan ${e.clasifican} por grupo (${pts})`,en:`${e.grupos} groups${v ? " home and away" : ""}, top ${e.clasifican} of each go through (${pts})`}); break;
+    case "suizo": t = L({es:`Sistema suizo, ${e.rondas ? e.rondas + " rondas" : "rondas según participantes"} (${pts})`,en:`Swiss system, ${e.rondas ? e.rondas + " rounds" : "rounds by participants"} (${pts})`}); break;
+    case "eliminatoria": t = L({es:"Eliminatoria",en:"Knockout"}); break;
+    case "preliminar": t = L({es:`Combates preliminares para un cuadro de ${e.cuadro}`,en:`Preliminary fights for a bracket of ${e.cuadro}`}); break;
+    default: t = e.tipo;
+  }
+  return `${t} · ${textoOrden(e.orden)}`;
+}
+const ESTADOS = {inscripcion:{es:"Inscripción",en:"Registration"},enCurso:{es:"En curso",en:"In progress"},terminada:{es:"Terminada",en:"Finished"}};
+const fechaReal = f => { if (!f) return ""; const [a, m, d] = f.split("-"); return d ? `${d}/${m}/${a}` : f; };
+const porTipo = e => e && ["liga","grupos","suizo"].includes(e.tipo);
+
+// Tabla de un grupo, como Motor.Tabla del editor: puntos, victorias, KO, diferencia de vida, orden del sorteo.
+function tablaGrupo(cfg, ej, g){
+  const ids = (ej.grupos[g] || []).filter(x => x), f = {};
+  ids.forEach((id, i) => f[id] = {id, j:0, g:0, e:0, p:0, ko:0, vida:0, pts:0, orden:i});
+  for (const x of (ej.rondas || []).flat().filter(x => (x.grupo || 0) === g)){
+    if (x.a == null || x.b == null){ const solo = x.a ?? x.b; if (f[solo]) { f[solo].g++; f[solo].pts += cfg.puntosVictoria ?? 3; } continue; }
+    if (!x.ganador || !f[x.a] || !f[x.b]) continue;
+    const A = f[x.a], B = f[x.b], d = (x.vidaA || 0) - (x.vidaB || 0);
+    A.j++; B.j++; A.vida += d; B.vida -= d;
+    if (x.ganador === "empate"){ A.e++; B.e++; A.pts += cfg.puntosEmpate ?? 1; B.pts += cfg.puntosEmpate ?? 1; continue; }
+    const [G, P] = x.ganador === "a" ? [A, B] : [B, A];
+    G.g++; P.p++; if (x.ko) G.ko++; G.pts += cfg.puntosVictoria ?? 3; P.pts += cfg.puntosDerrota ?? 0;
+  }
+  return Object.values(f).sort((a, b) => b.pts - a.pts || b.g - a.g || b.ko - a.ko || b.vida - a.vida || a.orden - b.orden);
+}
+
+function armarCompetencias(){
+  const div = document.getElementById("pComp");
+  const comps = (window.LIGA && window.LIGA.competenciasLiga) || [];
+  document.getElementById("pestanaComp").classList.toggle("hidden", !comps.length);
+  if (!comps.length){ div.innerHTML = ""; return; }
+  const nombreDe = (inst, id) => {
+    if (id == null) return `<span class="vacio">${L({es:"vacío",en:"empty"})}</span>`;
+    const p = (inst.participantes || []).find(p => p.boveda === id);
+    return p ? `${esc(p.nombre)}${p.entrenador ? ` <span class="note">(${esc(p.entrenador)})</span>` : ""}` : esc(id);
+  };
+  const resultado = (inst, x) => x.a == null || x.b == null ? L({es:"pasa sin pelear",en:"goes through without fighting"})
+    : !x.ganador ? L({es:"por jugar",en:"to play"})
+    : x.ganador === "empate" ? L({es:`empate (${x.vidaA ?? "?"}% / ${x.vidaB ?? "?"}%)`,en:`draw (${x.vidaA ?? "?"}% / ${x.vidaB ?? "?"}%)`})
+    : L({es:`gana ${nombreDe(inst, x.ganador === "a" ? x.a : x.b)}${x.ko ? " por KO" : ""} (${x.vidaA ?? "?"}% / ${x.vidaB ?? "?"}%)`,
+         en:`${nombreDe(inst, x.ganador === "a" ? x.a : x.b)} wins${x.ko ? " by KO" : ""} (${x.vidaA ?? "?"}% / ${x.vidaB ?? "?"}%)`});
+
+  // Ranking de entrenadores: los puntos que otorga cada competencia a su campeón y subcampeón.
+  const ranking = {};
+  for (const c of comps) for (const k of c.campeones || []){
+    const sumar = (e, pts, que) => { if (!e) return; const r = ranking[e] ||= {e, pts:0, tit:[], sub:0}; r.pts += pts; if (que) r.tit.push(`${c.nombre} ${k.anio}`); else r.sub++; };
+    sumar(k.entrenador, c.puntos?.campeon ?? 2, true);
+    if (k.subcampeon) sumar(k.subcampeon.entrenador, c.puntos?.subcampeon ?? 1, false);
+  }
+  let h = `<section><h2>🏆 ${L({es:"Competencias",en:"Competitions"})}</h2><p class="lead">${L({es:"Las competencias de la liga: cada una se juega una vez por año del juego. Abajo están las instancias, de la más nueva a la más vieja (por fecha real y año).",
+    en:"The league's competitions: each one is played once per game year. Below are the instances, newest first (by real date and year)."})}</p>`;
+  const rk = Object.values(ranking).sort((a, b) => b.pts - a.pts || b.tit.length - a.tit.length);
+  if (rk.length) h += `<h3>${L({es:"Ranking de entrenadores",en:"Trainer ranking"})}</h3><div class="tablewrap" style="max-width:820px"><table><thead><tr><th>#</th><th>${L({es:"Entrenador",en:"Trainer"})}</th><th class="num">${L({es:"Puntos",en:"Points"})}</th><th>${L({es:"Títulos",en:"Titles"})}</th><th class="num">${L({es:"Subcampeonatos",en:"Runner-ups"})}</th></tr></thead><tbody>` +
+    rk.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.e)}</b></td><td class="num">${r.pts}</td><td>${r.tit.map(esc).join(", ") || "–"}</td><td class="num">${r.sub}</td></tr>`).join("") + `</tbody></table></div>`;
+
+  // Cada competencia: configuración y campeones históricos.
+  h += `<h3>${L({es:"Las competencias",en:"The competitions"})}</h3><div class="grid">`;
+  for (const c of [...comps].sort((a, b) => a.nombre.localeCompare(b.nombre))){
+    const reqs = [...(c.exportadoDelAnio !== false ? [L({es:"Venir de un exportado del año de la instancia",en:"Come from an export of the instance's year"})] : []), ...(c.requisitos || []).map(r => textoRequisito(r, c))];
+    h += `<article class="card"><h3>${esc(c.nombre)}${c.rango ? ` <span class="rk">${esc(c.rango)}</span>` : ""}</h3>` +
+      (c.descripcion ? `<p class="note" style="margin:0">${esc(c.descripcion).replace(/\n/g, "<br>")}</p>` : "") +
+      `<ul class="datos"><li><span>${L({es:"Requisitos",en:"Requirements"})}</span><span>${reqs.length ? reqs.map(esc).join("<br>") : L({es:"ninguno",en:"none"})}</span></li>` +
+      `<li><span>${L({es:"Formato",en:"Format"})}</span><span>${(c.etapas || []).map((e, i) => `${(c.etapas.length > 1 ? `${i + 1}. ` : "")}${esc(textoEtapa(e))}`).join("<br>")}</span></li>` +
+      `<li><span>${L({es:"Cupo",en:"Spots"})}</span><span>${c.maxParticipantes || 20}</span></li>` +
+      `<li><span>${L({es:"Otorga",en:"Awards"})}</span><span>${L({es:`campeón ${c.puntos?.campeon ?? 2} puntos, subcampeón ${c.puntos?.subcampeon ?? 1}`,en:`champion ${c.puntos?.campeon ?? 2} points, runner-up ${c.puntos?.subcampeon ?? 1}`})}</span></li>` +
+      `<li><span>${L({es:"Campeones",en:"Champions"})}</span><span>${(c.campeones || []).length ? [...c.campeones].sort((a, b) => b.anio - a.anio).map(k => `<b>${k.anio}</b> ${esc(k.nombre)}${k.entrenador ? ` (${esc(k.entrenador)})` : ""}`).join("<br>") : L({es:"todavía ninguno",en:"none yet"})}</span></li></ul></article>`;
+  }
+  h += `</div>`;
+
+  // Las instancias: por fecha real (las que no tienen van al final) y año, de la más nueva a la más vieja.
+  const insts = comps.flatMap(c => (c.instancias || []).map(i => ({c, i})))
+    .sort((x, y) => (y.i.fechaReal || "").localeCompare(x.i.fechaReal || "") || y.i.anio - x.i.anio || x.c.nombre.localeCompare(y.c.nombre));
+  h += `<h3>${L({es:"Instancias",en:"Instances"})}</h3>`;
+  insts.forEach(({c, i}, n) => {
+    h += `<details class="inst" id="comp-${n}"${i.estado === "enCurso" ? " open" : ""}><summary><b>${esc(c.nombre)} ${i.anio}</b>` +
+      `<span class="estado ${esc(i.estado)}">${L(ESTADOS[i.estado] || i.estado)}</span>` +
+      (i.fechaReal ? `<span class="note">📅 ${fechaReal(i.fechaReal)}</span>` : "") +
+      (i.estado === "terminada" ? `<span class="note">🏆 ${nombreDe(i, i.campeon)}</span>` : "") +
+      `<span class="note">${(i.participantes || []).length} ${L({es:"participantes",en:"participants"})}</span></summary><div class="cuerpo">`;
+    if (i.estado === "terminada")
+      h += `<div class="podio"><span>🏆 ${L({es:"Campeón",en:"Champion"})}: <b>${nombreDe(i, i.campeon)}</b></span><span>🥈 ${L({es:"Subcampeón",en:"Runner-up"})}: <b>${nombreDe(i, i.subcampeon)}</b></span></div>`;
+    (i.etapas || []).forEach((ej, e) => {
+      const cfg = (c.etapas || [])[e] || {};
+      if ((i.etapas.length > 1)) h += `<h4>${L({es:`Etapa ${e + 1}`,en:`Stage ${e + 1}`})}: ${esc(textoEtapa(cfg))}</h4>`;
+      if (cfg.tipo === "eliminatoria") h += cuadroHtml(i, ej, nombreDe);
+      else {
+        if (porTipo(cfg)) ej.grupos.forEach((_, g) => {
+          const t = tablaGrupo(cfg, ej, g);
+          h += `${cfg.tipo === "grupos" ? `<h4>${L({es:"Grupo",en:"Group"})} ${String.fromCharCode(65 + g)}</h4>` : ""}<div class="tablewrap" style="max-width:820px"><table><thead><tr><th>#</th><th>${L({es:"Monstruo",en:"Monster"})}</th>` +
+            `<th class="num">J</th><th class="num">G</th><th class="num">E</th><th class="num">P</th><th class="num">KO</th><th class="num">${L({es:"Vida",en:"Life"})}</th><th class="num">Pts</th></tr></thead><tbody>` +
+            t.map((f, k) => `<tr${(ej.clasificados || []).includes(f.id) && e < c.etapas.length - 1 ? ' class="pasa"' : ""}><td>${k + 1}</td><td>${nombreDe(i, f.id)}</td><td class="num">${f.j}</td><td class="num">${f.g}</td><td class="num">${f.e}</td>` +
+              `<td class="num">${f.p}</td><td class="num">${f.ko}</td><td class="num">${f.vida > 0 ? "+" : ""}${f.vida}</td><td class="num"><b>${f.pts}</b></td></tr>`).join("") + `</tbody></table></div>`;
+        });
+        if (cfg.tipo === "preliminar" && (ej.directos || []).length)
+          h += `<p class="note">${L({es:"Entran directo al cuadro",en:"Straight into the bracket"})}: ${ej.directos.map(id => nombreDe(i, id)).join(", ")}</p>`;
+        if ((ej.rondas || []).length)
+          h += `<div class="tablewrap" style="max-width:820px"><table><thead><tr><th>${L({es:cfg.tipo === "preliminar" ? "Combate" : "Jornada",en:cfg.tipo === "preliminar" ? "Fight" : "Matchday"})}</th>${cfg.tipo === "grupos" ? `<th>${L({es:"Grupo",en:"Group"})}</th>` : ""}<th>A</th><th>B</th><th>${L({es:"Resultado",en:"Result"})}</th></tr></thead><tbody>` +
+            ej.rondas.flatMap((r, k) => r.map((x, j) => `<tr><td>${cfg.tipo === "preliminar" ? j + 1 : k + 1}</td>${cfg.tipo === "grupos" ? `<td>${String.fromCharCode(65 + (x.grupo || 0))}</td>` : ""}<td>${nombreDe(i, x.a)}</td><td>${nombreDe(i, x.b)}</td><td>${resultado(i, x)}</td></tr>`)).join("") + `</tbody></table></div>`;
+      }
+    });
+    if ((i.participantes || []).length)
+      h += `<h4>${L({es:"Participantes",en:"Participants"})}</h4><p>${i.participantes.map(p => `${esc(p.nombre)}${p.entrenador ? ` <span class="note">(${esc(p.entrenador)})</span>` : ""}`).join(", ")}</p>`;
+    if ((i.descalificados || []).length)
+      h += `<h4>${L({es:"Descalificados",en:"Disqualified"})}</h4><ul>${i.descalificados.map(p => `<li><b>${esc(p.nombre)}</b>${p.entrenador ? ` (${esc(p.entrenador)})` : ""}: ${esc(p.motivo || "")}</li>`).join("")}</ul>`;
+    h += `</div></details>`;
+  });
+  div.innerHTML = h + `</section>`;
+}
+
+// El cuadro de una eliminatoria: una columna por ronda; las rondas que faltan quedan "por definir".
+function cuadroHtml(inst, ej, nombreDe){
+  const tam = (ej.grupos[0] || []).length;
+  if (tam < 2) return "";
+  const rondas = [];
+  for (let n = tam / 2, r = 0; n >= 1; n /= 2, r++) rondas.push(ej.rondas[r] || Array.from({length:n}, () => null));
+  const nombreRonda = q => q === 2 ? L({es:"Final",en:"Final"}) : q === 4 ? L({es:"Semifinal",en:"Semifinal"}) : q === 8 ? L({es:"Cuartos",en:"Quarterfinals"}) : q === 16 ? L({es:"Octavos",en:"Round of 16"}) : L({es:`${q} participantes`,en:`${q} entrants`});
+  const lado = (x, quien) => {
+    if (!x) return `<div class="vacio">${L({es:"por definir",en:"to be decided"})}</div>`;
+    const id = x[quien], gana = x.ganador === quien || (x.a == null || x.b == null) && id != null;
+    const vida = x.ganador && x.a != null && x.b != null ? `<span class="note">${x[quien === "a" ? "vidaA" : "vidaB"] ?? "?"}%${gana && x.ko ? " KO" : ""}</span>` : "";
+    return `<div class="${gana ? "gana" : ""}"><span>${nombreDe(inst, id)}</span>${vida}</div>`;
+  };
+  return `<div class="cuadro">` + rondas.map((r, k) => `<div class="col"><div class="note">${nombreRonda(tam >> k)}</div>` +
+    r.map(x => `<div class="cmb">${lado(x, "a")}${lado(x, "b")}</div>`).join("") + `</div>`).join("") + `</div>`;
+}
+
 // ---------- Límites de edad (Rivales Kokemon) ----------
 // Cada rank tiene una edad máxima para una especie de vida típica (AgeReferenceLifespan semanas). Cada especie la
 // estira o acorta según cuánto vive: modificador = vida ÷ referencia, de a 0,05. La vida es la de la sub-raza
@@ -1383,10 +1578,11 @@ function armarEdades(){
 // Pestañas: Guía (todo lo de siempre) y Liga (solo si hay datos de la liga).
 let PESTANA = "guia";
 function ponerPestana(p){
-  PESTANA = window.LIGA && p === "liga" ? "liga" : "guia";
+  PESTANA = window.LIGA && p === "liga" ? "liga" : hayCompetencias() && p === "comp" ? "comp" : "guia";
   document.documentElement.dataset.pestana = PESTANA;
   document.getElementById("pGuia").classList.toggle("hidden", PESTANA !== "guia");
   document.getElementById("pLiga").classList.toggle("hidden", PESTANA !== "liga");
+  document.getElementById("pComp").classList.toggle("hidden", PESTANA !== "comp");
   document.querySelectorAll(".pestana").forEach(b => b.setAttribute("aria-selected", b.dataset.p === PESTANA));
 }
 
@@ -1441,6 +1637,7 @@ function ponerIdioma(i){
   document.getElementById("tema").title = L({es:"Cambiar tema",en:"Change theme"});
   armar();
   armarLiga();
+  armarCompetencias();
   armarEdades();
   aplicarConfig(document);
   restaurarAbiertas();

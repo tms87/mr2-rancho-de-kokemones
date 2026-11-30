@@ -27,7 +27,7 @@ public sealed partial class Ventana
 
     private TabPage PestanaCompetencias()
     {
-        var p = new TabPage(T("Competencias", "Competitions")) { Name = "competencias" };
+        var p = new TabPage(T("Ranuras VS", "VS slots")) { Name = "competencias" };
         var t = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3, Padding = new Padding(6) };
         t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52));
         t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48));
