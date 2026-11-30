@@ -171,6 +171,21 @@ public static class Motor
     }
 
     /// <summary>
+    ///     Carga un resultado a partir de los % de vida finales: gana el que termina con más vida, es KO si el que pierde
+    ///     termina en 0 %, y con la misma vida es empate (solo en etapas por puntos). Devuelve el error, o null.
+    /// </summary>
+    public static string? ResultadoPorVida(Competencia c, Instancia inst, int etapa, int ronda, int combate, int vidaA, int vidaB,
+        Random rng, Func<string, Ficha?> fichaDe)
+    {
+        if (vidaA is < 0 or > 100 || vidaB is < 0 or > 100) return T("La vida final va de 0 a 100 %.", "Final life goes from 0 to 100%.");
+        var ganador = vidaA > vidaB ? "a" : vidaB > vidaA ? "b" : "empate";
+        if (ganador == "empate" && etapa >= 0 && etapa < c.Etapas.Count && !c.Etapas[etapa].PorPuntos)
+            return T("Misma vida: en una eliminatoria no hay empates. Revisá los porcentajes.", "Same life: there are no draws in a knockout. Check the percentages.");
+        var ko = ganador != "empate" && Math.Min(vidaA, vidaB) == 0;
+        return Resultado(c, inst, etapa, ronda, combate, ganador, ko, vidaA, vidaB, rng, fichaDe);
+    }
+
+    /// <summary>
     ///     Carga (o borra, con ganador null) el resultado de un combate. No deja cambiar un resultado que ya decidió lo
     ///     que vino después (la ronda o la etapa siguiente). Devuelve el error, o null.
     /// </summary>

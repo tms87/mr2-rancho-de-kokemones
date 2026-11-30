@@ -28,8 +28,7 @@ public sealed partial class Ventana
     private Control[] _kReqCampos = [];
 
     // Resultado de un combate
-    private RadioButton _kGanaA = null!, _kGanaB = null!, _kEmpate = null!;
-    private CheckBox _kKo = null!;
+    private Label _kVidaEtiquetaA = null!, _kVidaEtiquetaB = null!;
     private NumericUpDown _kVidaA = null!, _kVidaB = null!;
     private Label _kCombateElegido = null!;
 
@@ -433,9 +432,10 @@ public sealed partial class Ventana
     private TabPage PaginaCombates()
     {
         var p = new TabPage(T("Combates", "Fights"));
-        var t = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3 };
+        var t = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 4 };
         t.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         t.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        t.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         t.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _kEtapaVer = Combo([]);
         _kEtapaVer.Width = 320;
@@ -445,16 +445,15 @@ public sealed partial class Ventana
         _kCombates.SelectionChanged += (_, _) => ElegirCombate();
         t.Controls.Add(_kCombates);
         _kCombateElegido = new Label { AutoSize = true, Margin = new Padding(3, 7, 9, 3), Font = new Font(Font, FontStyle.Bold) };
-        _kGanaA = new RadioButton { AutoSize = true, Text = T("gana A", "A wins"), Margin = new Padding(3, 6, 3, 3) };
-        _kGanaB = new RadioButton { AutoSize = true, Text = T("gana B", "B wins"), Margin = new Padding(3, 6, 3, 3) };
-        _kEmpate = new RadioButton { AutoSize = true, Text = T("empate", "draw"), Margin = new Padding(3, 6, 3, 3) };
-        _kKo = new CheckBox { AutoSize = true, Text = "KO", Margin = new Padding(9, 6, 3, 3) };
+        // Solo se cargan los % de vida finales: gana el que termina con más; KO si el que pierde termina en 0.
         _kVidaA = Numero(0, 100, 0, 50);
         _kVidaB = Numero(0, 100, 0, 50);
-        var ganador = new FlowLayoutPanel { AutoSize = true, Margin = Padding.Empty };
-        ganador.Controls.AddRange([_kGanaA, _kGanaB, _kEmpate]);
-        t.Controls.Add(Renglon(_kCombateElegido, ganador, _kKo, Etiqueta(T("vida final A %", "final life A %")), _kVidaA, Etiqueta(T("B %", "B %")), _kVidaB,
+        _kVidaEtiquetaA = Etiqueta(T("vida final A %", "final life A %"));
+        _kVidaEtiquetaB = Etiqueta(T("vida final B %", "final life B %"));
+        t.Controls.Add(Renglon(_kCombateElegido, _kVidaEtiquetaA, _kVidaA, _kVidaEtiquetaB, _kVidaB,
             Boton(T("Cargar resultado", "Save result"), CargarResultado), Boton(T("Borrar resultado", "Clear result"), BorrarResultado)));
+        t.Controls.Add(new Label { AutoSize = true, ForeColor = Color.DimGray, Margin = new Padding(3, 2, 3, 3), Text = T("Gana el que termina con más vida; si el que pierde queda en 0 %, es KO. Misma vida: empate (solo en etapas por puntos).",
+            "The one ending with more life wins; if the loser ends at 0%, it's a KO. Same life: draw (only in points stages).") });
         p.Controls.Add(t);
         return p;
     }
@@ -1087,14 +1086,8 @@ public sealed partial class Ventana
         if (e >= inst.Etapas.Count || r >= inst.Etapas[e].Rondas.Count || k >= inst.Etapas[e].Rondas[r].Count) return;
         var x = inst.Etapas[e].Rondas[r][k];
         _kCombateElegido.Text = x.Vacio ? T("Sin rival: pasa solo.", "No opponent: goes through alone.") : $"{NombreDe(inst, x.A)}  vs  {NombreDe(inst, x.B)}";
-        _kGanaA.Text = T($"gana {inst.Participante(x.A)?.Nombre ?? "A"}", $"{inst.Participante(x.A)?.Nombre ?? "A"} wins");
-        _kGanaB.Text = T($"gana {inst.Participante(x.B)?.Nombre ?? "B"}", $"{inst.Participante(x.B)?.Nombre ?? "B"} wins");
-        _kEmpate.Visible = _kComp?.Etapas.ElementAtOrDefault(e)?.PorPuntos == true;
-        _kGanaA.Checked = x.Ganador == "a";
-        _kGanaB.Checked = x.Ganador == "b";
-        _kEmpate.Checked = x.Ganador == "empate";
-        if (x.Ganador == null) { _kGanaA.Checked = _kGanaB.Checked = _kEmpate.Checked = false; }
-        _kKo.Checked = x.Ko;
+        _kVidaEtiquetaA.Text = T($"vida final {inst.Participante(x.A)?.Nombre ?? "A"} %", $"final life {inst.Participante(x.A)?.Nombre ?? "A"} %");
+        _kVidaEtiquetaB.Text = T($"vida final {inst.Participante(x.B)?.Nombre ?? "B"} %", $"final life {inst.Participante(x.B)?.Nombre ?? "B"} %");
         _kVidaA.Value = x.VidaA ?? 0;
         _kVidaB.Value = x.VidaB ?? 0;
     }
@@ -1102,15 +1095,14 @@ public sealed partial class Ventana
     private void CargarResultado()
     {
         if (_kComp == null || InstanciaElegida is not { } inst || _kCombates.CurrentRow?.Tag is not ValueTuple<int, int, int> pos) { AvisarI(T("Elegí un combate.", "Pick a fight.")); return; }
-        var ganador = _kGanaA.Checked ? "a" : _kGanaB.Checked ? "b" : _kEmpate.Checked && _kEmpate.Visible ? "empate" : null;
-        if (ganador == null) { AvisarI(T("Elegí quién ganó.", "Pick who won.")); return; }
         var (e, r, k) = pos;
         var estadoAntes = inst.Estado;
         var etapasAntes = inst.Etapas.Count;
-        if (Motor.Resultado(_kComp, inst, e, r, k, ganador, _kKo.Checked, (int)_kVidaA.Value, (int)_kVidaB.Value, _kAzar, FichaDe) is { } error) { AvisarI(error); return; }
+        if (Motor.ResultadoPorVida(_kComp, inst, e, r, k, (int)_kVidaA.Value, (int)_kVidaB.Value, _kAzar, FichaDe) is { } error) { AvisarI(error); return; }
         if (!GuardarInstancias()) return;
         var x = inst.Etapas[e].Rondas[r][k];
-        var aviso = T($"Resultado cargado: {NombreDe(inst, x.IdGanador)}{(ganador == "empate" ? " empata" : " gana")}.", $"Result saved: {NombreDe(inst, x.IdGanador)}{(ganador == "empate" ? " draws" : " wins")}.");
+        var aviso = x.Ganador == "empate" ? T($"Resultado cargado: empate ({x.VidaA}% / {x.VidaB}%).", $"Result saved: draw ({x.VidaA}% / {x.VidaB}%).")
+            : T($"Resultado cargado: gana {NombreDe(inst, x.IdGanador)}{(x.Ko ? " por KO" : "")}.", $"Result saved: {NombreDe(inst, x.IdGanador)} wins{(x.Ko ? " by KO" : "")}.");
         if (inst.Estado == "terminada" && estadoAntes != "terminada")
         {
             aviso = T($"¡Terminó! Campeón: {NombreDe(inst, inst.Campeon)}. Subcampeón: {NombreDe(inst, inst.Subcampeon)}.",

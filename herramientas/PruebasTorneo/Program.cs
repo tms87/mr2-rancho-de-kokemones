@@ -260,6 +260,24 @@ Prueba("eliminatoria: no hay empates y no se cambia un ganador que ya pasó", ()
     Si(Motor.Resultado(c, i, 0, 0, 0, "a", true, 45, 5, rng, id => fichas.GetValueOrDefault(id)) != null, "KO con el perdedor vivo");
 });
 
+Prueba("resultado por vida: gana el de más vida, KO si el perdedor queda en 0, igual es empate", () =>
+{
+    var (c, i, fichas) = Armar([new Etapa { Tipo = "liga" }], 4);
+    var rng = new Random(2);
+    Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id));
+    var r0 = i.Etapas[0].Rondas[0];
+    Igual(null, Motor.ResultadoPorVida(c, i, 0, 0, 0, 0, 35, rng, id => fichas.GetValueOrDefault(id)));
+    Igual("b", r0[0].Ganador); Igual(true, r0[0].Ko, "KO con 0");
+    Igual(null, Motor.ResultadoPorVida(c, i, 0, 0, 1, 20, 20, rng, id => fichas.GetValueOrDefault(id)));
+    Igual("empate", r0[1].Ganador); Igual(false, r0[1].Ko);
+    Igual(null, Motor.ResultadoPorVida(c, i, 0, 0, 0, 60, 10, rng, id => fichas.GetValueOrDefault(id)));
+    Igual("a", r0[0].Ganador); Igual(false, r0[0].Ko, "sin KO si el perdedor sigue vivo");
+    var (c2, i2, f2) = Armar([new Etapa { Tipo = "eliminatoria" }], 4);
+    Motor.Iniciar(c2, i2, rng, id => f2.GetValueOrDefault(id));
+    Si(Motor.ResultadoPorVida(c2, i2, 0, 0, 0, 50, 50, rng, id => f2.GetValueOrDefault(id)) != null, "empate en eliminatoria");
+    Igual(null, i2.Etapas[0].Rondas[0][0].Ganador, "no se cargó");
+});
+
 Prueba("preliminares: los últimos por el criterio juegan, los primeros entran directo", () =>
 {
     var (c, i, fichas) = Armar([new Etapa { Tipo = "preliminar", Cuadro = 16, Orden = new Orden { Tipo = "criterio", Criterio = "poder" } }, new Etapa { Tipo = "eliminatoria" }], 20);
