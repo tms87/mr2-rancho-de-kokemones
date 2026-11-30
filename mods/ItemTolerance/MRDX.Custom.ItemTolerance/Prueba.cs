@@ -23,6 +23,39 @@ public unsafe partial class Mod
     private static readonly uint[] ConsumiblesPrueba = [59, 59, 35, 35, 23, 23, 15, 32, 38, 68, 136, 58];
     private readonly Stopwatch _pruebaConsumiblesReloj = new();
 
+    private long _ultimoControlConsumibles;
+    private bool _consumiblesPuestos;
+
+    /// <summary>
+    ///     El juego pone el inventario de la grabación un rato después de cargarla (en la prueba de reacciones, el
+    ///     inventario escrito a los 3 s se perdía). Desde los 3 s y hasta los 60 s, cada medio segundo: si el inventario
+    ///     no es el de la prueba, se vuelve a poner (con los stats). Después ya no se toca.
+    /// </summary>
+    private void SeguirPruebaConsumibles()
+    {
+        if (!_pruebaConsumiblesReloj.IsRunning) return;
+        var ms = _pruebaConsumiblesReloj.ElapsedMilliseconds;
+        if (ms > 60000)
+        {
+            _pruebaConsumiblesReloj.Reset();
+            Log(_consumiblesPuestos
+                ? "Prueba de consumibles: lista. Ya se puede guardar la partida para repetirla."
+                : "Prueba de consumibles: no se pudo poner el inventario.", _consumiblesPuestos ? Color.LightGreen : Color.Red);
+            return;
+        }
+
+        if (ms < 3000 || ms - _ultimoControlConsumibles < 500) return;
+        _ultimoControlConsumibles = ms;
+        var inv = Inventario;
+        var esLaPrueba = true;
+        for (var i = 0; i < Lugares; i++)
+            if (inv[i] != (i < ConsumiblesPrueba.Length ? ConsumiblesPrueba[i] : Vacio)) esLaPrueba = false;
+        if (esLaPrueba) return;
+        if (_consumiblesPuestos) Log($"Prueba de consumibles: el juego cambió el inventario a los {ms / 1000.0:0.0} s; se vuelve a poner.", Color.Orange);
+        PrepararPruebaConsumibles();
+        _consumiblesPuestos = true;
+    }
+
     private void PrepararPruebaConsumibles()
     {
         var inv = Inventario;
@@ -40,7 +73,7 @@ public unsafe partial class Mod
         }
 
         Log($"Prueba de consumibles: inventario: {string.Join(", ", ConsumiblesPrueba.Select(id => $"#{id} {Objetos.NombreDe((int)id)}"))}. " +
-            "Dar uno por semana y guardar la partida si se quiere repetir.", Color.Orange);
+            "Esperar el aviso de \"lista\" (1 minuto) antes de dar objetos o guardar.", Color.Orange);
     }
 
     private bool EsRanuraCompetencia => int.TryParse(_slot, out var s) && s is >= 7 and <= 13;

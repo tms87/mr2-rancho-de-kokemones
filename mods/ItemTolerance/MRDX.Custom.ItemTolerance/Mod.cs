@@ -268,11 +268,7 @@ public partial class Mod : ModBase
             PrepararPrueba();
         }
 
-        if (_pruebaConsumiblesReloj.IsRunning && _pruebaConsumiblesReloj.ElapsedMilliseconds > 3000)
-        {
-            _pruebaConsumiblesReloj.Reset();
-            PrepararPruebaConsumibles();
-        }
+        SeguirPruebaConsumibles();
 
         if (_pruebaComidaReloj.IsRunning && _pruebaComidaReloj.ElapsedMilliseconds > 3000)
         {
@@ -602,7 +598,12 @@ public partial class Mod : ModBase
             if (_config.PruebaObjetos && EsRanuraCompetencia) _pruebaReloj.Restart();
             if (_config.PruebaComidas > 0 && EsRanuraCompetencia) _pruebaComidaReloj.Restart();
             if (_config.PruebaReacciones && EsRanuraCompetencia) _pruebaReaccionReloj.Restart();
-            if (_config.PruebaConsumibles && EsRanuraCompetencia) _pruebaConsumiblesReloj.Restart();
+            if (_config.PruebaConsumibles && EsRanuraCompetencia)
+            {
+                _consumiblesPuestos = false;
+                _ultimoControlConsumibles = 0;
+                _pruebaConsumiblesReloj.Restart();
+            }
         }
         catch (Exception e)
         {
