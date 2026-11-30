@@ -224,6 +224,8 @@ Prueba("puntos por KO: 4 victoria KO, 3 victoria, 2 empate, 1 derrota, 0 derrota
     Igual(null, Motor.Resultado(c, i, 0, 0, 1, "empate", false, 30, 30, rng, id => fichas.GetValueOrDefault(id)));
     var t = Motor.Tabla(c.Etapas[0], ej, 0).ToDictionary(f => f.Id, f => f.Puntos);
     Igual(4, t[x0.A!], "victoria por KO"); Igual(0, t[x0.B!], "derrota por KO");
+    var filas = Motor.Tabla(c.Etapas[0], ej, 0).ToDictionary(f => f.Id);
+    Igual(1, filas[x0.A!].Kos, "KO dados"); Igual(1, filas[x0.B!].KosRecibidos, "KO recibidos"); Igual(0, filas[x0.A!].KosRecibidos, "sin KO recibidos");
     Igual(2, t[x1.A!], "empate"); Igual(2, t[x1.B!], "empate");
     var x2 = ej.Rondas[1][0];
     Igual(null, Motor.Resultado(c, i, 0, 1, 0, "b", false, 20, 50, rng, id => fichas.GetValueOrDefault(id)));

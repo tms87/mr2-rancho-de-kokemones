@@ -1,7 +1,7 @@
 namespace EditorKokemon.Torneo;
 
 /// <summary>Una fila de la tabla de una etapa por puntos.</summary>
-public sealed record FilaTabla(string Id, int Jugados, int Ganados, int Empatados, int Perdidos, int Kos, int DifVida, int Puntos);
+public sealed record FilaTabla(string Id, int Jugados, int Ganados, int Empatados, int Perdidos, int Kos, int DifVida, int Puntos, int KosRecibidos = 0);
 
 /// <summary>
 ///     La ejecución de una instancia: el sorteo de cada etapa, la carga de resultados, las tablas y los campeones.
@@ -257,7 +257,7 @@ public static class Motor
     public static List<FilaTabla> Tabla(Etapa cfg, EtapaJugada ej, int grupo)
     {
         var ids = ej.Grupos.ElementAtOrDefault(grupo)?.Where(x => x != null).Select(x => x!).ToList() ?? [];
-        var filas = ids.ToDictionary(id => id, id => new int[7]); // J G E P KO difVida puntos
+        var filas = ids.ToDictionary(id => id, id => new int[8]); // J G E P KO difVida puntos KOrecibidos
         foreach (var x in ej.Rondas.SelectMany(r => r).Where(x => x.Grupo == grupo))
         {
             if (x.Vacio)
@@ -282,12 +282,12 @@ public static class Motor
 
             var (g, p) = x.Ganador == "a" ? (a, b) : (b, a);
             g[1]++; p[3]++;
-            if (x.Ko) g[4]++;
+            if (x.Ko) { g[4]++; p[7]++; }
             g[6] += cfg.PuntosGanador(x.Ko);
             p[6] += cfg.PuntosPerdedor(x.Ko);
         }
 
-        return ids.Select((id, orden) => (Fila: new FilaTabla(id, filas[id][0], filas[id][1], filas[id][2], filas[id][3], filas[id][4], filas[id][5], filas[id][6]), Orden: orden))
+        return ids.Select((id, orden) => (Fila: new FilaTabla(id, filas[id][0], filas[id][1], filas[id][2], filas[id][3], filas[id][4], filas[id][5], filas[id][6], filas[id][7]), Orden: orden))
             .OrderByDescending(t => t.Fila.Puntos).ThenByDescending(t => t.Fila.Ganados).ThenByDescending(t => t.Fila.Kos)
             .ThenByDescending(t => t.Fila.DifVida).ThenBy(t => t.Orden)
             .Select(t => t.Fila).ToList();

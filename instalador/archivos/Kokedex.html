@@ -1451,7 +1451,7 @@ const porTipo = e => e && ["liga","grupos","suizo"].includes(e.tipo);
 // Tabla de un grupo, como Motor.Tabla del editor: puntos, victorias, KO, diferencia de vida, orden del sorteo.
 function tablaGrupo(cfg, ej, g){
   const ids = (ej.grupos[g] || []).filter(x => x), f = {};
-  ids.forEach((id, i) => f[id] = {id, j:0, g:0, e:0, p:0, ko:0, vida:0, pts:0, orden:i});
+  ids.forEach((id, i) => f[id] = {id, j:0, g:0, e:0, p:0, ko:0, kor:0, vida:0, pts:0, orden:i});
   for (const x of (ej.rondas || []).flat().filter(x => (x.grupo || 0) === g)){
     if (x.a == null || x.b == null){ const solo = x.a ?? x.b; if (f[solo]) { f[solo].g++; f[solo].pts += cfg.puntosVictoria ?? 3; } continue; }
     if (!x.ganador || !f[x.a] || !f[x.b]) continue;
@@ -1459,7 +1459,7 @@ function tablaGrupo(cfg, ej, g){
     A.j++; B.j++; A.vida += d; B.vida -= d;
     if (x.ganador === "empate"){ A.e++; B.e++; A.pts += cfg.puntosEmpate ?? 1; B.pts += cfg.puntosEmpate ?? 1; continue; }
     const [G, P] = x.ganador === "a" ? [A, B] : [B, A];
-    G.g++; P.p++; if (x.ko) G.ko++;
+    G.g++; P.p++; if (x.ko) { G.ko++; P.kor++; }
     G.pts += x.ko ? cfg.puntosVictoriaKo ?? cfg.puntosVictoria ?? 3 : cfg.puntosVictoria ?? 3;
     P.pts += x.ko ? cfg.puntosDerrotaKo ?? cfg.puntosDerrota ?? 0 : cfg.puntosDerrota ?? 0;
   }
@@ -1534,9 +1534,9 @@ function armarCompetencias(){
         if (porTipo(cfg)) ej.grupos.forEach((_, g) => {
           const t = tablaGrupo(cfg, ej, g);
           h += `${cfg.tipo === "grupos" ? `<h4>${L({es:"Grupo",en:"Group"})} ${String.fromCharCode(65 + g)}</h4>` : ""}<div class="tablewrap" style="max-width:820px"><table><thead><tr><th>#</th><th>${L({es:"Monstruo",en:"Monster"})}</th>` +
-            `<th class="num">J</th><th class="num">G</th><th class="num">E</th><th class="num">P</th><th class="num">KO</th><th class="num">${L({es:"Vida",en:"Life"})}</th><th class="num">Pts</th></tr></thead><tbody>` +
+            `<th class="num">J</th><th class="num">G</th><th class="num">E</th><th class="num">P</th><th class="num" title="${L({es:"KO dados",en:"KOs given"})}">KO</th><th class="num" title="${L({es:"KO recibidos",en:"KOs taken"})}">${L({es:"KO rec.",en:"KO taken"})}</th><th class="num">${L({es:"Vida",en:"Life"})}</th><th class="num">Pts</th></tr></thead><tbody>` +
             t.map((f, k) => `<tr${(ej.clasificados || []).includes(f.id) && e < c.etapas.length - 1 ? ' class="pasa"' : ""}><td>${k + 1}</td><td>${nombreDe(i, f.id)}</td><td class="num">${f.j}</td><td class="num">${f.g}</td><td class="num">${f.e}</td>` +
-              `<td class="num">${f.p}</td><td class="num">${f.ko}</td><td class="num">${f.vida > 0 ? "+" : ""}${f.vida}</td><td class="num"><b>${f.pts}</b></td></tr>`).join("") + `</tbody></table></div>`;
+              `<td class="num">${f.p}</td><td class="num">${f.ko}</td><td class="num">${f.kor}</td><td class="num">${f.vida > 0 ? "+" : ""}${f.vida}</td><td class="num"><b>${f.pts}</b></td></tr>`).join("") + `</tbody></table></div>`;
         });
         if (cfg.tipo === "preliminar" && (ej.directos || []).length)
           h += `<p class="note">${L({es:"Entran directo al cuadro",en:"Straight into the bracket"})}: ${ej.directos.map(id => nombreDe(i, id)).join(", ")}</p>`;

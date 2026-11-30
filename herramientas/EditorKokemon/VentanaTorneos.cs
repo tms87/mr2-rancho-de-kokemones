@@ -467,7 +467,7 @@ public sealed partial class Ventana
         _kPodio = new Label { AutoSize = true, Margin = new Padding(3, 6, 3, 6), Font = new Font(Font.FontFamily, 11f, FontStyle.Bold), MaximumSize = new Size(800, 0) };
         t.Controls.Add(_kPodio);
         _kTabla = GrillaK(("Etapa", "Stage", 60), ("Grupo", "Group", 55), ("Pos", "Pos", 40), ("Nombre", "Name", 130), ("Entrenador", "Trainer", 90),
-            ("J", "P", 35), ("G", "W", 35), ("E", "D", 35), ("P", "L", 35), ("KO", "KO", 40), ("Vida", "Life", 55), ("Pts", "Pts", 45));
+            ("J", "P", 35), ("G", "W", 35), ("E", "D", 35), ("P", "L", 35), ("KO", "KO", 40), ("KO rec.", "KO taken", 55), ("Vida", "Life", 55), ("Pts", "Pts", 45));
         t.Controls.Add(_kTabla);
         p.Controls.Add(t);
         return p;
@@ -1155,7 +1155,7 @@ public sealed partial class Ventana
                 foreach (var f in Motor.Tabla(cfg, ej, g))
                 {
                     var p = inst.Participante(f.Id);
-                    var i = _kTabla.Rows.Add(e + 1, cfg.Tipo == "grupos" ? ((char)('A' + g)).ToString() : "", pos, p?.Nombre ?? f.Id, p?.Entrenador, f.Jugados, f.Ganados, f.Empatados, f.Perdidos, f.Kos, f.DifVida, f.Puntos);
+                    var i = _kTabla.Rows.Add(e + 1, cfg.Tipo == "grupos" ? ((char)('A' + g)).ToString() : "", pos, p?.Nombre ?? f.Id, p?.Entrenador, f.Jugados, f.Ganados, f.Empatados, f.Perdidos, f.Kos, f.KosRecibidos, f.DifVida, f.Puntos);
                     if (ej.Clasificados?.Contains(f.Id) == true && e < _kComp.Etapas.Count - 1) _kTabla.Rows[i].DefaultCellStyle.BackColor = Color.Honeydew;
                     pos++;
                 }
