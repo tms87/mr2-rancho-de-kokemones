@@ -218,7 +218,7 @@ public sealed partial class Ventana
     {
         public readonly FlowLayoutPanel Panel;
         private readonly ComboBox _tipo, _orden, _criterio, _cuadro;
-        private readonly NumericUpDown _vueltas, _grupos, _rondas, _clasifican, _pv, _pe, _pd;
+        private readonly NumericUpDown _vueltas, _grupos, _rondas, _clasifican, _pvko, _pv, _pe, _pd, _pdko;
         private readonly CheckBox _desc;
         private readonly Control[] _lVueltas, _lGrupos, _lRondas, _lClasifican, _lCuadro, _lPuntos, _lCriterio;
 
@@ -232,7 +232,9 @@ public sealed partial class Ventana
             _rondas = Numero(0, 19, 0, 45);
             _clasifican = Numero(1, 16, 1, 45);
             _cuadro = ComboOpciones(new[] { 2, 4, 8, 16, 32 }.Select(n => new Opcion(n.ToString(), n.ToString())), 50);
+            _pvko = Numero(0, 99, 3, 40);
             _pv = Numero(0, 99, 3, 40);
+            _pdko = Numero(0, 99, 0, 40);
             _pe = Numero(0, 99, 1, 40);
             _pd = Numero(0, 99, 0, 40);
             _orden = ComboOpciones(Orden.Tipos.Select(x => new Opcion(x, Orden.NombreTipo(x))), 300);
@@ -243,7 +245,8 @@ public sealed partial class Ventana
             _lRondas = [Etiqueta(T("rondas (0 = según participantes)", "rounds (0 = by participants)")), _rondas];
             _lClasifican = [Etiqueta(T("pasan", "go through")), _clasifican];
             _lCuadro = [Etiqueta(T("cuadro de", "bracket of")), _cuadro];
-            _lPuntos = [Etiqueta(T("puntos: victoria", "points: win")), _pv, Etiqueta(T("empate", "draw")), _pe, Etiqueta(T("derrota", "loss")), _pd];
+            _lPuntos = [Etiqueta(T("puntos: victoria por KO", "points: KO win")), _pvko, Etiqueta(T("victoria", "win")), _pv, Etiqueta(T("empate", "draw")), _pe,
+                Etiqueta(T("derrota", "loss")), _pd, Etiqueta(T("derrota por KO", "KO loss")), _pdko];
             _lCriterio = [_criterio, _desc];
             Panel = new FlowLayoutPanel { AutoSize = true, WrapContents = true, MaximumSize = new Size(900, 0), Margin = Padding.Empty };
             Panel.Controls.Add(_tipo);
@@ -271,6 +274,8 @@ public sealed partial class Ventana
             _pv.Value = Math.Clamp(e.PuntosVictoria, 0, 99);
             _pe.Value = Math.Clamp(e.PuntosEmpate, 0, 99);
             _pd.Value = Math.Clamp(e.PuntosDerrota, 0, 99);
+            _pvko.Value = Math.Clamp(e.PuntosGanador(true), 0, 99);
+            _pdko.Value = Math.Clamp(e.PuntosPerdedor(true), 0, 99);
             Elegir(_orden, e.Orden.Tipo);
             Elegir(_criterio, e.Orden.Criterio ?? "total");
             _desc.Checked = e.Orden.Descendente;
@@ -289,6 +294,7 @@ public sealed partial class Ventana
             {
                 Tipo = tipo, Vueltas = (int)_vueltas.Value, Grupos = (int)_grupos.Value, Rondas = (int)_rondas.Value, Clasifican = (int)_clasifican.Value,
                 Cuadro = int.Parse(Clave(_cuadro) ?? "16"), PuntosVictoria = (int)_pv.Value, PuntosEmpate = (int)_pe.Value, PuntosDerrota = (int)_pd.Value,
+                PuntosVictoriaKo = (int)_pvko.Value, PuntosDerrotaKo = (int)_pdko.Value,
                 Orden = new Orden { Tipo = Clave(_orden) ?? "aleatorio", Criterio = Clave(_orden) == "criterio" ? Clave(_criterio) : null, Descendente = _desc.Checked }
             };
 

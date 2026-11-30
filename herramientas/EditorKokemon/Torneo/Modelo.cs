@@ -203,6 +203,25 @@ public sealed class Etapa
     [JsonPropertyName("puntosVictoria")] public int PuntosVictoria { get; set; } = 3;
     [JsonPropertyName("puntosEmpate")] public int PuntosEmpate { get; set; } = 1;
     [JsonPropertyName("puntosDerrota")] public int PuntosDerrota { get; set; }
+
+    /// <summary>Puntos por ganar por KO (null: los de una victoria).</summary>
+    [JsonPropertyName("puntosVictoriaKo")] public int? PuntosVictoriaKo { get; set; }
+
+    /// <summary>Puntos por perder por KO (null: los de una derrota).</summary>
+    [JsonPropertyName("puntosDerrotaKo")] public int? PuntosDerrotaKo { get; set; }
+
+    public int PuntosGanador(bool ko) => ko ? PuntosVictoriaKo ?? PuntosVictoria : PuntosVictoria;
+    public int PuntosPerdedor(bool ko) => ko ? PuntosDerrotaKo ?? PuntosDerrota : PuntosDerrota;
+
+    /// <summary>"victoria por KO 4, victoria 3, empate 2, derrota 1, derrota por KO 0".</summary>
+    public string TextoPuntos()
+    {
+        var ko = PuntosVictoriaKo is { } v && v != PuntosVictoria || PuntosDerrotaKo is { } d && d != PuntosDerrota;
+        return ko
+            ? T($"victoria por KO {PuntosGanador(true)}, victoria {PuntosVictoria}, empate {PuntosEmpate}, derrota {PuntosDerrota}, derrota por KO {PuntosPerdedor(true)}",
+                $"KO win {PuntosGanador(true)}, win {PuntosVictoria}, draw {PuntosEmpate}, loss {PuntosDerrota}, KO loss {PuntosPerdedor(true)}")
+            : T($"victoria {PuntosVictoria}, empate {PuntosEmpate}, derrota {PuntosDerrota}", $"win {PuntosVictoria}, draw {PuntosEmpate}, loss {PuntosDerrota}");
+    }
     [JsonPropertyName("orden")] public Orden Orden { get; set; } = new();
 
     public static readonly string[] Tipos = ["liga", "grupos", "suizo", "eliminatoria", "preliminar"];
@@ -221,12 +240,12 @@ public sealed class Etapa
 
     public string Texto() => Tipo switch
     {
-        "liga" => T($"Liga, {(Vueltas == 2 ? "ida y vuelta" : "una vuelta")} (victoria {PuntosVictoria}, empate {PuntosEmpate}, derrota {PuntosDerrota})",
-            $"League, {(Vueltas == 2 ? "home and away" : "single round")} (win {PuntosVictoria}, draw {PuntosEmpate}, loss {PuntosDerrota})"),
-        "grupos" => T($"{Grupos} grupos{(Vueltas == 2 ? " ida y vuelta" : "")}, pasan {Clasifican} por grupo (victoria {PuntosVictoria}, empate {PuntosEmpate}, derrota {PuntosDerrota})",
-            $"{Grupos} groups{(Vueltas == 2 ? " home and away" : "")}, top {Clasifican} of each go through (win {PuntosVictoria}, draw {PuntosEmpate}, loss {PuntosDerrota})"),
-        "suizo" => T($"Sistema suizo, {(Rondas > 0 ? $"{Rondas} rondas" : "rondas según participantes")} (victoria {PuntosVictoria}, empate {PuntosEmpate}, derrota {PuntosDerrota})",
-            $"Swiss system, {(Rondas > 0 ? $"{Rondas} rounds" : "rounds by participants")} (win {PuntosVictoria}, draw {PuntosEmpate}, loss {PuntosDerrota})"),
+        "liga" => T($"Liga, {(Vueltas == 2 ? "ida y vuelta" : "una vuelta")} ({TextoPuntos()})",
+            $"League, {(Vueltas == 2 ? "home and away" : "single round")} ({TextoPuntos()})"),
+        "grupos" => T($"{Grupos} grupos{(Vueltas == 2 ? " ida y vuelta" : "")}, pasan {Clasifican} por grupo ({TextoPuntos()})",
+            $"{Grupos} groups{(Vueltas == 2 ? " home and away" : "")}, top {Clasifican} of each go through ({TextoPuntos()})"),
+        "suizo" => T($"Sistema suizo, {(Rondas > 0 ? $"{Rondas} rondas" : "rondas según participantes")} ({TextoPuntos()})",
+            $"Swiss system, {(Rondas > 0 ? $"{Rondas} rounds" : "rounds by participants")} ({TextoPuntos()})"),
         "eliminatoria" => T("Eliminatoria", "Knockout"),
         "preliminar" => T($"Preliminares para un cuadro de {Cuadro}", $"Preliminaries for a bracket of {Cuadro}"),
         _ => Tipo

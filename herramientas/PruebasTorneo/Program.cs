@@ -213,6 +213,25 @@ Prueba("liga ida y vuelta con empates: tabla", () =>
     Igual(t[0].Id, i.Campeon, "campeón primero de la tabla");
 });
 
+Prueba("puntos por KO: 4 victoria KO, 3 victoria, 2 empate, 1 derrota, 0 derrota KO", () =>
+{
+    var (c, i, fichas) = Armar([new Etapa { Tipo = "liga", PuntosVictoriaKo = 4, PuntosVictoria = 3, PuntosEmpate = 2, PuntosDerrota = 1, PuntosDerrotaKo = 0 }], 4);
+    var rng = new Random(1);
+    Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id));
+    var ej = i.Etapas[0];
+    var x0 = ej.Rondas[0][0]; var x1 = ej.Rondas[0][1];
+    Igual(null, Motor.Resultado(c, i, 0, 0, 0, "a", true, 40, 0, rng, id => fichas.GetValueOrDefault(id)));
+    Igual(null, Motor.Resultado(c, i, 0, 0, 1, "empate", false, 30, 30, rng, id => fichas.GetValueOrDefault(id)));
+    var t = Motor.Tabla(c.Etapas[0], ej, 0).ToDictionary(f => f.Id, f => f.Puntos);
+    Igual(4, t[x0.A!], "victoria por KO"); Igual(0, t[x0.B!], "derrota por KO");
+    Igual(2, t[x1.A!], "empate"); Igual(2, t[x1.B!], "empate");
+    var x2 = ej.Rondas[1][0];
+    Igual(null, Motor.Resultado(c, i, 0, 1, 0, "b", false, 20, 50, rng, id => fichas.GetValueOrDefault(id)));
+    t = Motor.Tabla(c.Etapas[0], ej, 0).ToDictionary(f => f.Id, f => f.Puntos);
+    Igual(1, t[x2.A!] - (x2.A == x0.A ? 4 : x2.A == x0.B ? 0 : 2), "derrota sin KO");
+    Igual(3, t[x2.B!] - (x2.B == x0.A ? 4 : x2.B == x0.B ? 0 : 2), "victoria sin KO");
+});
+
 Prueba("eliminatoria con vacíos: gana el más fuerte", () =>
 {
     for (var n = 2; n <= 20; n++)

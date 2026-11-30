@@ -284,8 +284,8 @@ public static class Motor
             var (g, p) = x.Ganador == "a" ? (a, b) : (b, a);
             g[1]++; p[3]++;
             if (x.Ko) g[4]++;
-            g[6] += cfg.PuntosVictoria;
-            p[6] += cfg.PuntosDerrota;
+            g[6] += cfg.PuntosGanador(x.Ko);
+            p[6] += cfg.PuntosPerdedor(x.Ko);
         }
 
         return ids.Select((id, orden) => (Fila: new FilaTabla(id, filas[id][0], filas[id][1], filas[id][2], filas[id][3], filas[id][4], filas[id][5], filas[id][6]), Orden: orden))

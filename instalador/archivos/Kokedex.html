@@ -1367,8 +1367,10 @@ function textoOrden(o){
   return L({es:"sorteo al azar",en:"random draw"});
 }
 function textoEtapa(e){
-  const v = e.vueltas === 2, pts = L({es:`victoria ${e.puntosVictoria ?? 3}, empate ${e.puntosEmpate ?? 1}, derrota ${e.puntosDerrota ?? 0}`,
-    en:`win ${e.puntosVictoria ?? 3}, draw ${e.puntosEmpate ?? 1}, loss ${e.puntosDerrota ?? 0}`});
+  const pv = e.puntosVictoria ?? 3, pe = e.puntosEmpate ?? 1, pd = e.puntosDerrota ?? 0, pvk = e.puntosVictoriaKo ?? pv, pdk = e.puntosDerrotaKo ?? pd;
+  const v = e.vueltas === 2, pts = pvk !== pv || pdk !== pd
+    ? L({es:`victoria por KO ${pvk}, victoria ${pv}, empate ${pe}, derrota ${pd}, derrota por KO ${pdk}`,en:`KO win ${pvk}, win ${pv}, draw ${pe}, loss ${pd}, KO loss ${pdk}`})
+    : L({es:`victoria ${pv}, empate ${pe}, derrota ${pd}`,en:`win ${pv}, draw ${pe}, loss ${pd}`});
   let t;
   switch (e.tipo){
     case "liga": t = L({es:`Liga, ${v ? "ida y vuelta" : "una vuelta"} (${pts})`,en:`League, ${v ? "home and away" : "single round"} (${pts})`}); break;
@@ -1395,7 +1397,9 @@ function tablaGrupo(cfg, ej, g){
     A.j++; B.j++; A.vida += d; B.vida -= d;
     if (x.ganador === "empate"){ A.e++; B.e++; A.pts += cfg.puntosEmpate ?? 1; B.pts += cfg.puntosEmpate ?? 1; continue; }
     const [G, P] = x.ganador === "a" ? [A, B] : [B, A];
-    G.g++; P.p++; if (x.ko) G.ko++; G.pts += cfg.puntosVictoria ?? 3; P.pts += cfg.puntosDerrota ?? 0;
+    G.g++; P.p++; if (x.ko) G.ko++;
+    G.pts += x.ko ? cfg.puntosVictoriaKo ?? cfg.puntosVictoria ?? 3 : cfg.puntosVictoria ?? 3;
+    P.pts += x.ko ? cfg.puntosDerrotaKo ?? cfg.puntosDerrota ?? 0 : cfg.puntosDerrota ?? 0;
   }
   return Object.values(f).sort((a, b) => b.pts - a.pts || b.g - a.g || b.ko - a.ko || b.vida - a.vida || a.orden - b.orden);
 }
