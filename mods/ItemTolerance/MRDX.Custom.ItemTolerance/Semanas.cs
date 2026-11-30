@@ -83,7 +83,7 @@ public partial class Mod
         else
         {
             // Sin cambios de stats: Rest baja el cansancio; si no, jugó (Play) o el drill falló (no se distinguen).
-            act = cansancio < 0 ? Actividad.Rest : Actividad.Play;
+            act = cansancio < 0 || cansancio == 0 && _inicioSemana.Fatigue == 0 ? Actividad.Rest : Actividad.Play; // Rest con cansancio en 0: no puede bajar
             exito = false;
         }
 
