@@ -113,6 +113,27 @@ public sealed class Repo
     /// <summary>Carpetas y archivos que sube el botón "Subir" (el contenido de la liga).</summary>
     public string[] Contenido => ["rivales", "torneos", "competencias", "boveda", "liga.json"];
 
+    /// <summary>
+    ///     Valor del botón Depurar de la pestaña Rivales (cuántos rivales deja en cada liga). Lo guarda el editor en
+    ///     liga.json ("editor" → "depurarRivales"); por defecto 50.
+    /// </summary>
+    public int DepurarRivales
+    {
+        get
+        {
+            try { return (int?)JsonNode.Parse(File.ReadAllText(Path.Combine(Raiz, "liga.json")))?["editor"]?["depurarRivales"] ?? 50; }
+            catch { return 50; }
+        }
+        set
+        {
+            var archivo = Path.Combine(Raiz, "liga.json");
+            var liga = JsonNode.Parse(File.ReadAllText(archivo))!.AsObject();
+            if (liga["editor"] is not JsonObject editor) liga["editor"] = editor = new JsonObject();
+            editor["depurarRivales"] = value;
+            File.WriteAllText(archivo, liga.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }).Replace("\r\n", "\n") + "\n", new UTF8Encoding(false));
+        }
+    }
+
     /// <summary>Idioma de la liga (liga.json): el del editor.</summary>
     public string Idioma { get; }
 

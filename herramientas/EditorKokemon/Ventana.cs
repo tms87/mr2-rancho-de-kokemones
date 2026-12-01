@@ -65,6 +65,7 @@ public sealed partial class Ventana : Form
     private TabControl _tabsLigas = null!;
     private List<Rival> _lista = [];
     private Label _rAviso = null!;
+    private NumericUpDown _depurar = null!;
 
     // Lugares de cada liga en los torneos del juego (como en Rivales Kokemon): con menos rivales, el juego completa
     // los lugares que faltan con los originales de esos lugares.
@@ -118,6 +119,15 @@ public sealed partial class Ventana : Form
 
         var abajo = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill };
         abajo.Controls.Add(Boton(T("Quitar los seleccionados", "Remove the selected ones"), QuitarRivales));
+        abajo.Controls.Add(Boton(T("Depurar", "Trim"), DepurarRivales));
+        _depurar = new NumericUpDown { Minimum = 0, Maximum = 999, Width = 60, Value = Math.Clamp(_repo.DepurarRivales, 0, 999), Margin = new Padding(3, 6, 3, 3) };
+        // El valor es de la liga: se guarda en liga.json apenas se cambia.
+        _depurar.ValueChanged += (_, _) =>
+        {
+            try { _repo.DepurarRivales = (int)_depurar.Value; }
+            catch (Exception e) { Avisar(_rAviso, T($"No se pudo guardar el valor en liga.json: {e.Message}", $"Couldn't save the value to liga.json: {e.Message}")); }
+        };
+        abajo.Controls.Add(_depurar);
         _rAviso = Aviso();
         abajo.Controls.Add(_rAviso);
         tabla.Controls.Add(abajo);
@@ -249,6 +259,52 @@ public sealed partial class Ventana : Form
         return "";
     }
 
+    /// <summary>Quita esos rivales (ver <see cref="QuitarRivales" />); devuelve los que no se pudieron quitar y por qué.</summary>
+    private List<string> Quitar(IEnumerable<Rival> rivales)
+    {
+        var problemas = new List<string>();
+        foreach (var r in rivales)
+            try
+            {
+                if (EsOriginal(r)) GuardarRival(r, r.Liga, false);
+                else File.Delete(r.Archivo);
+            }
+            catch (Exception e)
+            {
+                problemas.Add($"{r.Etiqueta}: {e.Message}");
+            }
+
+        return problemas;
+    }
+
+    /// <summary>
+    ///     Deja cada liga con a lo sumo el valor de depurado: en las que tienen más rivales, quita los de menor suma de
+    ///     stats hasta llegar a ese valor.
+    /// </summary>
+    private void DepurarRivales()
+    {
+        var maximo = (int)_depurar.Value;
+        var activos = _repo.LeerRivales(_repo.Jugadores).Concat(_repo.LeerRivales(_repo.Originales)).Where(r => r.Activo).ToList();
+        var sobran = Datos.Rangos
+            .SelectMany(liga => activos.Where(r => (Datos.Rangos.Contains(r.Liga) ? r.Liga : "E") == liga)
+                .OrderBy(r => r.Total).ThenBy(r => r.Nombre)
+                .ToList() is var deLiga && deLiga.Count > maximo ? deLiga.Take(deLiga.Count - maximo) : [])
+            .ToList();
+        if (sobran.Count == 0) { Exito(_rAviso, T($"Ninguna liga tiene más de {maximo} rivales: no se quita nada.", $"No league has more than {maximo} rivals: nothing is removed.")); return; }
+
+        string Detalle(IEnumerable<Rival> rs) => string.Join("; ", rs.GroupBy(r => Datos.Rangos.Contains(r.Liga) ? r.Liga : "E")
+            .Select(g => $"{g.Key}: {string.Join(", ", g.Select(r => $"{r.Etiqueta} ({r.Total})"))}"));
+        var detalle = Detalle(sobran);
+        if (!Confirmar("depurar " + maximo + " " + string.Join("|", sobran.Select(r => r.Archivo)),
+                T($"Depurar a {maximo} por liga quita {sobran.Count}: {detalle}.", $"Trimming to {maximo} per league removes {sobran.Count}: {detalle}."), _rAviso)) return;
+
+        var problemas = Quitar(sobran);
+        CargarRivales();
+        Avisar(_rAviso, problemas.Count == 0,
+            T($"Depurado a {maximo} por liga. Quitados: {detalle}. Siguen en la bóveda.", $"Trimmed to {maximo} per league. Removed: {detalle}. They stay in the vault.")
+            + (problemas.Count > 0 ? T("\nNo se pudo con:\n", "\nFailed for:\n") + string.Join("\n", problemas) : ""));
+    }
+
     /// <summary>
     ///     Quita de los rivales los seleccionados de la liga que se ve. Los de jugadores se borran de la lista (siguen en la
     ///     bóveda); los originales quedan con "activo": false, así el sorteo no los usa y se pueden volver a sumar desde la
@@ -263,18 +319,7 @@ public sealed partial class Ventana : Form
         var clave = "quitar rivales " + string.Join("|", elegidos.Select(r => r.Archivo).Order());
         if (!Confirmar(clave, T($"¿Quitar de los rivales: {nombres}?", $"Remove from the rivals: {nombres}?"), _rAviso)) return;
 
-        var problemas = new List<string>();
-        foreach (var r in elegidos)
-            try
-            {
-                if (EsOriginal(r)) GuardarRival(r, r.Liga, false);
-                else File.Delete(r.Archivo);
-            }
-            catch (Exception e)
-            {
-                problemas.Add($"{r.Etiqueta}: {e.Message}");
-            }
-
+        var problemas = Quitar(elegidos);
         CargarRivales();
         Avisar(_rAviso, problemas.Count == 0,
             T($"Quitados de los rivales: {nombres}. Siguen en la bóveda, desde donde se pueden volver a sumar.",
