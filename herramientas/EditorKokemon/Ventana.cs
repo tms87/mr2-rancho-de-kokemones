@@ -74,7 +74,8 @@ public sealed partial class Ventana : Form
 
         tabla.Controls.Add(new Label
         {
-            Text = T("Lista de rivales (jugadores). Se suman desde la pestaña Bóveda.", "Rivals list (players). They are added from the Vault tab."),
+            Text = T("Lista de rivales: los 50 originales del juego (en gris, fijos) y los de jugadores, que se suman desde la pestaña Bóveda.",
+                "Rivals list: the game's 50 originals (in gray, fixed) and the players' ones, added from the Vault tab."),
             AutoSize = true, Margin = new Padding(3, 8, 3, 3)
         });
         _gridLista = Grilla();
@@ -115,6 +116,17 @@ public sealed partial class Ventana : Form
             // Los que vienen de un exportado (con el monstruo completo) conservan el nombre del juego.
             _gridLista.Rows[i].Cells["Nombre"].ReadOnly = r.Completo;
             if (r.Completo) _gridLista.Rows[i].Cells["Nombre"].Style.ForeColor = Color.DimGray;
+        }
+
+        // Los originales del juego también son rivales: se muestran, pero no se editan ni se quitan.
+        foreach (var r in _originales.OrderBy(r => r.Liga).ThenByDescending(r => r.Total))
+        {
+            var i = _gridLista.Rows.Add(r.Nombre, VersionEnColumna(_gridLista, r.Version), r.Entrenador, r.Raza, r.Total,
+                Datos.Rangos.Contains(r.Liga) ? r.Liga : "E", T("original", "original"), Path.GetFileName(r.Archivo));
+            var fila = _gridLista.Rows[i];
+            fila.Tag = new Original(r);
+            fila.ReadOnly = true;
+            fila.DefaultCellStyle.ForeColor = Color.DimGray;
         }
 
         CargarBoveda();
@@ -225,8 +237,16 @@ public sealed partial class Ventana : Form
                         (problemas.Count > 0 ? T("\nNo se guardaron:\n", "\nNot saved:\n") + string.Join("\n", problemas) : ""));
     }
 
+    /// <summary>Marca de las filas de originales en la lista de rivales (no se guardan ni se quitan desde ahí).</summary>
+    private sealed record Original(Rival Rival);
+
     private void QuitarRival()
     {
+        if (_gridLista.CurrentRow?.Tag is Original o)
+        {
+            Avisar(_rAviso, T($"{o.Rival.Etiqueta} es un rival original del juego: no se quita.", $"{o.Rival.Etiqueta} is an original game rival: it can't be removed."));
+            return;
+        }
         if (_gridLista.CurrentRow?.Tag is not Rival r) { Avisar(_rAviso, T("Elegí un rival de la lista.", "Pick a rival from the list.")); return; }
         if (MessageBox.Show(T($"¿Quitar a {r.Etiqueta} de la lista de rivales?", $"Remove {r.Etiqueta} from the rivals list?"), T("Rivales", "Rivals"), MessageBoxButtons.YesNo) != DialogResult.Yes) return;
         File.Delete(r.Archivo);
