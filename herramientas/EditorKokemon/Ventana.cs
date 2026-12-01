@@ -968,6 +968,40 @@ public sealed partial class Ventana : Form
     }
 
     /// <summary>
+    ///     git no deja hacer commits (ni el rebase del pull) sin nombre y correo. En una PC donde nunca se configuraron, se
+    ///     guardan solo para el repositorio de la liga: la cuenta de GitHub con la que está logueado gh si la hay; si no, el
+    ///     usuario de Windows. Devuelve qué se configuró, o null si ya estaba.
+    /// </summary>
+    private string? AsegurarIdentidadGit()
+    {
+        var nombre = Git("config", "user.name").Salida.Trim();
+        var correo = Git("config", "user.email").Salida.Trim();
+        if (nombre != "" && correo != "") return null;
+
+        string? login = null, id = null;
+        try
+        {
+            var psi = new ProcessStartInfo("gh") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
+            foreach (var a in new[] { "api", "user", "--jq", ".login + \" \" + (.id | tostring)" }) psi.ArgumentList.Add(a);
+            using var proc = Process.Start(psi)!;
+            var error = proc.StandardError.ReadToEndAsync();
+            var salida = proc.StandardOutput.ReadToEnd().Trim();
+            _ = error.Result;
+            if (proc.WaitForExit(20000) && proc.ExitCode == 0 && salida.Split(' ') is [var l, var i] && l != "") (login, id) = (l, i);
+        }
+        catch { /* sin GitHub CLI: se usa el usuario de Windows */ }
+
+        var nuevoNombre = nombre != "" ? nombre : login ?? Environment.UserName;
+        var nuevoCorreo = correo != "" ? correo
+            : login != null ? $"{id}+{login}@users.noreply.github.com"
+            : $"{Environment.UserName}@{Environment.MachineName}.editor-kokemon".Replace(' ', '_');
+        if (nombre == "") Git("config", "--local", "user.name", nuevoNombre);
+        if (correo == "") Git("config", "--local", "user.email", nuevoCorreo);
+        return T($"(git no tenía nombre y correo en esta PC: se configuraron para esta liga como {nuevoNombre} <{nuevoCorreo}>)",
+                 $"(git had no name and email on this PC: set for this league as {nuevoNombre} <{nuevoCorreo}>)");
+    }
+
+    /// <summary>
     ///     Las rutas del contenido que están en disco o en git. Con una que no está en ningún lado (boveda\ hasta que se
     ///     guarda el primer monstruo) git add y git commit fallan.
     /// </summary>
@@ -1030,6 +1064,7 @@ public sealed partial class Ventana : Form
             // git corre fuera de la ventana: mientras sube (o espera el inicio de sesión) el editor no se congela.
             await Task.Run(() =>
             {
+                if (AsegurarIdentidadGit() is { } identidad) log.Add(identidad);
                 foreach (var paso in pasos)
                 {
                     var (codigo, salida) = Git(paso);
