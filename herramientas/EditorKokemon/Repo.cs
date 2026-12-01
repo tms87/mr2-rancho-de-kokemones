@@ -249,7 +249,11 @@ public sealed class Repo
         foreach (var f in Directory.Exists(Rivales) ? Directory.GetFiles(Rivales, "*.json", SearchOption.AllDirectories) : [])
             try
             {
-                if (BovedaLiga.Id(BovedaLiga.Leer(f)) is { } id) Anotar(id, T($"rival {Path.GetFileNameWithoutExtension(f)}", $"rival {Path.GetFileNameWithoutExtension(f)}"));
+                var o = BovedaLiga.Leer(f);
+                var nombre = Path.GetFileNameWithoutExtension(f);
+                // Un original quitado de los rivales sigue apuntando a la bóveda (para poder volver a sumarlo).
+                if (BovedaLiga.Id(o) is { } id)
+                    Anotar(id, (bool?)o["activo"] == false ? T($"quitado de los rivales ({nombre})", $"removed from the rivals ({nombre})") : T($"rival {nombre}", $"rival {nombre}"));
             }
             catch
             {

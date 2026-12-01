@@ -87,7 +87,7 @@ public sealed partial class Ventana
         _gridExportados.Columns.Add(Solo("Entrenador", 90));
         _gridExportados.Columns.Add(Solo("Raza", 170));
         _gridExportados.Columns.Add(Solo("Total", 60));
-        _gridExportados.Columns.Add(Solo("Liga original", 85));
+        _gridExportados.Columns.Add(Solo("Liga original", 110));
         _gridExportados.Columns.Add(Solo("Estado", 260));
         der.Controls.Add(_gridExportados);
         var botonesMonstruo = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill };
@@ -107,7 +107,7 @@ public sealed partial class Ventana
         _gridBoveda.Columns.Add(Solo("Entrenador", 90));
         _gridBoveda.Columns.Add(Solo("Raza", 170));
         _gridBoveda.Columns.Add(Solo("Total", 60));
-        _gridBoveda.Columns.Add(Solo("Liga original", 85));
+        _gridBoveda.Columns.Add(Solo("Liga original", 110));
         _gridBoveda.Columns.Add(new DataGridViewComboBoxColumn { Name = "Liga", HeaderText = T("Liga", "League"), DataSource = Datos.Rangos, Width = 55 });
         _gridBoveda.Columns.Add(Solo("Estado", 300));
         _gridBoveda.Columns.Add(Solo("Origen", 260));

@@ -95,7 +95,7 @@ public sealed partial class Ventana : Form
             g.Columns.Add(Solo("Entrenador", 90));
             g.Columns.Add(Solo("Raza", 170));
             g.Columns.Add(Solo("Total", 60));
-            g.Columns.Add(Solo("Liga original", 85));
+            g.Columns.Add(Solo("Liga original", 110));
             g.Columns.Add(new DataGridViewComboBoxColumn { Name = "Liga", HeaderText = T("Liga", "League"), DataSource = Datos.Rangos, Width = 55 });
             g.Columns.Add(Solo("Origen", 70));
             g.Columns.Add(Solo("Archivo", 300));
@@ -133,6 +133,7 @@ public sealed partial class Ventana : Form
         _originales = _repo.LeerRivales(_repo.Originales);
         _rangos = _repo.RangosOriginales();
 
+        _rAviso.Text = "";
         var activos = _lista.Concat(_originales).Where(r => r.Activo).ToList();
         foreach (var liga in Datos.Rangos)
         {
