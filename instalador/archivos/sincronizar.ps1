@@ -10,12 +10,18 @@
 # La liga instalada esta en liga-instalada.json: { "liga": { "repo": "usuario/repo", "rama": "main" } } o
 # { "liga": { "local": "C:\\carpeta\\de\\la\\liga" } }.
 # -Estricto (instalador): si algo falla, corta con error. Sin -Estricto (lanzador): anota el error y sigue.
+# Instalacion de desarrollo (desarrollo.ps1): -Configuracion <Rancho>\configuracion (la del codigo, no una instalada)
+# y -SinDependencias (Reloaded-II y los mods de desarrollo no se tocan). Los datos y la configuracion de los mods
+# se ponen igual que en la instalacion real.
 param(
     [Parameter(Mandatory)][string]$Instalacion,
     # liga.json ya bajado por el lanzador (para no bajarlo dos veces).
     [string]$LigaJson,
     # Commit de la liga que leyó el lanzador (para usar los mismos datos que ese liga.json).
     [string]$Commit,
+    # Carpeta con datos-liga.json, opciones.json, dependencias.json y especies.json (por defecto la de la instalacion).
+    [string]$Configuracion,
+    [switch]$SinDependencias,
     [switch]$Estricto
 )
 $ErrorActionPreference = 'Stop'
@@ -36,6 +42,7 @@ function Paso($nombre, [scriptblock]$accion) {
     }
 }
 
+if (-not $Configuracion) { $Configuracion = Join-Path $Instalacion 'configuracion' }
 $origen = (Leer-Json (Join-Path $Instalacion 'liga-instalada.json')).liga
 $ligaCopia = Join-Path $Instalacion 'liga.json'
 
@@ -66,7 +73,8 @@ if (-not (Test-Path $ligaCopia)) { throw 'No hay liga.json (sin internet y sin c
 
 # ---- 2. Dependencias ----
 Paso 'Dependencias' {
-    $r = & (Join-Path $PSScriptRoot 'dependencias.ps1') -Manifiesto (Join-Path $Instalacion 'configuracion\dependencias.json') `
+    if ($SinDependencias) { return }
+    $r = & (Join-Path $PSScriptRoot 'dependencias.ps1') -Manifiesto (Join-Path $Configuracion 'dependencias.json') `
         -Liga $ligaCopia -Instalacion $Instalacion
     foreach ($d in $r) { Anotar "Dependencia instalada: $d" }
 }
@@ -93,7 +101,7 @@ function Igual-Que-Repo($archivo, $sha) {
 }
 
 Paso 'Datos' {
-    $mapa = (Leer-Json (Join-Path $Instalacion 'configuracion\datos-liga.json')).datos
+    $mapa = (Leer-Json (Join-Path $Configuracion 'datos-liga.json')).datos
     $cambios = 0
     if ($origen.local) {
         foreach ($d in $mapa) {
@@ -140,7 +148,7 @@ Paso 'Datos' {
 
 # ---- 4. Configuracion de los mods ----
 Paso 'Configuracion' {
-    $avisos = & (Join-Path $PSScriptRoot 'aplicar-config.ps1') -Opciones (Join-Path $Instalacion 'configuracion\opciones.json') `
+    $avisos = & (Join-Path $PSScriptRoot 'aplicar-config.ps1') -Opciones (Join-Path $Configuracion 'opciones.json') `
         -Liga $ligaCopia -Reloaded (Join-Path $Instalacion 'Reloaded-II')
     foreach ($a in $avisos) { Anotar "Configuracion: $a" }
 }
@@ -156,7 +164,7 @@ Paso 'Kokedex' {
     $reloaded = Join-Path $Instalacion 'Reloaded-II'
 
     $config = [ordered]@{}
-    foreach ($m in (Leer-Json (Join-Path $Instalacion 'configuracion\opciones.json')).mods) {
+    foreach ($m in (Leer-Json (Join-Path $Configuracion 'opciones.json')).mods) {
         $archivo = Join-Path $reloaded "User\Mods\$($m.id)\Config.json"
         if (Test-Path $archivo) { $config[$m.id] = Leer-Json $archivo }
     }
@@ -168,6 +176,6 @@ Paso 'Kokedex' {
         -DirCompetencias (Join-Path $reloaded 'Mods\MRDX.Custom.RanchRules\Competencias') `
         -DirBoveda (Join-Path $reloaded 'Mods\MRDX.Custom.Leagues\Boveda') `
         -ArchivoTorneos (Join-Path $Instalacion "$dirCal\torneos.json") -TorneosBase (($dirCal -replace '\\', '/') + '/') `
-        -Especies (Join-Path $Instalacion 'configuracion\especies.json')
+        -Especies (Join-Path $Configuracion 'especies.json')
     foreach ($a in $avisos) { Anotar $a }
 }
