@@ -122,7 +122,8 @@ public class Mod : ModBase
 
         /// <summary>
         ///     Rival slots (numbers, random: the weekly draw of "Rivales Kokemon"), monster names (fixed),
-        ///     or the text "mejores" (the strongest of its league).
+        ///     the text "mejores" (the strongest of its league), or { "mejores": X } / { "peores": X } (drawn among the X
+        ///     strongest / weakest of its league).
         /// </summary>
         [JsonPropertyName("participantes")] public JsonElement Participants { get; set; }
 
@@ -191,14 +192,14 @@ public class Mod : ModBase
 
         // New tournaments
         _autoPool.Clear();
-        foreach (var t in def.Tournaments)
+        foreach (var (t, tIndex) in def.Tournaments.Select((t, i) => (t, i)))
         {
             if (t.Id is < 0 or >= TournamentCount || t.Template is < 0 or >= TournamentCount)
                 throw new InvalidDataException($"torneo \"{t.Name}\": número o plantilla fuera de rango");
             var template = records[t.Template];
             if (template.Length < 11) throw new InvalidDataException($"la plantilla {t.Template} está vacía");
             var rankIndex = 0x85 - template[3]; // grade 0x85 = S ... 0x80 = E
-            var slots = ParticipantSlots(t, template, rankIndex);
+            var slots = ParticipantSlots(t, template, rankIndex, tIndex);
             if (slots.Count is < 1 or > 15 || slots.Any(p => p is 0 or > 255))
                 throw new InvalidDataException($"torneo \"{t.Name}\": participantes inválidos");
 
@@ -294,14 +295,15 @@ public class Mod : ModBase
     /// <summary>
     ///     Rival slots of a new tournament. "participantes" can be: missing (the template's), "mejores" (the strongest of
     ///     its league, as many as the template has), or a list mixing slot numbers (random rivals of the weekly draw),
-    ///     monster names and "mejor N" (the Nth strongest of its league).
+    ///     monster names and "mejor N" (the Nth strongest of its league), or { "mejores": X } / { "peores": X } (as many as
+    ///     the template has, drawn each week among the X strongest / weakest of its league).
     /// </summary>
-    private List<int> ParticipantSlots(Tournament t, byte[] template, int rankIndex)
+    private List<int> ParticipantSlots(Tournament t, byte[] template, int rankIndex, int tIndex)
     {
         var league = rankIndex is >= 0 and < 6 ? Ranks[rankIndex] : "";
         // Fixed participant: -(index in _fixedKeys + 1). The rival slot is chosen each month (ApplyMonth), only for
         // the tournaments of that month, so the 20 free slots are enough.
-        int Fixed((string League, int Place, string Name) key)
+        int Fixed(FixedKey key)
         {
             var i = _fixedKeys.IndexOf(key);
             if (i < 0)
@@ -315,7 +317,7 @@ public class Mod : ModBase
 
         // place > 0: the Nth strongest; < 0: the Nth weakest.
         int Best(int place) => place != 0 && league != ""
-            ? Fixed((league, place, ""))
+            ? Fixed(new FixedKey(league, place, ""))
             : throw new InvalidDataException($"torneo {t.Name}: \"mejor/peor {Math.Abs(place)}\" inválido");
 
         var p = t.Participants;
@@ -325,6 +327,19 @@ public class Mod : ModBase
                 return template[11..(11 + template[10])].Select(b => (int)b).ToList();
             case JsonValueKind.String when p.GetString()!.Trim().Equals("mejores", StringComparison.OrdinalIgnoreCase):
                 return Enumerable.Range(1, template[10]).Select(Best).ToList();
+            case JsonValueKind.Object:
+            {
+                // Drawn among the X strongest (or weakest) of the league: one key per slot of this tournament, so
+                // "Rivales Kokemon" draws them together (distinct) and apart from other tournaments.
+                var best = p.TryGetProperty("mejores", out var b) ? b : default;
+                var worst = p.TryGetProperty("peores", out var w) ? w : default;
+                var among = best.ValueKind == JsonValueKind.Number ? best.GetInt32()
+                    : worst.ValueKind == JsonValueKind.Number ? -worst.GetInt32() : 0;
+                if (among == 0 || league == "")
+                    throw new InvalidDataException($"torneo \"{t.Name}\": \"participantes\" tiene que ser {{ \"mejores\": X }} o {{ \"peores\": X }} (X mayor que 0)");
+                var count = Math.Min((int)template[10], Math.Abs(among));
+                return Enumerable.Range(1, count).Select(k => Fixed(new FixedKey(league, k, "", among, tIndex))).ToList();
+            }
             case JsonValueKind.Array:
                 return p.EnumerateArray().Select(e =>
                 {
@@ -335,7 +350,7 @@ public class Mod : ModBase
                     if (s.StartsWith("peor ", StringComparison.OrdinalIgnoreCase) && int.TryParse(s[5..], out var w))
                         return Best(-w);
                     if (s == "") throw new InvalidDataException($"torneo \"{t.Name}\": participante vacío");
-                    return Fixed(("", 0, s));
+                    return Fixed(new FixedKey("", 0, s));
                 }).ToList();
             default:
                 throw new InvalidDataException($"torneo \"{t.Name}\": \"participantes\" debe ser una lista o \"mejores\"");
@@ -451,14 +466,20 @@ public class Mod : ModBase
         public IEnumerable<int> FixedKeys => Slots.Where(x => x < 0);
     }
 
-    // Fixed participants of all the tournaments: (league, place, name). Place > 0 = Nth strongest, < 0 = Nth weakest.
-    private readonly List<(string League, int Place, string Name)> _fixedKeys = [];
+    /// <summary>
+    ///     Fixed participant. Place > 0 = Nth strongest, < 0 = Nth weakest, 0 = by name. With Among != 0 it is the
+    ///     Place-th pick of tournament Group among the |Among| strongest (> 0) or weakest (< 0) of the league.
+    /// </summary>
+    private sealed record FixedKey(string League, int Place, string Name, int Among = 0, int Group = -1);
+
+    // Fixed participants of all the tournaments.
+    private readonly List<FixedKey> _fixedKeys = [];
 
     // Tournaments without "id" with a fixed date: calendar cell → tournament.
     private readonly List<(int Cell, Entry E)> _dated = [];
 
-    private static string FixedLabel((string League, int Place, string Name) k) =>
-        k.Place > 0 ? $"mejor {k.Place}" : k.Place < 0 ? $"peor {-k.Place}" : k.Name;
+    private static string FixedLabel(FixedKey k) =>
+        k.Among > 0 ? $"entre los {k.Among} mejores" : k.Among < 0 ? $"entre los {-k.Among} peores" : k.Place > 0 ? $"mejor {k.Place}" : k.Place < 0 ? $"peor {-k.Place}" : k.Name;
 
     private const int FreeSlotCount = LastFreeSlot - FirstFreeSlot + 1;
 
@@ -591,7 +612,7 @@ public class Mod : ModBase
 
         File.WriteAllText(Path.Combine(_outDir, "participantes.json"), JsonSerializer.Serialize(
             slotOf.Select(kv => (Slot: kv.Value, Key: _fixedKeys[-kv.Key - 1]))
-                .Select(x => new { hueco = x.Slot, liga = x.Key.League, puesto = x.Key.Place, nombre = x.Key.Name }),
+                .Select(x => new { hueco = x.Slot, liga = x.Key.League, puesto = x.Key.Place, nombre = x.Key.Name, entre = x.Key.Among, grupo = x.Key.Group }),
             new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
 
         foreach (var (id, e) in map)

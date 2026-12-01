@@ -7,6 +7,8 @@
   //   - lista de huecos de rivales (1-8 S, 9-16 A, 17-26 B, 27-36 C, 37-44 D, 45-50 E): aleatorios,
   //     los rivales sorteados de la semana por "Rivales Kokemon";
   //   - "mejores": los más fuertes (suma de stats) de la liga del torneo, tantos como tenga la plantilla;
+  //   - { "mejores": X } / { "peores": X }: cada semana se sortean entre los X más fuertes / más débiles (suma de stats)
+  //     de la liga del torneo, tantos como tenga la plantilla (o X si es menor);
   //   - lista con nombres de monstruos de la lista de rivales (fijos), "mejor 1", "mejor 2"... (el 1º, 2º más fuerte)
   //     y/o "peor 1", "peor 2"... (el 1º, 2º más débil). Las posiciones se recalculan cada semana.
   //   Se pueden mezclar: [ "Indiana", "mejor 1", 12 ]. Hasta 20 participantes fijos distintos por mes.

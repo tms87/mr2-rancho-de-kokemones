@@ -333,12 +333,15 @@ public sealed partial class Ventana : Form
 
     private ArchivoTorneos _torneos = null!;
     private ListBox _listaTorneos = null!;
-    private TextBox _tNombre = null!, _tParticipantes = null!, _tGrupos = null!;
+    private TextBox _tNombre = null!, _tGrupos = null!;
     private ComboBox _tRango = null!, _tPlantilla = null!, _tModoPart = null!, _tModoBonus = null!, _tItem = null!, _tBanner = null!;
     private NumericUpDown[] _tPremios = null!;
     private RadioButton _tSorteo = null!, _tFecha = null!;
-    private NumericUpDown _tMes = null!, _tSemana = null!;
-    private ListBox _tRivalesLiga = null!;
+    private NumericUpDown _tMes = null!, _tSemana = null!, _tEntre = null!;
+    private ListBox _tCustom = null!;
+    private Button _tAgregarRivales = null!, _tQuitarRivales = null!;
+    private Form? _tVentanaRivales;
+    private JsonNode? _tHuecosOriginales; // huecos aleatorios que traía el torneo (se conservan si sigue en "Aleatorio")
     private Label _tAviso = null!;
 
     private TabPage PestanaTorneos()
@@ -374,27 +377,39 @@ public sealed partial class Ventana : Form
             _tPlantilla.Items.Clear();
             foreach (var pl in Datos.Plantillas.Where(x => x.Rango == (string?)_tRango.SelectedItem)) _tPlantilla.Items.Add(pl);
             if (_tPlantilla.Items.Count > 0) _tPlantilla.SelectedIndex = 0;
-            RecargarRivalesLiga();
+            CerrarSelectorRivales();
         };
         Fila(f, T("Rango", "Rank"), _tRango);
         Fila(f, T("Copia de", "Copy of"), _tPlantilla, T("Formato, estadio, música, trofeo y (si no los cambiás) premio y bonus.", "Format, stadium, music, trophy and (unless you change them) prize and bonus."));
 
-        _tModoPart = Combo([T("Aleatorios (sorteo semanal de su liga)", "Random (weekly draw of its league)"), T("Los mejores de su liga", "The best of its league"),
-            T("Lista: nombres, \"mejor N\", \"peor N\"", "List: names, \"mejor N\" (best), \"peor N\" (worst)")]);
+        _tModoPart = Combo([T("Aleatorio", "Random"), T("Entre los X mejores", "Among the X best"), T("Entre los X peores", "Among the X worst"),
+            T("Custom Rivales", "Custom rivals")]);
         _tModoPart.Width = 320;
-        _tModoPart.SelectedIndexChanged += (_, _) => _tParticipantes.Enabled = _tModoPart.SelectedIndex == 2;
-        Fila(f, T("Rivales", "Rivals"), _tModoPart);
-        _tParticipantes = new TextBox { Width = 520 };
-        Fila(f, "", _tParticipantes, T("Separados por coma. Doble clic en un rival de abajo para agregarlo.", "Comma separated. Double-click a rival below to add it."));
-        _tRivalesLiga = new ListBox { Width = 320, Height = 110, IntegralHeight = false };
-        _tRivalesLiga.DoubleClick += (_, _) =>
+        _tModoPart.SelectedIndexChanged += (_, _) => ActualizarModoParticipantes();
+        Fila(f, T("Participantes", "Participants"), _tModoPart);
+
+        _tEntre = new NumericUpDown { Minimum = 1, Maximum = 999, Width = 60, Value = 10 };
+        var entre = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
+        entre.Controls.Add(new Label { Text = "X =", AutoSize = true, Margin = new Padding(3, 6, 3, 0) });
+        entre.Controls.Add(_tEntre);
+        Fila(f, "", entre, T("Aleatorio: cualquier monstruo del rango (el sorteo semanal de su liga). Entre los X mejores / peores: cada semana se " +
+                             "sortean entre los X de más (o menos) stats totales del rango, tantos como tenga el torneo que copia. Custom Rivales: los monstruos de la lista.",
+            "Random: any monster of the rank (its league's weekly draw). Among the X best / worst: each week they are drawn among the X with the highest " +
+            "(or lowest) stat total of the rank, as many as the copied tournament has. Custom rivals: the monsters on the list."));
+
+        _tCustom = new ListBox { Width = 320, Height = 110, IntegralHeight = false, SelectionMode = SelectionMode.MultiExtended };
+        var custom = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
+        custom.Controls.Add(_tCustom);
+        var bCustom = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown };
+        _tAgregarRivales = Boton(T("Agregar monstruos…", "Add monsters…"), AbrirSelectorRivales);
+        _tQuitarRivales = Boton(T("Quitar", "Remove"), () =>
         {
-            if (_tRivalesLiga.SelectedItem is not ItemRival s) return;
-            var nombre = s.Referencia;
-            _tModoPart.SelectedIndex = 2;
-            _tParticipantes.Text = string.Join(", ", _tParticipantes.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Append(nombre));
-        };
-        Fila(f, "", _tRivalesLiga);
+            foreach (var x in _tCustom.SelectedItems.Cast<object>().ToList()) _tCustom.Items.Remove(x);
+        });
+        bCustom.Controls.Add(_tAgregarRivales);
+        bCustom.Controls.Add(_tQuitarRivales);
+        custom.Controls.Add(bCustom);
+        Fila(f, "", custom, T("De 1 a 7 rivales de la lista de rivales del rango del torneo.", "1 to 7 rivals from the rivals list of the tournament's rank."));
 
         var premios = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
         _tPremios = Enumerable.Range(0, 4).Select(_ => new NumericUpDown { Maximum = 65000, Increment = 50, Width = 80 }).ToArray();
@@ -468,17 +483,99 @@ public sealed partial class Ventana : Form
             foreach (var f in Directory.GetFiles(_repo.Imagenes, "*.png").OrderBy(x => x)) _tBanner.Items.Add("imagenes/" + Path.GetFileName(f));
         _tBanner.SelectedItem = actual ?? "(el de la plantilla)";
         if (_tBanner.SelectedIndex < 0) _tBanner.SelectedIndex = 0;
-        RecargarRivalesLiga();
     }
 
-    private void RecargarRivalesLiga()
+    private void ActualizarModoParticipantes()
     {
-        if (_tRivalesLiga == null) return;
-        _tRivalesLiga.Items.Clear();
+        _tEntre.Enabled = _tModoPart.SelectedIndex is 1 or 2;
+        _tCustom.Enabled = _tAgregarRivales.Enabled = _tQuitarRivales.Enabled = _tModoPart.SelectedIndex == 3;
+        if (_tModoPart.SelectedIndex != 3) CerrarSelectorRivales();
+    }
+
+    private List<Rival> RivalesDelRango(string rango) =>
+        _repo.LeerRivales(_repo.Originales).Concat(_repo.LeerRivales(_repo.Jugadores))
+            .Where(x => x.Activo && x.Liga == rango).OrderByDescending(x => x.Total).ThenBy(x => x.Nombre).ToList();
+
+    private void CerrarSelectorRivales()
+    {
+        var v = _tVentanaRivales;
+        _tVentanaRivales = null;
+        v?.Close();
+    }
+
+    /// <summary>
+    ///     Ventana para elegir monstruos de la lista de rivales del rango del torneo (pedido de Tomas). No bloquea el
+    ///     editor; se cierra sola si cambia el torneo, el rango o el modo.
+    /// </summary>
+    private void AbrirSelectorRivales()
+    {
+        if (_tVentanaRivales != null) { _tVentanaRivales.Activate(); return; }
         var rango = _tRango.SelectedItem as string ?? "";
-        foreach (var r in _repo.LeerRivales(_repo.Originales).Concat(_repo.LeerRivales(_repo.Jugadores))
-                     .Where(x => x.Activo && x.Liga == rango).OrderByDescending(x => x.Total))
-            _tRivalesLiga.Items.Add(new ItemRival(r.Referencia, $"{r.Etiqueta} ({r.Total})"));
+        var yaEstan = _tCustom.Items.Cast<object>().Select(x => x.ToString()!.ToLowerInvariant()).ToHashSet();
+        var rivales = RivalesDelRango(rango);
+
+        var v = new Form
+        {
+            Text = T($"Agregar monstruos — rivales del rango {rango}", $"Add monsters — rivals of rank {rango}"), Width = 760, Height = 520,
+            StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, MinimizeBox = false
+        };
+        v.Location = new Point(Left + Math.Max(0, (Width - v.Width) / 2), Top + Math.Max(0, (Height - v.Height) / 2));
+        var t = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(6) };
+        t.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        t.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        t.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        t.Controls.Add(new Label
+        {
+            AutoSize = true, MaximumSize = new Size(720, 0), Margin = new Padding(3, 4, 3, 6),
+            Text = T("Marcá los monstruos (Ctrl o Shift para varios) y tocá \"Agregar los seleccionados\", o doble clic en uno. Los que ya están en el torneo van en gris.",
+                "Select the monsters (Ctrl or Shift for several) and press \"Add the selected ones\", or double-click one. The ones already in the tournament are gray.")
+        });
+        var g = Grilla();
+        g.MultiSelect = true;
+        g.Columns.Add(Solo("Nombre", 110));
+        g.Columns.Add(Solo("Versión", 110));
+        g.Columns.Add(Solo("Entrenador", 90));
+        g.Columns.Add(Solo("Raza", 170));
+        g.Columns.Add(Solo("Total", 60));
+        g.Columns.Add(Solo("Liga original", 110));
+        foreach (var r in rivales)
+        {
+            var i = g.Rows.Add(r.Nombre, r.Version, r.Entrenador, r.Raza, r.Total, r.LigaOriginal);
+            g.Rows[i].Tag = r;
+            if (yaEstan.Contains(r.Referencia.ToLowerInvariant())) g.Rows[i].DefaultCellStyle.ForeColor = Color.Gray;
+        }
+
+        t.Controls.Add(g);
+        var abajo = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill };
+        var aviso = Aviso(480);
+        void Agregar(IEnumerable<Rival> elegidos)
+        {
+            var nuevos = 0;
+            foreach (var r in elegidos)
+            {
+                if (_tCustom.Items.Cast<object>().Any(x => string.Equals(x.ToString(), r.Referencia, StringComparison.OrdinalIgnoreCase))) continue;
+                _tCustom.Items.Add(r.Referencia);
+                nuevos++;
+                foreach (DataGridViewRow row in g.Rows)
+                    if (row.Tag == r) row.DefaultCellStyle.ForeColor = Color.Gray;
+            }
+
+            var total = _tCustom.Items.Count;
+            if (total > 7) Avisar(aviso, T($"Agregados {nuevos}. Ojo: el torneo tiene {total} y el máximo es 7.", $"Added {nuevos}. Careful: the tournament has {total} and the max is 7."));
+            else Exito(aviso, T($"Agregados {nuevos} ({total} en el torneo). Falta \"Aplicar cambios a este torneo\".", $"Added {nuevos} ({total} in the tournament). \"Apply changes to this tournament\" is still needed."));
+        }
+
+        g.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0 && g.Rows[e.RowIndex].Tag is Rival r) Agregar([r]); };
+        abajo.Controls.Add(Boton(T("Agregar los seleccionados", "Add the selected ones"), () =>
+            Agregar(g.SelectedRows.Cast<DataGridViewRow>().OrderBy(x => x.Index).Select(x => x.Tag).OfType<Rival>())));
+        abajo.Controls.Add(Boton(T("Cerrar", "Close"), () => v.Close()));
+        if (rivales.Count == 0) Avisar(aviso, T($"El rango {rango} no tiene rivales activos.", $"Rank {rango} has no active rivals."));
+        abajo.Controls.Add(aviso);
+        t.Controls.Add(abajo);
+        v.Controls.Add(t);
+        v.FormClosed += (_, _) => { if (_tVentanaRivales == v) _tVentanaRivales = null; };
+        _tVentanaRivales = v;
+        v.Show(this);
     }
 
     private void ListarTorneos()
@@ -502,6 +599,7 @@ public sealed partial class Ventana : Form
     {
         var t = TorneoActual();
         _tAviso.Text = "";
+        CerrarSelectorRivales();
         if (t == null) return;
         _tNombre.Text = (string?)t["nombre"] ?? "";
         var pl = Datos.Plantillas.FirstOrDefault(x => x.Id == (int?)t["plantilla"]);
@@ -509,17 +607,31 @@ public sealed partial class Ventana : Form
         if (pl != null) _tPlantilla.SelectedItem = _tPlantilla.Items.Cast<Plantilla>().FirstOrDefault(x => x.Id == pl.Id);
         else _tAviso.Text = T($"La plantilla {t["plantilla"]} no está en la lista del editor (torneo especial): no la cambies.", $"Template {t["plantilla"]} is not in the editor's list (special tournament): don't change it.");
 
+        _tCustom.Items.Clear();
+        _tEntre.Value = 10;
+        _tHuecosOriginales = null;
         switch (t["participantes"])
         {
+            case JsonObject o when o["mejores"] is JsonValue m && m.TryGetValue<int>(out var x):
+                _tModoPart.SelectedIndex = 1; _tEntre.Value = Math.Clamp(x, 1, 999); break;
+            case JsonObject o when o["peores"] is JsonValue m && m.TryGetValue<int>(out var x):
+                _tModoPart.SelectedIndex = 2; _tEntre.Value = Math.Clamp(x, 1, 999); break;
             case JsonValue v when ((string?)v)?.Trim().ToLowerInvariant() == "mejores":
-                _tModoPart.SelectedIndex = 1; _tParticipantes.Text = ""; break;
+                _tModoPart.SelectedIndex = 1;
+                _tAviso.Text = T("Este torneo usa \"mejores\" (los más fuertes del rango, formato viejo). Si aplicás cambios pasa a \"Entre los X mejores\".",
+                    "This tournament uses \"mejores\" (the strongest of the rank, old format). Applying changes turns it into \"Among the X best\".");
+                break;
             case JsonArray a when a.All(x => x is JsonValue xv && xv.TryGetValue<int>(out _)):
-                _tModoPart.SelectedIndex = 0; _tParticipantes.Text = string.Join(", ", a); break;
+                _tModoPart.SelectedIndex = 0; _tHuecosOriginales = a.DeepClone(); break;
             case JsonArray a:
-                _tModoPart.SelectedIndex = 2; _tParticipantes.Text = string.Join(", ", a.Select(x => x?.ToString())); break;
+                _tModoPart.SelectedIndex = 3;
+                foreach (var x in a) _tCustom.Items.Add(x?.ToString() ?? "");
+                break;
             default:
-                _tModoPart.SelectedIndex = 0; _tParticipantes.Text = ""; break;
+                _tModoPart.SelectedIndex = 0; break;
         }
+
+        ActualizarModoParticipantes();
 
         var pr = t["premios"] as JsonArray;
         for (var k = 0; k < 4; k++) _tPremios[k].Value = pr != null && k < pr.Count ? (int)pr[k]! : 0;
@@ -565,12 +677,19 @@ public sealed partial class Ventana : Form
             switch (_tModoPart.SelectedIndex)
             {
                 case 0:
-                    participantes = new JsonArray(Datos.HuecosAleatorios(pl.Rango).Select(x => (JsonNode)x).ToArray()); break;
+                    // Los huecos que ya tenía, si son de su rango; si no, unos del rango nuevo.
+                    var (primero, n) = Datos.Huecos[pl.Rango];
+                    participantes = _tHuecosOriginales is JsonArray h && h.Count > 0 && h.All(x => (int)x! >= primero && (int)x! < primero + n)
+                        ? h.DeepClone()
+                        : new JsonArray(Datos.HuecosAleatorios(pl.Rango).Select(x => (JsonNode)x).ToArray());
+                    break;
                 case 1:
-                    participantes = "mejores"; break;
+                    participantes = new JsonObject { ["mejores"] = (int)_tEntre.Value }; break;
+                case 2:
+                    participantes = new JsonObject { ["peores"] = (int)_tEntre.Value }; break;
                 default:
-                    var lista = _tParticipantes.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                    if (lista.Length is < 1 or > 7) errores.Add(T("La lista de rivales tiene que tener de 1 a 7.", "The rivals list must have 1 to 7."));
+                    var lista = _tCustom.Items.Cast<object>().Select(x => x.ToString()!.Trim()).Where(x => x != "").ToArray();
+                    if (lista.Length is < 1 or > 7) errores.Add(T("Custom Rivales tiene que tener de 1 a 7 monstruos.", "Custom rivals must have 1 to 7 monsters."));
                     participantes = new JsonArray(lista.Select(x => int.TryParse(x, out var n) ? (JsonNode)n : x).ToArray());
                     break;
             }
@@ -996,10 +1115,4 @@ public sealed partial class Ventana : Form
         panel.Controls.Add(new Label { Text = ayuda, AutoSize = true, ForeColor = Color.DimGray, MaximumSize = new Size(700, 0) });
         t.Controls.Add(panel);
     }
-}
-
-/// <summary>Un rival en la lista del torneo: se muestra "Angie (Campeón E) (812)" y se agrega por su referencia.</summary>
-public sealed record ItemRival(string Referencia, string Texto)
-{
-    public override string ToString() => Texto;
 }

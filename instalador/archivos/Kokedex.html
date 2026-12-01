@@ -1231,6 +1231,11 @@ function bonusLiga(b, pl){
 }
 function participantesLiga(p, rank){
   if (p === "mejores") return L({es:`Los más fuertes del rank ${rank}`,en:`The strongest of rank ${rank}`});
+  if (p && typeof p === "object" && !Array.isArray(p)){
+    if (p.mejores) return L({es:`Al azar entre los ${p.mejores} más fuertes del rank ${rank}`,en:`At random among the ${p.mejores} strongest of rank ${rank}`});
+    if (p.peores) return L({es:`Al azar entre los ${p.peores} más débiles del rank ${rank}`,en:`At random among the ${p.peores} weakest of rank ${rank}`});
+    return "–";
+  }
   if (!Array.isArray(p)) return "–";
   const partes = [], nombres = [], mejores = [], peores = [], huecos = {};
   for (const x of p){
@@ -1267,7 +1272,7 @@ function tarjetaTorneo(t, base){
       ` <span class="note">(${L({es:"plantilla",en:"template"})}: ${esc(pl[1])})</span>` : "–") +
     fila({es:"Premios",en:"Prizes"}, premiosLiga(t.premios || (pl ? pl[3] : []))) +
     fila({es:"Bonus",en:"Bonus"}, bonusLiga(t.bonus, pl)) +
-    fila({es:"Rivales",en:"Rivals"}, participantesLiga(t.participantes, rank)) +
+    fila({es:"Participantes",en:"Participants"}, participantesLiga(t.participantes, rank)) +
     `</ul></article>`;
 }
 

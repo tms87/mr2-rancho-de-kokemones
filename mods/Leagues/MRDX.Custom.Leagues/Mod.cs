@@ -188,7 +188,7 @@ public class Mod : ModBase
                 summary.Add($"{league}: {string.Join(", ", byPickStrength.Select(p => p.Name))}");
             }
 
-            if (calendarioTables) ApplyFixedParticipants(data, pool, summary);
+            if (calendarioTables) ApplyFixedParticipants(data, pool, summary, week);
 
             ServeGenerated(data);
 
@@ -385,6 +385,12 @@ public class Mod : ModBase
         [JsonPropertyName("liga")] public string League { get; set; } = "";
         [JsonPropertyName("puesto")] public int Place { get; set; }
         [JsonPropertyName("nombre")] public string Name { get; set; } = "";
+
+        /// <summary>X > 0: drawn among the X strongest of the league; X < 0: among the |X| weakest (Place = which pick).</summary>
+        [JsonPropertyName("entre")] public int Among { get; set; }
+
+        /// <summary>Tournament of the draw "entre": its picks are distinct and drawn apart from other tournaments.</summary>
+        [JsonPropertyName("grupo")] public int Group { get; set; } = -1;
     }
 
     /// <summary>
@@ -392,7 +398,7 @@ public class Mod : ModBase
     ///     list, by name or file name, or the Nth strongest of a league. They go in rival slots no original
     ///     tournament uses.
     /// </summary>
-    private void ApplyFixedParticipants(byte[] data, List<LeagueMonster> pool, List<string> summary)
+    private void ApplyFixedParticipants(byte[] data, List<LeagueMonster> pool, List<string> summary, long week)
     {
         if (_loader == null) return;
         var file = Path.Combine(_loader.GetModConfigDirectory(CalendarioKokemonId), "generado", "participantes.json");
@@ -404,8 +410,29 @@ public class Mod : ModBase
         {
             if (e.Slot is < 116 or > 135) continue; // only the free slots
             LeagueMonster? m;
+            List<LeagueMonster> Ordered(string league, bool strongest)
+            {
+                var l = pool.Where(p => p.League == league.ToUpperInvariant());
+                return (strongest
+                    ? l.OrderByDescending(p => p.StatTotal).ThenBy(p => p.File, StringComparer.OrdinalIgnoreCase)
+                    : l.OrderBy(p => p.StatTotal).ThenBy(p => p.File, StringComparer.OrdinalIgnoreCase)).ToList();
+            }
+
+            // Among != 0: the Place-th pick of a draw (each week, by tournament) among the |Among| strongest/weakest.
+            if (e.Among != 0)
+            {
+                var top = Ordered(e.League, e.Among > 0).Take(Math.Abs(e.Among)).ToList();
+                var rng = new Random(Hash(_config.Seed, week * 1000 + e.Group, e.League.Length > 0 ? e.League : "?"));
+                for (var i = top.Count - 1; i > 0; i--)
+                {
+                    var j = rng.Next(i + 1);
+                    (top[i], top[j]) = (top[j], top[i]);
+                }
+
+                m = top.Skip(e.Place - 1).FirstOrDefault();
+            }
             // Place > 0: the Nth strongest of the league; < 0: the Nth weakest (recomputed every week from the list).
-            if (e.Place != 0)
+            else if (e.Place != 0)
             {
                 var league = pool.Where(p => p.League == e.League.ToUpperInvariant());
                 var ordered = e.Place > 0
@@ -417,7 +444,8 @@ public class Mod : ModBase
                 m = pool.FirstOrDefault(p => Key(p.File) == Key(e.Name) || Key(Path.GetFileName(p.File)) == Key(e.Name))
                     ?? pool.FirstOrDefault(p => p.Name.Equals(e.Name.Trim(), StringComparison.OrdinalIgnoreCase));
 
-            var what = e.Place > 0 ? $"mejor {e.Place} de {e.League}" : e.Place < 0 ? $"peor {-e.Place} de {e.League}" : $"\"{e.Name}\"";
+            var what = e.Among > 0 ? $"entre los {e.Among} mejores de {e.League}" : e.Among < 0 ? $"entre los {-e.Among} peores de {e.League}"
+                : e.Place > 0 ? $"mejor {e.Place} de {e.League}" : e.Place < 0 ? $"peor {-e.Place} de {e.League}" : $"\"{e.Name}\"";
             if (m == null)
             {
                 Log($"Participante fijo {what}: no está en la lista de rivales.", Color.Orange);
