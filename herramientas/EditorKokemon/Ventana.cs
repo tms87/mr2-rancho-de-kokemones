@@ -341,13 +341,17 @@ public sealed partial class Ventana : Form
     private ListBox _tCustom = null!;
     private Button _tAgregarRivales = null!, _tQuitarRivales = null!;
     private Form? _tVentanaRivales;
+    private int _tTorneoMostrado = -1; // el selector de rivales se cierra solo si se pasa a otro torneo
     private JsonNode? _tHuecosOriginales; // huecos aleatorios que traía el torneo (se conservan si sigue en "Aleatorio")
     private Label _tAviso = null!;
 
     private TabPage PestanaTorneos()
     {
         var p = new TabPage(T("Torneos", "Tournaments")) { Name = "torneos" };
-        var split = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 330 };
+        // La lista queda de ancho fijo y el formulario crece con la ventana (SplitterDistance se pone cuando el control
+        // ya tiene tamaño; antes no se aplicaba y la lista ocupaba casi todo).
+        var split = new SplitContainer { Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel1 };
+        split.HandleCreated += (_, _) => split.SplitterDistance = 330;
 
         var izq = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2 };
         izq.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -469,6 +473,7 @@ public sealed partial class Ventana : Form
 
     private void CargarTorneos()
     {
+        CerrarSelectorRivales();
         _torneos = ArchivoTorneos.Leer(_repo.Torneos);
         RecargarListasTorneo();
         ListarTorneos();
@@ -599,8 +604,9 @@ public sealed partial class Ventana : Form
     {
         var t = TorneoActual();
         _tAviso.Text = "";
-        CerrarSelectorRivales();
-        if (t == null) return;
+        if (t == null) return; // también pasa mientras se rearma la lista (al aplicar): no cierra el selector
+        if (_listaTorneos.SelectedIndex != _tTorneoMostrado) CerrarSelectorRivales();
+        _tTorneoMostrado = _listaTorneos.SelectedIndex;
         _tNombre.Text = (string?)t["nombre"] ?? "";
         var pl = Datos.Plantillas.FirstOrDefault(x => x.Id == (int?)t["plantilla"]);
         _tRango.SelectedItem = pl?.Rango ?? "A";
@@ -758,6 +764,7 @@ public sealed partial class Ventana : Form
     {
         if (TorneoActual() is not { } t) return;
         if (MessageBox.Show(T($"¿Borrar \"{t["nombre"]}\"?", $"Delete \"{t["nombre"]}\"?"), T("Torneos", "Tournaments"), MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+        CerrarSelectorRivales();
         _torneos.Torneos.RemoveAt(_listaTorneos.SelectedIndex);
         ListarTorneos();
         Exito(_tAviso, T($"\"{t["nombre"]}\" borrado. Falta guardar torneos.json.", $"\"{t["nombre"]}\" deleted. torneos.json still needs saving."));
