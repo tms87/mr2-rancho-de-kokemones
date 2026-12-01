@@ -26,6 +26,12 @@ public sealed class Rival
     /// <summary>Número del issue de GitHub por el que llegó (si vino de "MR2 Subir exportados").</summary>
     public int? Issue => (int?)Datos["issue"];
 
+    /// <summary>Si sale en el sorteo de su liga ("activo": false lo saca sin borrar el archivo).</summary>
+    public bool Activo => (bool?)Datos["activo"] ?? true;
+
+    /// <summary>La liga del monstruo en la bóveda (la que alcanzó en el juego), aunque como rival esté en otra.</summary>
+    public string LigaOriginal { get; init; } = "";
+
     public string Origen => Issue is { } n ? $"#{n}" : "";
 
     /// <summary>Si trae el monstruo completo ("crudo"), su único dato editable además de la liga es el nombre.</summary>
@@ -175,9 +181,10 @@ public sealed class Repo
                     // La versión de un rival es la suya, no la que tenga el monstruo en la bóveda.
                     var datos = BovedaLiga.Resolver(o, Boveda);
                     if (o["version"] == null) datos.Remove("version");
-                    res.Add(new Rival { Archivo = f, Datos = datos, BovedaId = id, Enlace = o });
+                    var ligaOriginal = ((string?)BovedaLiga.Leer(ArchivoBoveda(id))["liga"] ?? "").Trim().ToUpperInvariant();
+                    res.Add(new Rival { Archivo = f, Datos = datos, BovedaId = id, Enlace = o, LigaOriginal = ligaOriginal });
                 }
-                else if (o["nombre"] != null) res.Add(new Rival { Archivo = f, Datos = o });
+                else if (o["nombre"] != null) res.Add(new Rival { Archivo = f, Datos = o, LigaOriginal = ((string?)o["liga"] ?? "").Trim().ToUpperInvariant() });
             }
             catch
             {
@@ -375,7 +382,7 @@ public sealed class Repo
     public Dictionary<string, (int Min, int Max)> RangosOriginales()
     {
         var res = new Dictionary<string, (int, int)>();
-        foreach (var g in LeerRivales(Originales).GroupBy(r => r.Liga))
+        foreach (var g in LeerRivales(Originales).GroupBy(r => r.LigaOriginal != "" ? r.LigaOriginal : r.Liga))
             res[g.Key] = (g.Min(r => r.Total), g.Max(r => r.Total));
         return res;
     }

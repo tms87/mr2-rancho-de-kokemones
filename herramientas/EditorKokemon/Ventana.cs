@@ -60,9 +60,15 @@ public sealed partial class Ventana : Form
     // Rivales
     // =====================================================================================
 
-    private DataGridView _gridLista = null!;
+    // Una lista por liga; en cada una solo se cambia la liga (lo pasa a la lista de esa liga) y se quitan rivales.
+    private readonly Dictionary<string, DataGridView> _gridsLiga = [];
+    private TabControl _tabsLigas = null!;
     private List<Rival> _lista = [];
     private Label _rAviso = null!;
+
+    // Lugares de cada liga en los torneos del juego (como en Rivales Kokemon): con menos rivales, el juego completa
+    // los lugares que faltan con los originales de esos lugares.
+    private static readonly Dictionary<string, int> LugaresLiga = new() { ["S"] = 8, ["A"] = 8, ["B"] = 10, ["C"] = 10, ["D"] = 8, ["E"] = 6 };
 
     private TabPage PestanaRivales()
     {
@@ -74,24 +80,44 @@ public sealed partial class Ventana : Form
 
         tabla.Controls.Add(new Label
         {
-            Text = T("Lista de rivales: los 50 originales del juego (en gris, fijos) y los de jugadores, que se suman desde la pestaña Bóveda.",
-                "Rivals list: the game's 50 originals (in gray, fixed) and the players' ones, added from the Vault tab."),
-            AutoSize = true, Margin = new Padding(3, 8, 3, 3)
+            Text = T("Rivales que se sortean en los torneos de cada liga. Los originales del juego van en gris. Cambiar la Liga pasa al monstruo a la lista de esa liga. Se suman desde la pestaña Bóveda.",
+                "Rivals drawn in each league's tournaments. The game's originals are in gray. Changing the League moves the monster to that league's list. They are added from the Vault tab."),
+            AutoSize = true, MaximumSize = new Size(1100, 0), Margin = new Padding(3, 8, 3, 3)
         });
-        _gridLista = Grilla();
-        _gridLista.Columns.Add(new DataGridViewTextBoxColumn { Name = "Nombre", HeaderText = T("Nombre", "Name"), Width = 110 });
-        _gridLista.Columns.Add(ColumnaVersion(_gridLista));
-        _gridLista.Columns.Add(Solo("Entrenador", 90));
-        _gridLista.Columns.Add(Solo("Raza", 170));
-        _gridLista.Columns.Add(Solo("Total", 60));
-        _gridLista.Columns.Add(new DataGridViewComboBoxColumn { Name = "Liga", HeaderText = T("Liga", "League"), DataSource = Datos.Rangos, Width = 55 });
-        _gridLista.Columns.Add(Solo("Origen", 60));
-        _gridLista.Columns.Add(Solo("Archivo", 300));
-        tabla.Controls.Add(_gridLista);
+
+        _tabsLigas = new TabControl { Dock = DockStyle.Fill };
+        foreach (var liga in Datos.Rangos)
+        {
+            var g = Grilla();
+            g.MultiSelect = true;
+            g.Columns.Add(Solo("Nombre", 110));
+            g.Columns.Add(Solo("Versión", 110));
+            g.Columns.Add(Solo("Entrenador", 90));
+            g.Columns.Add(Solo("Raza", 170));
+            g.Columns.Add(Solo("Total", 60));
+            g.Columns.Add(Solo("Liga original", 85));
+            g.Columns.Add(new DataGridViewComboBoxColumn { Name = "Liga", HeaderText = T("Liga", "League"), DataSource = Datos.Rangos, Width = 55 });
+            g.Columns.Add(Solo("Origen", 70));
+            g.Columns.Add(Solo("Archivo", 300));
+            // El desplegable guarda apenas se elige otra liga (sin esperar a salir de la celda).
+            g.CurrentCellDirtyStateChanged += (_, _) => { if (g.IsCurrentCellDirty) g.CommitEdit(DataGridViewDataErrorContexts.Commit); };
+            g.CellValueChanged += (_, e) =>
+            {
+                if (e.RowIndex < 0 || g.Columns[e.ColumnIndex].Name != "Liga" || g.Rows[e.RowIndex].Tag is not Rival r) return;
+                var nueva = g.Rows[e.RowIndex].Cells[e.ColumnIndex].Value as string ?? r.Liga;
+                if (nueva != r.Liga) BeginInvoke(() => CambiarLiga(r, nueva));
+            };
+            g.DataError += (_, e) => e.ThrowException = false;
+            _gridsLiga[liga] = g;
+            var tab = new TabPage(liga) { Name = liga };
+            tab.Controls.Add(g);
+            _tabsLigas.TabPages.Add(tab);
+        }
+
+        tabla.Controls.Add(_tabsLigas);
 
         var abajo = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill };
-        abajo.Controls.Add(Boton(T("Guardar cambios (versión y liga)", "Save changes (version and league)"), GuardarLista));
-        abajo.Controls.Add(Boton(T("Quitar el seleccionado", "Remove the selected one"), QuitarRival));
+        abajo.Controls.Add(Boton(T("Quitar los seleccionados", "Remove the selected ones"), QuitarRivales));
         _rAviso = Aviso();
         abajo.Controls.Add(_rAviso);
         tabla.Controls.Add(abajo);
@@ -103,34 +129,67 @@ public sealed partial class Ventana : Form
     /// <summary>Recarga rivales, bóveda y exportados (lo que dice cada uno depende de los otros).</summary>
     private void CargarRivales()
     {
-        _lista = _repo.LeerRivales(_repo.Jugadores).OrderBy(r => r.Liga).ThenByDescending(r => r.Total).ToList();
+        _lista = _repo.LeerRivales(_repo.Jugadores);
         _originales = _repo.LeerRivales(_repo.Originales);
         _rangos = _repo.RangosOriginales();
 
-        _gridLista.Rows.Clear();
-        foreach (var r in _lista)
+        var activos = _lista.Concat(_originales).Where(r => r.Activo).ToList();
+        foreach (var liga in Datos.Rangos)
         {
-            var i = _gridLista.Rows.Add(r.Nombre, VersionEnColumna(_gridLista, r.Version), r.Entrenador, r.Raza, r.Total,
-                Datos.Rangos.Contains(r.Liga) ? r.Liga : "E", r.Origen, Path.GetFileName(r.Archivo));
-            _gridLista.Rows[i].Tag = r;
-            // Los que vienen de un exportado (con el monstruo completo) conservan el nombre del juego.
-            _gridLista.Rows[i].Cells["Nombre"].ReadOnly = r.Completo;
-            if (r.Completo) _gridLista.Rows[i].Cells["Nombre"].Style.ForeColor = Color.DimGray;
+            var g = _gridsLiga[liga];
+            g.Rows.Clear();
+            // Primero los de jugadores, después los originales; cada grupo, del más fuerte al más débil.
+            var deLiga = activos.Where(r => (Datos.Rangos.Contains(r.Liga) ? r.Liga : "E") == liga)
+                .OrderBy(EsOriginal).ThenByDescending(r => r.Total).ToList();
+            foreach (var r in deLiga)
+            {
+                var original = EsOriginal(r);
+                var i = g.Rows.Add(r.Nombre, r.Version, r.Entrenador, r.Raza, r.Total, r.LigaOriginal, liga,
+                    original ? T("original", "original") : r.Origen, Path.GetFileName(r.Archivo));
+                g.Rows[i].Tag = r;
+                if (original) g.Rows[i].DefaultCellStyle.ForeColor = Color.DimGray;
+            }
+
+            var falta = LugaresLiga[liga] - deLiga.Count;
+            _tabsLigas.TabPages[liga]!.Text = falta > 0 ? $"{liga} ({deLiga.Count}) ⚠" : $"{liga} ({deLiga.Count})";
+            _tabsLigas.TabPages[liga]!.ToolTipText = falta > 0
+                ? T($"Tiene {deLiga.Count} rivales para {LugaresLiga[liga]} lugares: el juego completa los {falta} que faltan con sus originales.",
+                    $"It has {deLiga.Count} rivals for {LugaresLiga[liga]} places: the game fills the missing {falta} with its originals.")
+                : "";
         }
 
-        // Los originales del juego también son rivales: se muestran, pero no se editan ni se quitan.
-        foreach (var r in _originales.OrderBy(r => r.Liga).ThenByDescending(r => r.Total))
-        {
-            var i = _gridLista.Rows.Add(r.Nombre, VersionEnColumna(_gridLista, r.Version), r.Entrenador, r.Raza, r.Total,
-                Datos.Rangos.Contains(r.Liga) ? r.Liga : "E", T("original", "original"), Path.GetFileName(r.Archivo));
-            var fila = _gridLista.Rows[i];
-            fila.Tag = new Original(r);
-            fila.ReadOnly = true;
-            fila.DefaultCellStyle.ForeColor = Color.DimGray;
-        }
-
+        _tabsLigas.ShowToolTips = true;
         CargarBoveda();
         CargarExportados();
+    }
+
+    private bool EsOriginal(Rival r) => r.Archivo.StartsWith(_repo.Originales, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Le cambia la liga a un rival y lo pasa a la lista de esa liga.</summary>
+    private void CambiarLiga(Rival r, string liga)
+    {
+        try
+        {
+            GuardarRival(r, liga, r.Activo);
+            CargarRivales();
+            Exito(_rAviso, T($"{r.Etiqueta} pasó a la liga {liga}.", $"{r.Etiqueta} moved to league {liga}."));
+        }
+        catch (Exception e)
+        {
+            CargarRivales();
+            Avisar(_rAviso, T($"No se pudo cambiar la liga de {r.Etiqueta}: {e.Message}", $"Couldn't change {r.Etiqueta}'s league: {e.Message}"));
+        }
+    }
+
+    /// <summary>Escribe el archivo del rival con esa liga y ese estado, sin tocar lo demás.</summary>
+    private static void GuardarRival(Rival r, string liga, bool activo)
+    {
+        // En una referencia a la bóveda se cambia solo la referencia; el monstruo de la bóveda no se toca.
+        var o = (r.Enlace ?? r.Datos).DeepClone().AsObject();
+        o["liga"] = liga;
+        if (activo) o.Remove("activo");
+        else o["activo"] = false;
+        new Rival { Archivo = r.Archivo, Datos = o }.Guardar(r.Archivo);
     }
 
     // ---- Versión: desplegable con valores fijos, pero se puede escribir otra ----
@@ -189,71 +248,37 @@ public sealed partial class Ventana : Form
         return "";
     }
 
-    private void GuardarLista()
+    /// <summary>
+    ///     Quita de los rivales los seleccionados de la liga que se ve. Los de jugadores se borran de la lista (siguen en la
+    ///     bóveda); los originales quedan con "activo": false, así el sorteo no los usa y se pueden volver a sumar desde la
+    ///     bóveda (si se borrara el archivo, Rivales Kokemon los volvería a crear).
+    /// </summary>
+    private void QuitarRivales()
     {
-        _gridLista.EndEdit();
-        var cambios = 0;
+        var g = _gridsLiga[_tabsLigas.SelectedTab?.Name ?? "S"];
+        var elegidos = g.SelectedRows.Cast<DataGridViewRow>().Select(f => f.Tag).OfType<Rival>().ToList();
+        if (elegidos.Count == 0) { Avisar(_rAviso, T("Elegí uno o más rivales de la lista.", "Pick one or more rivals from the list.")); return; }
+        var nombres = string.Join(", ", elegidos.Select(r => r.Etiqueta));
+        var clave = "quitar rivales " + string.Join("|", elegidos.Select(r => r.Archivo).Order());
+        if (!Confirmar(clave, T($"¿Quitar de los rivales: {nombres}?", $"Remove from the rivals: {nombres}?"), _rAviso)) return;
+
         var problemas = new List<string>();
-        var claves = _lista.Concat(_repo.LeerRivales(_repo.Originales)).Select(x => Clave(x.Nombre, x.Version)).ToList();
-        foreach (DataGridViewRow fila in _gridLista.Rows)
-        {
-            if (fila.Tag is not Rival r) continue;
-            var nombre = r.Completo ? r.Nombre : (fila.Cells["Nombre"].Value as string ?? "").Trim();
-            var version = (fila.Cells["Version"].Value as string ?? "").Trim();
-            var liga = fila.Cells["Liga"].Value as string ?? r.Liga;
-            if (nombre == r.Nombre && version == r.Version && liga == r.Liga) continue;
-            if (nombre == "" || nombre.Length > 12) { problemas.Add(T($"{r.Nombre}: el nombre tiene que tener de 1 a 12 letras.", $"{r.Nombre}: the name must have 1 to 12 letters.")); continue; }
-            var antes = Clave(r.Nombre, r.Version);
-            var despues = Clave(nombre, version);
-            if (despues != antes && claves.Contains(despues))
+        foreach (var r in elegidos)
+            try
             {
-                problemas.Add(T($"{nombre} ({version}): ya hay un rival con ese nombre y versión.", $"{nombre} ({version}): there is already a rival with that name and version."));
-                continue;
+                if (EsOriginal(r)) GuardarRival(r, r.Liga, false);
+                else File.Delete(r.Archivo);
+            }
+            catch (Exception e)
+            {
+                problemas.Add($"{r.Etiqueta}: {e.Message}");
             }
 
-            claves.Remove(antes);
-            claves.Add(despues);
-            // De la bóveda: el nombre es del monstruo (se cambia en la bóveda); la versión y la liga, de la referencia.
-            if (r.BovedaId != null && nombre != r.Nombre)
-            {
-                var deBoveda = Rival.Leer(_repo.ArchivoBoveda(r.BovedaId));
-                deBoveda.Nombre = nombre;
-                deBoveda.Guardar(deBoveda.Archivo);
-            }
-
-            r.Nombre = nombre;
-            r.Version = version;
-            r.Liga = liga;
-            var nuevo = Path.Combine(_repo.Jugadores, r.NombreArchivo());
-            if (r.BovedaId != null)
-                new Rival { Archivo = nuevo, Datos = Repo.Enlace(r.BovedaId, liga, version, (bool?)r.Enlace?["activo"] ?? true) }.Guardar(nuevo);
-            else r.Guardar(nuevo);
-            if (!string.Equals(nuevo, r.Archivo, StringComparison.OrdinalIgnoreCase)) File.Delete(r.Archivo);
-            cambios++;
-        }
-
         CargarRivales();
-        Exito(_rAviso, T($"{cambios} rival(es) guardado(s).", $"{cambios} rival(s) saved.") +
-                        (problemas.Count > 0 ? T("\nNo se guardaron:\n", "\nNot saved:\n") + string.Join("\n", problemas) : ""));
-    }
-
-    /// <summary>Marca de las filas de originales en la lista de rivales (no se guardan ni se quitan desde ahí).</summary>
-    private sealed record Original(Rival Rival);
-
-    private void QuitarRival()
-    {
-        if (_gridLista.CurrentRow?.Tag is Original o)
-        {
-            Avisar(_rAviso, T($"{o.Rival.Etiqueta} es un rival original del juego: no se quita.", $"{o.Rival.Etiqueta} is an original game rival: it can't be removed."));
-            return;
-        }
-        if (_gridLista.CurrentRow?.Tag is not Rival r) { Avisar(_rAviso, T("Elegí un rival de la lista.", "Pick a rival from the list.")); return; }
-        if (MessageBox.Show(T($"¿Quitar a {r.Etiqueta} de la lista de rivales?", $"Remove {r.Etiqueta} from the rivals list?"), T("Rivales", "Rivals"), MessageBoxButtons.YesNo) != DialogResult.Yes) return;
-        File.Delete(r.Archivo);
-        // El monstruo sigue en la bóveda.
-        CargarRivales();
-        Exito(_rAviso, T($"{r.Etiqueta} quitado de los rivales.", $"{r.Etiqueta} removed from the rivals.") +
-                        (r.BovedaId != null ? T(" Sigue en la bóveda.", " It stays in the vault.") : ""));
+        Avisar(_rAviso, problemas.Count == 0,
+            T($"Quitados de los rivales: {nombres}. Siguen en la bóveda, desde donde se pueden volver a sumar.",
+                $"Removed from the rivals: {nombres}. They stay in the vault, where they can be added again.")
+            + (problemas.Count > 0 ? T("\nNo se pudo con:\n", "\nFailed for:\n") + string.Join("\n", problemas) : ""));
     }
 
     // =====================================================================================
@@ -406,7 +431,7 @@ public sealed partial class Ventana : Form
         _tRivalesLiga.Items.Clear();
         var rango = _tRango.SelectedItem as string ?? "";
         foreach (var r in _repo.LeerRivales(_repo.Originales).Concat(_repo.LeerRivales(_repo.Jugadores))
-                     .Where(x => x.Liga == rango).OrderByDescending(x => x.Total))
+                     .Where(x => x.Activo && x.Liga == rango).OrderByDescending(x => x.Total))
             _tRivalesLiga.Items.Add(new ItemRival(r.Referencia, $"{r.Etiqueta} ({r.Total})"));
     }
 
@@ -586,7 +611,7 @@ public sealed partial class Ventana : Form
     private List<string> ValidarTorneos()
     {
         var res = new List<string>();
-        var nombresRivales = _repo.LeerRivales(_repo.Originales).Concat(_repo.LeerRivales(_repo.Jugadores))
+        var nombresRivales = _repo.LeerRivales(_repo.Originales).Concat(_repo.LeerRivales(_repo.Jugadores)).Where(r => r.Activo)
             .SelectMany(r => new[] { r.Nombre.ToLowerInvariant(), Path.GetFileNameWithoutExtension(r.Archivo).ToLowerInvariant() }).ToHashSet();
         foreach (var t in _torneos.Torneos.OfType<JsonObject>())
         {
@@ -908,7 +933,7 @@ public sealed partial class Ventana : Form
     // Columnas de solo lectura: el nombre interno queda en español; el encabezado, en el idioma de la liga.
     private static readonly Dictionary<string, string> EncabezadosEn = new()
     {
-        ["Archivo"] = "File", ["Entrenador"] = "Trainer", ["Estado"] = "Status", ["Exportado"] = "Exported", ["Nombre"] = "Name",
+        ["Archivo"] = "File", ["Entrenador"] = "Trainer", ["Estado"] = "Status", ["Exportado"] = "Exported", ["Liga original"] = "Original league", ["Versión"] = "Version", ["Nombre"] = "Name",
         ["Origen"] = "Origin", ["Rango"] = "Rank", ["Raza"] = "Breed"
     };
 
