@@ -24,7 +24,7 @@ h1{font-family:var(--f-display);font-size:26px;margin:0 0 4px;text-wrap:balance}
 .lead{color:var(--muted);max-width:70ch;margin:0 0 14px}
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bar input[type=search]{flex:1 1 200px;min-width:0;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);font:inherit}
-.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .seg button{border:0;background:var(--panel);color:var(--fg);padding:7px 10px;font:inherit;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--accent);color:#fff}
 .estado{font-size:12px;color:var(--muted);font-family:var(--f-mono)}
@@ -110,9 +110,12 @@ table.porraza th,table.porraza td{border:1px solid var(--line);padding:5px 8px;t
     <div class="seg" id="filtro" role="group" aria-label="Qué objetos mostrar">
       <button data-f="irr" aria-pressed="true">Irrelevantes</button>
       <button data-f="todos" aria-pressed="false">Todos</button>
-      <button data-f="comida" aria-pressed="false">Comida</button>
-      <button data-f="uso" aria-pressed="false">De uso</button>
-      <button data-f="otros" aria-pressed="false">Torneo y entreno</button>
+      <button data-f="calmar" aria-pressed="false">😌 Calmar</button>
+      <button data-f="descansar" aria-pressed="false">💤 Descansar</button>
+      <button data-f="educar" aria-pressed="false">🎓 Educar</button>
+      <button data-f="peso" aria-pressed="false">🍖 Peso</button>
+      <button data-f="salud" aria-pressed="false">🩺 Salud</button>
+      <button data-f="drogas" aria-pressed="false">💊 Drogas</button>
       <button data-f="razas" aria-pressed="false">Por raza</button>
     </div>
     <span class="estado" id="estado">Conectando…</span>
@@ -138,7 +141,17 @@ const normalizar = l => (l || []).map(e => e.k === "rg" ? (({k, p, ...r}) => ({k
 // Condición: el efecto solo se aplica si esa semana (o la anterior) hizo una actividad.
 const ACTIVIDADES = {rest:"Rest", heavy:"Heavy drill", light:"Light drill", battle:"Battle", play:"Play", errantry:"Errantry"};
 const SEMANAS = {esta:"esta semana", pasada:"la semana pasada"};
-const CATNOM = {comida:"Comida", uso:"De uso", torneo:"Torneo", entrenamiento:"Entreno"};
+const CATNOM = {comida:"se come", uso:"se usa", torneo:"en torneo", entrenamiento:"para entrenar"};
+// Categorías de la Kokedex (las mismas listas que CAT_OBJETOS en Kokedex.html): la de su efecto principal.
+const CATEGORIAS = {
+  calmar: {t:"😌 Para calmar", ids:[15,18,33,59,60,64,67,68,71,72,76,77,78,109,111,117,120,121,123,135]},
+  descansar: {t:"💤 Para descansar", ids:[14,23,24,28,29,30,32,65,105,108,110,112,177]},
+  educar: {t:"🎓 Para educar", ids:[16,17,25,69,74,106,107,113,119,122,140,141,142]},
+  peso: {t:"🍖 Para el peso", ids:[19,20,21,58,61,63,70,73,116,118,124,137,143,144]},
+  salud: {t:"🩺 Salud", ids:[26,27,31,75,136,139]},
+  drogas: {t:"💊 Drogas", ids:[34,35,36,37,38,39,41]},
+};
+const categoria = it => Object.keys(CATEGORIAS).find(k => CATEGORIAS[k].ids.includes(it.id));
 const COLS = [["normal","Normal",""],["like","Le gusta","además del normal"],["dislike","No le gusta","además del normal"]];
 // Razas principales en el orden del juego.
 const RAZAS = ["Pixie","Dragon","Centaur","ColorPandora","Beaclon","Henger","Wracky","Golem","Zuum","Durahan","Arrowhead","Tiger",
@@ -361,7 +374,7 @@ function ficha(it){
   const div = el("div", {class:"item" + (it.irr ? " irr" : ""), id:"o" + it.id, "data-id": it.id});
   div.append(
     el("div", {class:"cab"},
-      el("h2", {}, it.n), el("span", {class:"tag"}, `#${it.id} · ${CATNOM[it.c]}`),
+      el("h2", {}, it.n), el("span", {class:"tag"}, `#${it.id} · ${CATEGORIAS[categoria(it)]?.t ?? ""} · ${CATNOM[it.c]}`),
       it.irr ? el("span", {class:"pill"}, "Irrelevante hoy") : null,
       el("span", {class:"precio"}, "Precio hoy", el("b", {}, it.buy > 0 ? it.buy + " G" : "no se compra"), "→ nuevo",
         num(s.precio, v => { s.precio = v; guardar(it.id); }, "Precio nuevo de " + it.n), "G")),
@@ -408,8 +421,7 @@ function pintarItem(id){
 function visible(it){
   if (texto && !it.n.toLowerCase().includes(texto)) return false;
   if (filtro === "irr") return !!it.irr;
-  if (filtro === "otros") return it.c === "torneo" || it.c === "entrenamiento";
-  if (filtro === "comida" || filtro === "uso") return it.c === filtro;
+  if (CATEGORIAS[filtro]) return categoria(it) === filtro;
   return true;
 }
 function pintar(){
