@@ -862,13 +862,19 @@ function categoria(it){
   for (const [k, ids] of Object.entries(CAT_OBJETOS)) if (ids.includes(it.id)) return k;
   return "coleccion";
 }
-// Categoría de cada consumible: la de su efecto principal (con los cambios del Rancho).
+// Todas las categorías de un objeto: un consumible puede servir para varias y se muestra en cada una.
+function categorias(it){
+  const c = categoria(it);
+  if (!CAT_OBJETOS[c]) return [c];
+  return Object.keys(CAT_OBJETOS).filter(k => CAT_OBJETOS[k].includes(it.id));
+}
+// Categorías de cada consumible según sus efectos (con los cambios del Rancho); puede estar en varias.
 const CAT_OBJETOS = {
-  calmar: [15,18,33,59,60,64,67,68,71,72,76,77,78,109,111,117,120,121,123,135],
-  descansar: [14,23,24,28,29,30,32,65,105,108,110,112],
-  educar: [16,17,20,21,25,69,74,106,107,113,119,122,140,141,142],
-  peso: [19,58,61,63,70,73,116,118,124,137,143,144],
-  salud: [26,27,31,75,136,139,177],
+  calmar: [15,18,24,28,29,30,33,59,60,64,65,67,68,71,72,76,77,78,105,109,110,111,113,117,120,121,123,124,135,177],
+  descansar: [14,23,24,28,29,30,32,59,65,77,105,108,110,112,120],
+  educar: [15,16,17,20,21,25,28,29,30,69,74,105,106,107,113,119,122,137,140,141,142],
+  peso: [15,16,17,19,20,21,58,61,63,68,69,70,73,78,105,116,118,119,122,124,135,137,143,144],
+  salud: [26,27,31,63,65,75,136,139,177],
   drogas: [34,35,36,37,38,39,41],
 };
 // Cómo se usa: etiqueta chica al lado del nombre.
@@ -1200,7 +1206,7 @@ function armar(){
   const grupos = agrupar(DATA.items);
   let html = "";
   for (const c of CATS){
-    const lista = grupos.filter(g => categoria(g) === c.k);
+    const lista = grupos.filter(g => categorias(g).includes(c.k));
     let cuerpo = "";
     if (c.k === "combinacion"){
       const chipsL = lista.filter(g => g.isChip), dnaL = lista.filter(g => g.n === "DNA Capsule");
