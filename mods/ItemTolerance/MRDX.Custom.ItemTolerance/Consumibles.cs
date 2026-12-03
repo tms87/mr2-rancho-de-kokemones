@@ -48,7 +48,7 @@ public sealed record Ef(Clave K, int V, int? V2 = null, bool Pct = false, int Ch
 ///     "durante…" de la tabla.
 /// </remarks>
 public sealed record Consumible(int Id, string Nombre, int Precio, Ef[] Efectos, Clave[] Pisa, Ef[]? Like = null,
-    Ef[]? Dislike = null, int[]? RazasL = null, int[]? RazasD = null, bool QuitaEntreno = false, int Venta = 0)
+    Ef[]? Dislike = null, int[]? RazasL = null, int[]? RazasD = null, bool QuitaEntreno = false, int Venta = 0, int Sale = 0)
 {
     public bool CambiaEfecto => Efectos.Length > 0 || Pisa.Length > 0 || Like is { Length: > 0 } || Dislike is { Length: > 0 } || QuitaEntreno;
 
