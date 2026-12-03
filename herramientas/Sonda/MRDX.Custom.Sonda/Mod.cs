@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -62,7 +62,7 @@ public unsafe class Mod : ModBase
 
         new Thread(Bucle) { IsBackground = true, Name = "Sonda" }.Start();
         new Thread(Teclas) { IsBackground = true, Name = "Sonda F9" }.Start();
-        Log("Sonda activa (sesión 8): F9 copia .data; F10 en el shop busca la lista y vigila quién la arma.", Color.LightGreen);
+        Log("Sonda activa (sesión 9): vigila quién escribe la cantidad y los precios del shop; F9 copia .data; F10 en el shop anota la lista.", Color.LightGreen);
     }
 
     public Mod()
@@ -317,8 +317,15 @@ public unsafe class Mod : ModBase
         if (_dirVolcado != null) Volcar();
         var ctx = (byte*)NativeMemory.AlignedAlloc(0x2CC + 16, 16);
         uint[]? dr = null;
-        // L0-L3 activados; RW = 11 (lectura o escritura); LEN = 11 (4 bytes).
-        const uint dr7 = 0x55 | (0xFu << 16) | (0xFu << 20) | (0xFu << 24) | (0xFu << 28);
+        // L0-L3 activados; RW = 11 (lectura o escritura) o 01 (solo escritura); LEN = 11 (4 bytes).
+        const uint dr7Rw = 0x55 | (0xFu << 16) | (0xFu << 20) | (0xFu << 24) | (0xFu << 28);
+        const uint dr7W = 0x55 | (0xDu << 16) | (0xDu << 20) | (0xDu << 24) | (0xDu << 28);
+        // Sesión 9: hasta que F10 elija otras, solo escrituras en el bloque del shop de X = 0x7768C0: cantidad de objetos
+        // a la venta (+0x2BF0) y precios por lugar (+0x2BF2, u16): lugares 1-2, 7-8 y 15-16. Así se anota el código que
+        // los cambia al cargar, al pasar la semana, al aparecer un objeto nuevo o con el evento de descuentos.
+        var x = (uint)(_exeBase + (0x7768C0 - 0x400000));
+        var porDefecto = new[] { x + 0x2BF0, x + 0x2BF4, x + 0x2C00, x + 0x2C10 };
+        Log($"Vigilando escrituras del shop en {string.Join(", ", porDefecto.Select(d => Rel(d)))}.", Color.LightGreen);
         var mio = GetCurrentThreadId();
         var armados = new HashSet<uint>();
 
@@ -330,17 +337,8 @@ public unsafe class Mod : ModBase
                 armados.Clear();
             }
 
-            if (dr == null)
-            {
-                dr = _drTienda;
-                var detalle = "";
-                if (detalle != "") Log(detalle, dr == null ? Color.Orange : Color.LightGreen);
-                if (dr == null)
-                {
-                    Thread.Sleep(1000);
-                    continue;
-                }
-            }
+            dr ??= porDefecto;
+            var dr7 = ReferenceEquals(dr, porDefecto) ? dr7W : dr7Rw;
 
             try
             {
@@ -395,6 +393,9 @@ public unsafe class Mod : ModBase
             if (n == 0)
                 Log($"[{_clock.Elapsed:mm\\:ss\\.f}] NUEVA lectura/escritura en {Rel(eip)} (DR{Bits(cual)}), pila {Rel(pila)}",
                     Color.Yellow);
+            if (n < 3 && Leer((uint)(_exeBase + (0x7768C0 - 0x400000) + 0x2BF0), 0x2A) is { } b)
+                Log($"   shop: cantidad {b[0]}, precios {string.Join(" ", Enumerable.Range(0, 20).Select(k => BitConverter.ToUInt16(b, 2 + k * 2)))}",
+                    Color.Cyan);
         }
     }
 
