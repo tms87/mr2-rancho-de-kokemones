@@ -13,7 +13,7 @@ namespace MRDX.Custom.ItemTolerance;
 ///     (u16[20]), con X = 0x7768C0. La semana de descuentos el juego baja esos precios y deja X+0x2C44 en 1.
 ///     Al abrir el shop esa semana, el mod saca los del juego que pierden su tirada de "prob. de salir" (corre la
 ///     lista) y pone los objetos sorteados (probabilidad de venta de la tabla) en los lugares
-///     siguientes, con su precio de la tabla, y sube la cantidad; al cerrar el shop deja cantidad y precios como
+///     siguientes hasta llenar los 19, con su precio de la tabla, y sube la cantidad; al cerrar el shop deja cantidad y precios como
 ///     estaban. La copia a la ruleta (0x4EAF59) escribe el fin de lista en [cantidad], así que la cantidad llega hasta
 ///     19. Hallado con la Sonda (sesiones 8-9, 3/12).
 /// </summary>
@@ -23,7 +23,6 @@ public unsafe partial class Mod
     private const uint ShopDtorVa = 0x4EC886; // mov esi, ecx; mov ecx, [esi+0x54]
     private const uint ShopDatosVa = 0x7768C0;
     private const int ShopMaxLugares = 19;
-    private const int AdicionalesDescuento = 5;
 
     private bool _tiendaLista;
     private uint _shopAbierto;
@@ -107,7 +106,7 @@ public unsafe partial class Mod
             else quedan.Add((lista[i], precios[i]));
         }
 
-        var n = Math.Min(salen.Count + AdicionalesDescuento, ShopMaxLugares - quedan.Count);
+        var n = ShopMaxLugares - quedan.Count; // siempre se llena hasta el tope (pedido de Tomas, 3/12)
         var extra = Consumibles.SortearVenta(n, yaVende, rnd.Next());
         if (extra.Count == 0 && salen.Count == 0)
         {
