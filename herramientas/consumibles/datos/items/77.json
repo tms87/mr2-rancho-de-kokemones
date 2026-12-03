@@ -1,5 +1,5 @@
 {
- "cambiado": "2026-11-29T20:42:27.346Z",
+ "cambiado": "2026-12-03T19:45:31.243Z",
  "dislike": [
   {
    "k": "p19",
@@ -33,7 +33,7 @@
   {
    "k": "p15",
    "min": 5,
-   "obj": 20,
+   "obj": 10,
    "reg": 1,
    "v": 50
   },
@@ -47,5 +47,14 @@
   }
  ],
  "notas": "",
- "precio": 2200
+ "precio": 2200,
+ "razasD": [
+  "Arrowhead",
+  "Phoenix"
+ ],
+ "razasL": [
+  "Jill"
+ ],
+ "sale": 0,
+ "venta": 80
 }

@@ -1,5 +1,5 @@
 {
- "cambiado": "2026-11-29T21:02:01.666Z",
+ "cambiado": "2026-12-03T19:46:31.386Z",
  "dislike": [
   {
    "k": "p17",
@@ -35,5 +35,16 @@
   }
  ],
  "notas": "",
- "precio": 1000
+ "precio": 500,
+ "razasD": [
+  "ColorPandora",
+  "Hare",
+  "Plant"
+ ],
+ "razasL": [
+  "Henger",
+  "Arrowhead"
+ ],
+ "sale": 0,
+ "venta": 30
 }

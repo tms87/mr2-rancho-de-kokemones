@@ -1,5 +1,5 @@
 {
- "cambiado": "2026-11-29T21:05:24.789Z",
+ "cambiado": "2026-12-03T19:47:29.552Z",
  "dislike": [
   {
    "k": "p25",
@@ -29,5 +29,21 @@
   }
  ],
  "notas": "",
- "precio": 300
+ "precio": 300,
+ "razasD": [
+  "Beaclon",
+  "Wracky",
+  "Kato",
+  "Zilla",
+  "Jill",
+  "Jell",
+  "Undine",
+  "Mock",
+  "Plant"
+ ],
+ "razasL": [
+  "Phoenix"
+ ],
+ "sale": 0,
+ "venta": 20
 }

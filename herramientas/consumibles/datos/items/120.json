@@ -1,5 +1,5 @@
 {
- "cambiado": "2026-11-29T21:17:45.946Z",
+ "cambiado": "2026-12-03T21:12:01.007Z",
  "dislike": [
   {
    "k": "p19",
@@ -16,6 +16,7 @@
  "n": "Sun Lamp",
  "normal": [
   {
+   "dur": 4,
    "k": "p17",
    "si": {
     "act": "errantry",
@@ -24,6 +25,7 @@
    "v": -5
   },
   {
+   "dur": 4,
    "k": "p19",
    "si": {
     "act": "errantry",
@@ -32,6 +34,7 @@
    "v": -2
   },
   {
+   "dur": 4,
    "k": "p15",
    "si": {
     "act": "errantry",
@@ -41,5 +44,18 @@
   }
  ],
  "notas": "este efecto aplica si se da en la semana que se hace el errantry, pero aplica el efecto todas las semanas hasta que vuelve del errantry",
- "precio": 1000
+ "precio": 1500,
+ "razasD": [
+  "Baku",
+  "Zilla",
+  "Ghost",
+  "Jill",
+  "Worm"
+ ],
+ "razasL": [
+  "Phoenix",
+  "Plant"
+ ],
+ "sale": 0,
+ "venta": 0
 }

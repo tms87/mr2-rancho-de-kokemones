@@ -1,5 +1,5 @@
 {
- "cambiado": "2026-11-29T21:11:41.386Z",
+ "cambiado": "2026-12-03T19:48:44.133Z",
  "dislike": [
   {
    "k": "p18",
@@ -49,5 +49,17 @@
   }
  ],
  "notas": "cambiar nombre por ointment o un termino que haga referencia a una pomada antiinflamatoria",
- "precio": 500
+ "precio": 800,
+ "razasD": [
+  "Ducken"
+ ],
+ "razasL": [
+  "Henger",
+  "Golem",
+  "Durahan",
+  "Metalner",
+  "Monol"
+ ],
+ "sale": 0,
+ "venta": 100
 }

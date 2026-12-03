@@ -1,5 +1,5 @@
 {
- "cambiado": "2026-11-29T21:05:38.726Z",
+ "cambiado": "2026-12-03T19:48:12.912Z",
  "dislike": [
   {
    "k": "p25",
@@ -30,5 +30,13 @@
   }
  ],
  "notas": "",
- "precio": 300
+ "precio": 300,
+ "razasD": [
+  "Baku",
+  "Suezo",
+  "Mock"
+ ],
+ "razasL": [],
+ "sale": 0,
+ "venta": 20
 }

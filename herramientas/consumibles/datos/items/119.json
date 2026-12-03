@@ -1,8 +1,18 @@
 {
- "cambiado": "2026-11-29T21:15:34.702Z",
- "dislike": [],
+ "cambiado": "2026-12-03T19:50:34.046Z",
+ "dislike": [
+  {
+   "k": "p19",
+   "v": 2
+  }
+ ],
  "id": 119,
- "like": [],
+ "like": [
+  {
+   "k": "p18",
+   "v": 2
+  }
+ ],
  "n": "Fish Bone",
  "normal": [
   {
@@ -19,5 +29,14 @@
   }
  ],
  "notas": "",
- "precio": 20
+ "precio": 20,
+ "razasD": [
+  "ColorPandora"
+ ],
+ "razasL": [
+  "Kato",
+  "Mew"
+ ],
+ "sale": 0,
+ "venta": 0
 }

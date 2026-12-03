@@ -1,5 +1,5 @@
 {
- "cambiado": "2026-11-29T21:48:56.806Z",
+ "cambiado": "2026-12-03T19:42:23.073Z",
  "dislike": [
   {
    "k": "p15",
@@ -64,5 +64,17 @@
   }
  ],
  "notas": "",
- "precio": 1500
+ "precio": 1500,
+ "razasD": [
+  "Henger",
+  "Golem",
+  "Kato",
+  "Metalner"
+ ],
+ "razasL": [
+  "Jell",
+  "Undine"
+ ],
+ "sale": 0,
+ "venta": 70
 }

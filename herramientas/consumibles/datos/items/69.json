@@ -1,8 +1,18 @@
 {
- "cambiado": "2026-11-29T20:20:15.227Z",
- "dislike": [],
+ "cambiado": "2026-12-03T19:43:37.175Z",
+ "dislike": [
+  {
+   "k": "p19",
+   "v": 2
+  }
+ ],
  "id": 69,
- "like": [],
+ "like": [
+  {
+   "k": "p18",
+   "v": 1
+  }
+ ],
  "n": "Bone",
  "normal": [
   {
@@ -15,5 +25,16 @@
   }
  ],
  "notas": "",
- "precio": 20
+ "precio": 20,
+ "razasD": [
+  "Pixie",
+  "Hopper",
+  "Mew",
+  "Ducken"
+ ],
+ "razasL": [
+  "Tiger"
+ ],
+ "sale": 0,
+ "venta": 0
 }
