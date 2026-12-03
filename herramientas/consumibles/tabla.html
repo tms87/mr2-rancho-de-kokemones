@@ -138,8 +138,9 @@ const STATS_ENTRENO = ["p7", "p8", "pInt", "p9", "p10", "p11"];
 const regulable = k => k.startsWith("p") && k !== "p21";
 // Datos viejos: el regulador era un efecto aparte {k:"rg", p}; ahora es un modo del efecto del stat.
 // "rg" viejo pasa a modo Regular; "ent" (efecto de entreno del juego) pasa a "durante 4 semanas, si el entreno sale bien".
-// Objetos de torneo: la subida de stats del juego es solo en las peleas y no se muestra ni se edita acá.
-const sinStatsTorneo = (id, l) => CAT.find(x => x.id == id)?.c === "torneo" ? (l || []).filter(e => !/^p(7|8|9|10|11)$/.test(e.k)) : l;
+// Objetos de torneo: la subida de stats del juego (en %) es solo en las peleas y no se muestra ni se edita acá.
+// Un stat que se agregue en la tabla (fijo o rango) sí queda.
+const sinStatsTorneo = (id, l) => CAT.find(x => x.id == id)?.c === "torneo" ? (l || []).filter(e => !(e.pct && /^p(7|8|9|10|11)$/.test(e.k))) : l;
 const normalizar = l => (l || []).map(e => e.k === "rg" ? (({k, p, ...r}) => ({k: p, reg: 1, ...r}))(e)
   : e.ent ? (({ent, ...r}) => ({...r, dur: 4, exito: 1}))(e) : e);
 // Condición: el efecto solo se aplica si esa semana (o la anterior) hizo una actividad.
