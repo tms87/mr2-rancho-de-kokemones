@@ -62,7 +62,7 @@ public unsafe class Mod : ModBase
 
         new Thread(Bucle) { IsBackground = true, Name = "Sonda" }.Start();
         new Thread(Teclas) { IsBackground = true, Name = "Sonda F9" }.Start();
-        Log("Sonda activa: comida del mes (fichas de Potato y Tablets, efectos según el gusto).", Color.LightGreen);
+        Log("Sonda activa (sesión 8): F9 copia .data; F10 en el shop busca la lista y vigila quién la arma.", Color.LightGreen);
     }
 
     public Mod()
@@ -180,6 +180,7 @@ public unsafe class Mod : ModBase
         while (true)
         {
             Thread.Sleep(100);
+            if ((GetAsyncKeyState(0x79) & 1) != 0) BuscarTienda(); // VK_F10
             if ((GetAsyncKeyState(0x78) & 1) == 0 || _dirVolcado == null) continue; // VK_F9
             try
             {
@@ -206,6 +207,76 @@ public unsafe class Mod : ModBase
         }
     }
 
+    // Sesión 8: F10 (con la lista del shop en pantalla) busca en toda la memoria la lista que vende la tienda en la
+    // grabación de prueba (Mango 14, Candy 15, Smoked Snake 16, Apple Cake 17, Mint Leaf 18, Powder 19, Sweet Jellies
+    // 20, Sour Jellies 21, Nuts Oil 23, Star Prune 25) como bytes con cualquier separación de 1 a 64, y pone los
+    // puntos de interrupción en las primeras 4 que encuentra: al salir y volver a entrar al shop se anota el código
+    // que arma la lista.
+    private static readonly byte[] ListaTienda = [14, 15, 16, 17, 18, 19, 20, 21, 23, 25];
+    private static volatile uint[]? _drTienda;
+
+    private void BuscarTienda()
+    {
+        try
+        {
+            Log("F10: buscando la lista del shop en la memoria…", Color.Cyan);
+            var hallados = new List<(uint Dir, int Paso)>();
+            var info = new MemoryBasicInformation();
+            nint dir = 0x10000;
+            var mios = new HashSet<nint>();
+            while (dir < unchecked((nint)0x7FFF0000) && hallados.Count < 40)
+            {
+                if (VirtualQuery(dir, ref info, sizeof(MemoryBasicInformation)) == 0) break;
+                var tam = (long)info.RegionSize;
+                var legible = info.State == 0x1000 && (info.Protect & 0x100) == 0 && (info.Protect & 0x66) != 0; // COMMIT, sin GUARD, R/RW/WC/XR/XRW
+                if (legible && tam < 0x20000000)
+                {
+                    var p = (byte*)info.BaseAddress;
+                    var span = new ReadOnlySpan<byte>(p, (int)tam);
+                    var i = 0;
+                    while (hallados.Count < 40)
+                    {
+                        var k = span[i..].IndexOf((byte)14);
+                        if (k < 0) break;
+                        i += k;
+                        for (var paso = 1; paso <= 64; paso++)
+                        {
+                            if (i + paso * (ListaTienda.Length - 1) >= span.Length) break;
+                            var ok = true;
+                            for (var n = 1; n < ListaTienda.Length && ok; n++) ok = span[i + paso * n] == ListaTienda[n];
+                            if (ok) hallados.Add(((uint)(nint)(p + i), paso));
+                        }
+
+                        i++;
+                    }
+                }
+
+                dir = info.BaseAddress + (nint)Math.Max(tam, 0x1000);
+            }
+
+            foreach (var (d, paso) in hallados)
+            {
+                var b = (byte*)d;
+                var bytes = string.Join(" ", Enumerable.Range(-8, 8 + paso * 14).Select(x => b[x].ToString("X2")));
+                Log($"F10: lista en {Rel(d)} cada {paso} bytes: {bytes}", Color.Yellow);
+            }
+
+            if (hallados.Count == 0)
+            {
+                Log("F10: no se encontró la lista del shop.", Color.Orange);
+                return;
+            }
+
+            _drTienda = hallados.Take(4).Select(h => h.Dir & ~3u).Concat(Enumerable.Repeat(0u, 4)).Take(4).ToArray();
+            Log($"F10: {hallados.Count} encontradas; puntos de interrupción en {string.Join(", ", _drTienda.Where(x => x != 0).Select(x => Rel(x)))}. " +
+                "Salí del shop y volvé a entrar.", Color.LightGreen);
+        }
+        catch (Exception e)
+        {
+            Log($"F10: error: {e.Message}", Color.Red);
+        }
+    }
+
     private void Bucle()
     {
         Thread.Sleep(5000); // que el juego termine de arrancar
@@ -219,9 +290,16 @@ public unsafe class Mod : ModBase
 
         while (true)
         {
+            if (_drTienda is { } nuevas && !ReferenceEquals(nuevas, dr))
+            {
+                dr = nuevas;
+                armados.Clear();
+            }
+
             if (dr == null)
             {
-                dr = Direcciones(out var detalle);
+                dr = _drTienda;
+                var detalle = "";
                 if (detalle != "") Log(detalle, dr == null ? Color.Orange : Color.LightGreen);
                 if (dr == null)
                 {
