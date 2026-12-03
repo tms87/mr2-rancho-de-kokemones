@@ -61,6 +61,7 @@ public unsafe class Mod : ModBase
         if (game != null) game.OnGameSceneChanged += escena => Log($"Escena: {escena}", Color.Cyan);
 
         new Thread(Bucle) { IsBackground = true, Name = "Sonda" }.Start();
+        new Thread(Teclas) { IsBackground = true, Name = "Sonda F9" }.Start();
         Log("Sonda activa: comida del mes (fichas de Potato y Tablets, efectos según el gusto).", Color.LightGreen);
     }
 
@@ -166,6 +167,42 @@ public unsafe class Mod : ModBase
         catch (Exception e)
         {
             Log($"No se pudo copiar la imagen del exe: {e.Message}", Color.Red);
+        }
+    }
+
+    // Sesión 8 (3/12): F9 copia la sección .data del exe (exe+0x2DA000, 0x1B1CAD0 bytes) a data-N-hora.bin, para
+    // comparar el estado fuera y dentro de la tienda (lista de objetos que vende, evento de descuentos).
+    private const int DataOff = 0x2DA000, DataTam = 0x1B1CAD0;
+    private int _volcadosData;
+
+    private void Teclas()
+    {
+        while (true)
+        {
+            Thread.Sleep(100);
+            if ((GetAsyncKeyState(0x78) & 1) == 0 || _dirVolcado == null) continue; // VK_F9
+            try
+            {
+                var ruta = Path.Combine(_dirVolcado, $"data-{++_volcadosData}-{DateTime.Now:HHmmss}.bin");
+                var pagina = (byte*)NativeMemory.Alloc(0x1000);
+                var buf = new byte[0x1000];
+                using (var fs = File.Create(ruta))
+                    for (var off = 0; off < DataTam; off += 0x1000)
+                    {
+                        var n = Math.Min(0x1000, DataTam - off);
+                        if (ReadProcessMemory(GetCurrentProcess(), _exeBase + DataOff + off, pagina, n, out _))
+                            new ReadOnlySpan<byte>(pagina, n).CopyTo(buf);
+                        else Array.Clear(buf);
+                        fs.Write(buf, 0, n);
+                    }
+
+                NativeMemory.Free(pagina);
+                Log($"F9: copia de .data {_volcadosData} en {Path.GetFileName(ruta)} (base 0x{(long)_exeBase:X8}).", Color.LightGreen);
+            }
+            catch (Exception e)
+            {
+                Log($"F9: no se pudo copiar .data: {e.Message}", Color.Red);
+            }
         }
     }
 
@@ -301,6 +338,7 @@ public unsafe class Mod : ModBase
     [DllImport("kernel32")] private static extern uint GetCurrentThreadId();
     [DllImport("kernel32")] private static extern nint VirtualQuery(nint address, ref MemoryBasicInformation info, nint length);
     [DllImport("kernel32")] private static extern nint GetCurrentProcess();
+    [DllImport("user32")] private static extern short GetAsyncKeyState(int key);
     [DllImport("kernel32")] private static extern bool ReadProcessMemory(nint process, nint address, byte* buffer, nint size, out nint read);
 
     [StructLayout(LayoutKind.Sequential)]
