@@ -316,6 +316,7 @@ public partial class Mod : ModBase
         }
 
         SeguirInicioSemana();
+        SeguirPedidos();
 
         return result;
     }

@@ -25,14 +25,38 @@ public unsafe partial class Mod
     private int _pedidoId = -1;
     private readonly System.Diagnostics.Stopwatch _pedidoReloj = new();
 
+    private IReloadedHooks? _reloadedPedidos;
+    private readonly System.Diagnostics.Stopwatch _pedidosReloj = new();
+    private bool _pedidosListos;
+
     private void InstalarPedidos(IReloadedHooks? reloaded)
     {
         if (reloaded == null) return;
+        _reloadedPedidos = reloaded;
+        if (!IntentarPedidos(false)) _pedidosReloj.Restart(); // se reintenta unos segundos (ver SeguirPedidos)
+    }
+
+    /// <summary>Si al cargar el código todavía no estaba como se espera, se reintenta en cada cuadro hasta 20 s.</summary>
+    private void SeguirPedidos()
+    {
+        if (!_pedidosReloj.IsRunning || _pedidosReloj.ElapsedMilliseconds < 500) return;
+        var ultimo = _pedidosReloj.ElapsedMilliseconds > 20000;
+        if (IntentarPedidos(ultimo) || ultimo) _pedidosReloj.Reset();
+        else _pedidosReloj.Restart();
+    }
+
+    private bool IntentarPedidos(bool avisar)
+    {
+        if (_pedidosListos || _reloadedPedidos is not { } reloaded) return true;
         byte[] esperado = [0xA1, 0x94, 0xE2, 0x76, 0x00, 0x53, 0x56, 0x57, 0x0F, 0xB7, 0xF9];
         if (!Coincide(AplicarObjetoVa, esperado))
         {
-            Log("Objetos pedidos: el código del juego no es el esperado; los pedidos usan solo el efecto del juego.", Color.Orange);
-            return;
+            var p = (byte*)(_base + (nint)(AplicarObjetoVa - StaticBase - 0xE));
+            var hay = string.Join(" ", Enumerable.Range(0, 0xE + esperado.Length).Select(i => p[i].ToString("X2")));
+            if (avisar || _config.VerboseLog || _config.PruebaConsumibles)
+                Log($"Objetos pedidos: el código del juego no es el esperado{(avisar ? "; los pedidos usan solo el efecto del juego" : ", se reintenta")}. " +
+                    $"En 0x{AplicarObjetoVa - 0xE:X}: {hay}.", Color.Orange);
+            return false;
         }
 
         var cb = (nint)(delegate* unmanaged[Stdcall]<uint, void>)&AlAplicarObjeto;
@@ -48,6 +72,9 @@ public unsafe partial class Mod
             "pop ecx"
         ];
         _ganchos.Add(reloaded.CreateAsmHook(asm, _base + (nint)(AplicarObjetoVa - StaticBase), AsmHookBehaviour.ExecuteFirst).Activate());
+        _pedidosListos = true;
+        Log("Objetos pedidos: gancho instalado.", Color.LightGreen);
+        return true;
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]

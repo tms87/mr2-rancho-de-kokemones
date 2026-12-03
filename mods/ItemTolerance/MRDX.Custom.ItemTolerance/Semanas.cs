@@ -57,7 +57,9 @@ public partial class Mod
         var cansancio = _hayInicio ? ahora.Fatigue - _inicioSemana.Fatigue : 0;
 
         // La escena de entreno no llega (prueba del 30/11): el drill se reconoce porque cambian stats en la semana.
-        // Heavy drill: sube dos stats (y baja uno); light: sube uno. Errantry: la semana salta más de 1.
+        // Heavy drill: sube dos stats y baja uno; light: sube uno y no baja ninguno (con el Troron del juego puede
+        // subir dos, prueba del 3/12). Errantry: la semana salta más de 1. Drill fallido: no cambian stats pero sube
+        // el cansancio (no se sabe si era heavy o light).
         Actividad act;
         bool exito;
         if (_vioErrantry || semanas > 1 && !_vioTorneo)
@@ -72,7 +74,7 @@ public partial class Mod
         }
         else if (subieron.Count > 0 || _vioEntreno)
         {
-            act = subieron.Count >= 2 ? Actividad.Heavy : Actividad.Light;
+            act = bajaron.Count > 0 ? Actividad.Heavy : Actividad.Light;
             exito = subieron.Count > 0;
         }
         else if (!_hayInicio)
@@ -82,8 +84,9 @@ public partial class Mod
         }
         else
         {
-            // Sin cambios de stats: Rest baja el cansancio; si no, jugó (Play) o el drill falló (no se distinguen).
-            act = cansancio < 0 || cansancio == 0 && _inicioSemana.Fatigue == 0 ? Actividad.Rest : Actividad.Play; // Rest con cansancio en 0: no puede bajar
+            // Sin cambios de stats: Rest baja el cansancio (o lo deja en 0); un drill fallido lo sube; si no, Play.
+            act = cansancio < 0 || cansancio == 0 && _inicioSemana.Fatigue == 0 ? Actividad.Rest
+                : cansancio > 0 ? Actividad.Fallo : Actividad.Play;
             exito = false;
         }
 
