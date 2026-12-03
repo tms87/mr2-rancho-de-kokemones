@@ -38,6 +38,7 @@ public partial class Mod
         if (_game?.Monster is not { } m) return;
         _inicioSemana = Estado.De(m);
         _hayInicio = true;
+        _historialInicio = LeerHistorial();
         FotoDataInicio();
     }
 
@@ -57,13 +58,19 @@ public partial class Mod
         var bajaron = _hayInicio ? Ef.StatsEntreno.Where(k => ahora[k] < _inicioSemana[k]).ToList() : [];
         var cansancio = _hayInicio ? ahora.Fatigue - _inicioSemana.Fatigue : 0;
 
-        // La escena de entreno no llega (prueba del 30/11): el drill se reconoce porque cambian stats en la semana.
-        // Heavy drill: sube dos stats y baja uno; light: sube uno y no baja ninguno (con el Troron del juego puede
-        // subir dos, prueba del 3/12). Errantry: la semana salta más de 1. Drill fallido: no cambian stats pero sube
-        // el cansancio (no se sabe si era heavy o light).
         Actividad act;
         bool exito;
-        if (_vioErrantry || semanas > 1 && !_vioTorneo)
+        var registro = ActividadDelJuego(out var detalle);
+        if (registro is { } r)
+        {
+            // Lo que anotó el juego en el historial de semanas del monstruo (fiable). Éxito: algún stat subió.
+            act = r;
+            exito = act is Actividad.Heavy or Actividad.Light or Actividad.Errantry && subieron.Count > 0;
+        }
+        // Si no se pudo leer el historial: por cómo cambiaron los stats. Heavy drill: sube dos y baja uno; light:
+        // sube uno y no baja ninguno (con el Troron del juego puede subir dos). Drill fallido: sube el cansancio
+        // sin cambiar stats (no se sabe si era heavy o light).
+        else if (_vioErrantry || semanas > 1 && !_vioTorneo)
         {
             act = Actividad.Errantry;
             exito = subieron.Count > 0;
@@ -85,15 +92,13 @@ public partial class Mod
         }
         else
         {
-            // Sin cambios de stats: Rest baja el cansancio (o lo deja en 0); un drill fallido lo sube; si no, Play.
             act = cansancio < 0 || cansancio == 0 && _inicioSemana.Fatigue == 0 ? Actividad.Rest
                 : cansancio > 0 ? Actividad.Fallo : Actividad.Play;
             exito = false;
         }
 
         FotoDataCierre(act.ToString());
-        Log($"Semana cerrada ({semanas}): {act}{(exito ? " (sin fallar)" : "")}. Escenas: entreno {_vioEntreno}, errantry {_vioErrantry}, " +
-                $"torneo {_vioTorneo}. Suben: {string.Join(" ", subieron.Select(k => $"{Nombres[k]} {_inicioSemana[k]}→{ahora[k]}"))}; " +
+        Log($"Semana cerrada ({semanas}): {act}{(exito ? " (sin fallar)" : "")}. Historial del juego: {detalle}. Torneo visto {_vioTorneo}. Suben: {string.Join(" ", subieron.Select(k => $"{Nombres[k]} {_inicioSemana[k]}→{ahora[k]}"))}; " +
             $"bajan: {string.Join(" ", bajaron.Select(k => $"{Nombres[k]} {_inicioSemana[k]}→{ahora[k]}"))}; cansancio {cansancio:+0;-0;0}.",
             Color.LightBlue);
 
