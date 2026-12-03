@@ -102,6 +102,7 @@ table.porraza th,table.porraza td{border:1px solid var(--line);padding:5px 8px;t
     <li><b>Intoxicación</b> en negativo es desintoxicar. <b>Antifatiga</b> es el acostumbramiento de la Nuts Oil y la Magic Banana. <b>Relajación</b> es la racha del Green Tea (cada punto, 15 % de chance de bajar 1 de intoxicación al tomarlo; máximo 10).</li>
     <li><b>regular</b> (en el efecto) acerca ese valor a un objetivo: si se pasa baja y si le falta sube. Mueve un % de la distancia, nunca menos que el mínimo y sin pasarse del objetivo. Ejemplo con Form 60, objetivo 0, 20 % y mínimo 3: baja 12. Con Form 8: baja 3. Con Form 2: baja 2. Con <b>solo positivo</b> únicamente sube (si está por encima no hace nada) y con <b>solo negativo</b> únicamente baja.</li>
     <li><b>si…</b> hace que el efecto se aplique solo si esta semana (o la semana pasada) hizo Rest, Heavy drill, Light drill, Battle, Play o Errantry. Cada botón de stat agrega un efecto nuevo, así que el mismo stat puede estar varias veces.</li>
+    <li><b>Prob. de venta en descuentos</b>: en la semana del evento de descuentos del shop se sortean objetos extra, a precio normal, entre los que tienen al menos 1. Cuanto más alto, más chance. 0 = nunca.</li>
     <li><b>Razas</b>: abajo de cada objeto, a qué razas les gusta y a cuáles no (es el gusto natural; el objeto que le gusta o no en la pantalla de estado del monstruo gana). La vista <b>Por raza</b> muestra el resumen. Arranca con una propuesta mía.</li>
     <li>Los marcados con una franja verde son los que hoy son irrelevantes (solo Stress −1 o Form chico).</li>
   </ul></details>
@@ -177,7 +178,7 @@ let db = null, filtro = "irr", texto = "";
 const timers = {}, pendientes = new Set(), vuelta = {};
 
 const clon = x => JSON.parse(JSON.stringify(x));
-function base(it){ return {precio: it.buy, normal: normalizar(clon(it.fx)), like: [], dislike: [], notas: "",
+function base(it){ return {precio: it.buy, venta: 0, normal: normalizar(clon(it.fx)), like: [], dislike: [], notas: "",
   razasL: propRazas(it.id, 0), razasD: propRazas(it.id, 1)}; }
 for (const it of CAT) estado[it.id] = base(it);
 
@@ -377,7 +378,10 @@ function ficha(it){
       el("h2", {}, it.n), el("span", {class:"tag"}, `#${it.id} · ${CATEGORIAS[categoria(it)]?.t ?? ""} · ${CATNOM[it.c]}`),
       it.irr ? el("span", {class:"pill"}, "Irrelevante hoy") : null,
       el("span", {class:"precio"}, "Precio hoy", el("b", {}, it.buy > 0 ? it.buy + " G" : "no se compra"), "→ nuevo",
-        num(s.precio, v => { s.precio = v; guardar(it.id); }, "Precio nuevo de " + it.n), "G")),
+        num(s.precio, v => { s.precio = v; guardar(it.id); }, "Precio nuevo de " + it.n), "G"),
+      el("span", {class:"precio", title:"En la semana de descuentos del shop se sortean objetos extra (a precio normal) entre los que tienen al menos 1; más valor, más chance. 0 = nunca."},
+        "Prob. de venta en descuentos",
+        num(s.venta ?? 0, v => { s.venta = Math.max(0, v); guardar(it.id); }, "Probabilidad de venta de " + it.n))),
     el("div", {class:"actual"}, "Hoy: ", el("b", {}, actual), it.reac ? ` · Reacción: ${it.reac}` : ""),
     el("div", {class:"cols"}, ...COLS.map(c => columna(it.id, c))),
     razas(it),
@@ -464,7 +468,7 @@ pintar();
       if (ch.type === "removed") nuevo = base(it);
       else { const d = ch.doc.data() || {}; const b = base(it);
         // Los datos que llegan de la base vienen congelados: se copian para poder editarlos.
-        nuevo = clon({precio: d.precio ?? b.precio, normal: normalizar(d.normal ?? b.normal), like: normalizar(d.like), dislike: normalizar(d.dislike), notas: d.notas ?? "",
+        nuevo = clon({precio: d.precio ?? b.precio, venta: d.venta ?? 0, normal: normalizar(d.normal ?? b.normal), like: normalizar(d.like), dislike: normalizar(d.dislike), notas: d.notas ?? "",
           razasL: d.razasL ?? b.razasL, razasD: d.razasD ?? b.razasD}); }
       if (igual(nuevo, estado[id])){ delete diferidos[id]; continue; }
       if (document.activeElement?.closest?.(`#o${id}`)){ diferidos[id] = nuevo; continue; }
