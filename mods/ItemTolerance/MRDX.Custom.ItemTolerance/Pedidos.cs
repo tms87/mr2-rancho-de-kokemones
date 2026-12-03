@@ -48,12 +48,14 @@ public unsafe partial class Mod
     private bool IntentarPedidos(bool avisar)
     {
         if (_pedidosListos || _reloadedPedidos is not { } reloaded) return true;
-        byte[] esperado = [0xA1, 0x94, 0xE2, 0x76, 0x00, 0x53, 0x56, 0x57, 0x0F, 0xB7, 0xF9];
+        // mov eax, [tabla de objetos]: la dirección va reubicada (el exe no siempre carga en 0x400000).
+        var tabla = BitConverter.GetBytes((uint)(_base + (nint)(TablaObjetosVa - StaticBase)));
+        byte[] esperado = [0xA1, tabla[0], tabla[1], tabla[2], tabla[3], 0x53, 0x56, 0x57, 0x0F, 0xB7, 0xF9];
         if (!Coincide(AplicarObjetoVa, esperado))
         {
             var p = (byte*)(_base + (nint)(AplicarObjetoVa - StaticBase - 0xE));
             var hay = string.Join(" ", Enumerable.Range(0, 0xE + esperado.Length).Select(i => p[i].ToString("X2")));
-            if (avisar || _config.VerboseLog || _config.PruebaConsumibles)
+            if (avisar)
                 Log($"Objetos pedidos: el código del juego no es el esperado{(avisar ? "; los pedidos usan solo el efecto del juego" : ", se reintenta")}. " +
                     $"En 0x{AplicarObjetoVa - 0xE:X}: {hay}.", Color.Orange);
             return false;

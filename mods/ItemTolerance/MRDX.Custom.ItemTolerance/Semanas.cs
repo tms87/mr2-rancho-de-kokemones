@@ -38,6 +38,7 @@ public partial class Mod
         if (_game?.Monster is not { } m) return;
         _inicioSemana = Estado.De(m);
         _hayInicio = true;
+        FotoDataInicio();
     }
 
     /// <summary>Al cargar la partida, el inicio de semana se toma unos segundos después (cuando el monstruo ya está).</summary>
@@ -90,6 +91,7 @@ public partial class Mod
             exito = false;
         }
 
+        FotoDataCierre(act.ToString());
         Log($"Semana cerrada ({semanas}): {act}{(exito ? " (sin fallar)" : "")}. Escenas: entreno {_vioEntreno}, errantry {_vioErrantry}, " +
                 $"torneo {_vioTorneo}. Suben: {string.Join(" ", subieron.Select(k => $"{Nombres[k]} {_inicioSemana[k]}→{ahora[k]}"))}; " +
             $"bajan: {string.Join(" ", bajaron.Select(k => $"{Nombres[k]} {_inicioSemana[k]}→{ahora[k]}"))}; cansancio {cansancio:+0;-0;0}.",
