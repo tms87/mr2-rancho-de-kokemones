@@ -691,7 +691,8 @@ const TIENDA = {es:"Los objetos nuevos de la tienda aparecen cada 200 semanas de
 const PIDE = {es:"Si te lo pide el monstruo para entrenar, solo cambia el Form; la tabla de gustos es para la comida del mes.",
   en:"If the monster asks for it to train, it only changes form; the likes table is for the monthly food."};
 const enTienda = (es, en) => ({es:`En la tienda desde ${es}. ${TIENDA.es}`, en:`In the shop from ${en}. ${TIENDA.en}`});
-const SEMANA_TORNEO = {es:"Se da la semana del torneo.", en:"Given on the tournament week."};
+const SEMANA_TORNEO = {es:"Se da la semana del torneo. La subida de stats dura solo las peleas de ese torneo: no es permanente.",
+  en:"Given on the tournament week. The stat boost lasts only for that tournament's fights: it is not permanent."};
 const UNA_POR = {es:"Solo se le puede dar una por monstruo; las que sobran se pueden guardar para otro.",
   en:"Only one per monster; spare ones can be kept for another."};
 const SEMANAS_PEACH = {es:"Las semanas se suman en el momento y la etapa de vida se acomoda a la semana siguiente. Nunca lo devuelve a la etapa 1.",
@@ -932,6 +933,8 @@ function listaEfectos(it){
       if (t === 1 && pisa.has(p)) continue; // lo reemplaza el Rancho
       if (t === 4 && rancho?.quitaEntreno) continue;
       let val = signo(v) + (ind ? " %" : (p === 21 ? " " + L(SEM) : ""));
+      // Objetos de torneo: los stats suben solo durante las peleas de ese torneo (efecto del juego, no permanente).
+      if ((it.on & 0x7f) === 10 && p >= 7 && p <= 11) val += L({es:", solo en las peleas del torneo",en:", only in that tournament's fights"});
       if (p === 21 && SIN_VIDA.has(it.id)) continue;
       if (p === 21 && VIDA[it.id]){ const [a,b] = VIDA[it.id]; val = `${a ? "−"+a : "0"} ${L({es:"a",en:"to"})} −${b} ${L(SEM)} (${L(AZAR)})`; }
       const li = linea(par[0], val, clase(par[1], v));

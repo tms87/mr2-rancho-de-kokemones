@@ -373,12 +373,15 @@ function columna(id, [col, titulo, sub]){
 
 function ficha(it){
   const s = estado[it.id];
-  const actual = it.fx.length ? it.fx.map(txtEf).join(", ") : "sin efecto";
+  // Objetos de torneo: el % de stats del juego vale solo durante las peleas de ese torneo (no es permanente).
+  const enBatalla = e => it.c === "torneo" && /^p(7|8|9|10|11)$/.test(e.k);
+  const actual = it.fx.length ? it.fx.map(e => enBatalla(e) ? txtEf(e).replace(/\.?$/, ", solo en las peleas del torneo") : txtEf(e)).join(", ") : "sin efecto";
   const div = el("div", {class:"item" + (it.irr ? " irr" : ""), id:"o" + it.id, "data-id": it.id});
   div.append(
     el("div", {class:"cab"},
       el("h2", {}, it.n), el("span", {class:"tag"}, `#${it.id} · ${CATEGORIAS[categoria(it)]?.t ?? ""} · ${CATNOM[it.c]}`),
       it.irr ? el("span", {class:"pill"}, "Irrelevante hoy") : null,
+      it.c === "torneo" ? el("span", {class:"pill", title:"Efecto del juego: los stats suben solo durante las peleas del torneo de esa semana. No es permanente y el mod no lo cambia."}, "Stats solo en batalla") : null,
       el("span", {class:"precio"}, "Precio hoy", el("b", {}, it.buy > 0 ? it.buy + " G" : "no se compra"), "→ nuevo",
         num(s.precio, v => { s.precio = v; guardar(it.id); }, "Precio nuevo de " + it.n), "G"),
       el("span", {class:"precio", title:"En la semana de descuentos del shop se sortean objetos extra (a precio normal) entre los que tienen al menos 1; más valor, más chance. 0 = nunca."},
