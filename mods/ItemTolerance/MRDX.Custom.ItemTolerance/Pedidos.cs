@@ -96,6 +96,13 @@ public unsafe partial class Mod
     /// <summary>El juego va a aplicar los efectos de un objeto (dado o pedido).</summary>
     private void ObjetoAplicado(int itemId)
     {
+        // La comida del mes (0-5, 174 y las nuevas) también pasa por acá: no es un pedido.
+        if (itemId is <= 5 or 174 or 62 or 40 or 66)
+        {
+            if (_config.VerboseLog || _config.PruebaConsumibles) Log($"  Efectos del objeto #{itemId} {Objetos.NombreDe(itemId)} (comida del mes).");
+            return;
+        }
+
         var dado = _sinceItem.IsRunning && _sinceItem.ElapsedMilliseconds < MismoObjetoMs;
         if (_config.VerboseLog || _config.PruebaConsumibles)
             Log($"  Efectos del objeto #{itemId} {Objetos.NombreDe(itemId)} ({(dado ? $"dado hace {_sinceItem.ElapsedMilliseconds} ms" : "pedido")}).");
