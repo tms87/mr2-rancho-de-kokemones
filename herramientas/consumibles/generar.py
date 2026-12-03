@@ -71,6 +71,8 @@ items = []
 for i in sorted(cat):
     c = cat[i]
     d = docs.get(i, {})
+    if c["c"] == "torneo":  # la subida de stats del juego (solo en peleas) no está en la tabla ni la toca el mod
+        d = {k: ([e for e in v if not re.fullmatch(r"p(7|8|9|10|11)", e["k"])] if k in ("normal", "like", "dislike") else v) for k, v in d.items()}
     normal = normalizar(d.get("normal", c["fx"]))
     like, dislike = normalizar(d.get("like", [])), normalizar(d.get("dislike", []))
     precio = d.get("precio", c["buy"])

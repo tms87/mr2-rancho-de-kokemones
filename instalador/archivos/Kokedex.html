@@ -933,8 +933,6 @@ function listaEfectos(it){
       if (t === 1 && pisa.has(p)) continue; // lo reemplaza el Rancho
       if (t === 4 && rancho?.quitaEntreno) continue;
       let val = signo(v) + (ind ? " %" : (p === 21 ? " " + L(SEM) : ""));
-      // Objetos de torneo: los stats suben solo durante las peleas de ese torneo (efecto del juego, no permanente).
-      if ((it.on & 0x7f) === 10 && p >= 7 && p <= 11) val += L({es:", solo en las peleas del torneo",en:", only in that tournament's fights"});
       if (p === 21 && SIN_VIDA.has(it.id)) continue;
       if (p === 21 && VIDA[it.id]){ const [a,b] = VIDA[it.id]; val = `${a ? "−"+a : "0"} ${L({es:"a",en:"to"})} −${b} ${L(SEM)} (${L(AZAR)})`; }
       const li = linea(par[0], val, clase(par[1], v));
