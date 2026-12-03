@@ -34,7 +34,11 @@ public sealed class LeagueMonster
     [JsonPropertyName("miedo")] public byte Fear { get; set; }
     [JsonPropertyName("malcriado")] public byte Spoil { get; set; }
 
-    /// <summary>Technique positions (0-5 melee, 6-11 short, 12-17 medium, 18-23 long range).</summary>
+    /// <summary>
+    ///     Technique positions (0-5 melee, 6-11 short, 12-17 medium, 18-23 long range), as in memory and in the save.
+    ///     Exception: the originals (origen "original") keep the numbers of the tournament file (the technique's number in
+    ///     the species' attack file), because they were read from there. The mod converts them when writing (Tecnicas.cs).
+    /// </summary>
     [JsonPropertyName("tecnicas")] public List<int> Techniques { get; set; } = [];
 
     [JsonPropertyName("velocidadArena")] public byte ArenaSpeed { get; set; }
@@ -103,6 +107,8 @@ public sealed class LeagueMonster
         return new LeagueMonster
         {
             Name = d.Name.Trim(),
+            // Read from the tournament file: its techniques are the file's numbers, not positions (see Techniques).
+            Origin = "original",
             GenusMain = d.GenusMain,
             GenusSub = d.GenusSub,
             Life = d.Life, Power = d.Power, Intelligence = d.Intelligence,
@@ -114,6 +120,10 @@ public sealed class LeagueMonster
         };
     }
 
+    /// <summary>
+    ///     The 60-byte record. The techniques go as they are (bit N = number N): right for the originals; for the others the
+    ///     mod replaces them with the tournament file's numbers (Tecnicas.cs).
+    /// </summary>
     public byte[] ToRecord()
     {
         uint techs = 0;

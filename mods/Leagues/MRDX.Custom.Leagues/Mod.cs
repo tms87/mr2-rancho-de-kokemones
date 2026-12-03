@@ -183,7 +183,7 @@ public class Mod : ModBase
                 var bySlotStrength = slots.OrderByDescending(s => originals[s].StatTotal).ToList();
                 var byPickStrength = picked.OrderByDescending(p => p.StatTotal).ToList();
                 for (var i = 0; i < count; i++)
-                    byPickStrength[i].ToRecord().CopyTo(data, RecordOffset(data, bySlotStrength[i]));
+                    RecordFor(byPickStrength[i]).CopyTo(data, RecordOffset(data, bySlotStrength[i]));
 
                 summary.Add($"{league}: {string.Join(", ", byPickStrength.Select(p => p.Name))}");
             }
@@ -333,6 +333,37 @@ public class Mod : ModBase
         }
     }
 
+    // Techniques: in the record they start at byte 44 (u32, bit N = technique number N of the species' attack file).
+    private const int TechsInRecord = 44;
+    private readonly HashSet<MonsterGenus> _warnedTechs = [];
+
+    /// <summary>
+    ///     The rival's record for the tournament file, with its techniques converted from positions (as in the JSON) to
+    ///     the numbers of the tournament file. The originals already have those numbers.
+    /// </summary>
+    private byte[] RecordFor(LeagueMonster m)
+    {
+        var r = m.ToRecord();
+        if (Tecnicas.YaSonDelArchivo(m)) return r;
+        var species = Tecnicas.DeLaEspecie(m.GenusMain);
+        if (species == null)
+        {
+            if (_warnedTechs.Add(m.GenusMain))
+                Log($"No se conocen las técnicas de {m.GenusMain} (¿MRDX Base no terminó de cargar las especies?): " +
+                    $"{m.Name} puede salir con otras técnicas.", Color.Orange);
+            return r;
+        }
+
+        var missing = new List<int>();
+        var bits = Tecnicas.BitsDelArchivo(m.Techniques, species, missing);
+        BitConverter.GetBytes(bits).CopyTo(r, TechsInRecord);
+        if (_config.VerboseLog)
+            Log($"  Técnicas de {m.Name} ({m.GenusMain}): posiciones [{string.Join(",", m.Techniques)}] → " +
+                $"{string.Join(", ", m.Techniques.Except(missing).Select(p => species.First(t => t.SlotPosition == p).Name))}" +
+                (missing.Count > 0 ? $" (sin técnica en [{string.Join(",", missing)}])" : ""));
+        return r;
+    }
+
     private static bool SameMonster(LeagueMonster a, LeagueMonster b) =>
         a.Name == b.Name && a.GenusMain == b.GenusMain && a.GenusSub == b.GenusSub && a.StatTotal == b.StatTotal;
 
@@ -452,7 +483,7 @@ public class Mod : ModBase
                 continue;
             }
 
-            m.ToRecord().CopyTo(data, RecordOffset(data, e.Slot));
+            RecordFor(m).CopyTo(data, RecordOffset(data, e.Slot));
             placed.Add($"{what} = {m.Name}");
         }
 
