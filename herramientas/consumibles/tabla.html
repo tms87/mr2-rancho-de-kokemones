@@ -146,11 +146,11 @@ const SEMANAS = {esta:"esta semana", pasada:"la semana pasada"};
 const CATNOM = {comida:"se come", uso:"se usa", torneo:"en torneo", entrenamiento:"para entrenar"};
 // Categorías de la Kokedex (las mismas listas que CAT_OBJETOS en Kokedex.html): la de su efecto principal.
 const CATEGORIAS = {
-  calmar: {t:"😌 Para calmar", ids:[15,18,33,59,60,64,67,68,71,72,76,77,78,109,111,117,120,121,123,135]},
-  descansar: {t:"💤 Para descansar", ids:[14,23,24,28,29,30,32,65,105,108,110,112,177]},
-  educar: {t:"🎓 Para educar", ids:[16,17,25,69,74,106,107,113,119,122,140,141,142]},
-  peso: {t:"🍖 Para el peso", ids:[19,20,21,58,61,63,70,73,116,118,124,137,143,144]},
-  salud: {t:"🩺 Salud", ids:[26,27,31,75,136,139]},
+  calmar: {t:"😌 Para calmar", ids:[15,18,30,33,59,60,64,67,68,71,72,76,77,78,109,111,117,120,121,123,135]},
+  descansar: {t:"💤 Para descansar", ids:[14,23,24,28,29,32,65,105,108,110,112]},
+  educar: {t:"🎓 Para educar", ids:[16,17,20,21,25,69,74,106,107,113,119,122,140,141,142]},
+  peso: {t:"🍖 Para el peso", ids:[19,58,61,63,70,73,116,118,124,137,143,144]},
+  salud: {t:"🩺 Salud", ids:[26,27,31,75,136,139,177]},
   drogas: {t:"💊 Drogas", ids:[34,35,36,37,38,39,41]},
 };
 const categoria = it => Object.keys(CATEGORIAS).find(k => CATEGORIAS[k].ids.includes(it.id));
