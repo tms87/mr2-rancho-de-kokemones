@@ -141,7 +141,7 @@ const regulable = k => k.startsWith("p") && k !== "p21";
 const normalizar = l => (l || []).map(e => e.k === "rg" ? (({k, p, ...r}) => ({k: p, reg: 1, ...r}))(e)
   : e.ent ? (({ent, ...r}) => ({...r, dur: 4, exito: 1}))(e) : e);
 // Condición: el efecto solo se aplica si esa semana (o la anterior) hizo una actividad.
-const ACTIVIDADES = {rest:"Rest", heavy:"Heavy drill", light:"Light drill", battle:"Battle", play:"Play", errantry:"Errantry"};
+const ACTIVIDADES = {rest:"Rest", heavy:"Heavy drill", light:"Light drill", battle:"Battle", play:"Play", errantry:"Errantry", expedition:"Expedition"};
 const SEMANAS = {esta:"esta semana", pasada:"la semana pasada"};
 const CATNOM = {comida:"se come", uso:"se usa", torneo:"en torneo", entrenamiento:"para entrenar"};
 // Categorías de la Kokedex (las mismas listas que CAT_OBJETOS en Kokedex.html): la de su efecto principal.
@@ -212,7 +212,7 @@ function describir(e){
 }
 const txtSi = e => (e.dur ? `, cada semana durante ${e.dur} semanas` + (e.exito ? " en que el entreno no falla" : "") : e.exito ? ", si el entreno no falla" : "")
   + (e.exito && e.mismo ? ` y sube ${(EF[e.k] || [e.k])[0]}` : "")
-  + (e.si ? `, si ${SEMANAS[e.si.sem]} hizo ${ACTIVIDADES[e.si.act]}` : "");
+  + (e.si ? (e.dur && e.si.sem === "esta" ? `, solo las semanas en que hace ${ACTIVIDADES[e.si.act]}` : `, si ${SEMANAS[e.si.sem]} hizo ${ACTIVIDADES[e.si.act]}`) : "");
 function clase(e){ if (e.mant) return "good"; if (e.reg) return "neu"; const b = (EF[e.k]||[])[1]; if (!b || !e.v) return "neu"; return (b * e.v) > 0 ? "good" : "bad"; }
 
 function poner(estadoTxt, err){ const el = document.getElementById("estado"); el.textContent = estadoTxt; el.classList.toggle("err", !!err); }

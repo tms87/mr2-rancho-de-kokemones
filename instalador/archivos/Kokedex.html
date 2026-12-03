@@ -885,10 +885,13 @@ function cuando(it){
 }
 
 // Un efecto de la tabla de consumibles del Rancho (fijo, rango, %, chance; intoxicación y antifatiga).
-const ACT_K = {rest:"Rest", heavy:"Heavy drill", light:"Light drill", battle:"Battle", play:{es:"jugar",en:"play"}, errantry:"Errantry"};
+const ACT_K = {rest:"Rest", heavy:"Heavy drill", light:"Light drill", battle:"Battle", play:{es:"jugar",en:"play"}, errantry:"Errantry", expedition:"Expedition"};
 // Condiciones de un efecto del Rancho: durante…, si…, regular.
 function condRancho(e){
   let t = "";
+  if (e.si && e.dur && e.si.sem !== "pasada" && !e.exito)
+    return L({es:`, cada semana que hace ${L(ACT_K[e.si.act])} durante las próximas ${e.dur} semanas`,
+      en:`, every week it does ${L(ACT_K[e.si.act])} during the next ${e.dur} weeks`});
   if (e.si) t += L(e.si.sem === "pasada" ? {es:` si la semana pasada hizo ${L(ACT_K[e.si.act])}`,en:` if last week it did ${L(ACT_K[e.si.act])}`}
     : {es:` si esta semana hace ${L(ACT_K[e.si.act])}`,en:` if this week it does ${L(ACT_K[e.si.act])}`});
   if (e.dur) t += L(e.exito ? {es:`, en cada Drill o Errantry sin fallar de las próximas ${e.dur} semanas`,en:`, on every non-failed drill or errantry of the next ${e.dur} weeks`}

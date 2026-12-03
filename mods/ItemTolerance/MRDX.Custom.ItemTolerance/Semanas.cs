@@ -129,7 +129,13 @@ public partial class Mod
             }
 
             var veces = Math.Min(semanas, d.Restan);
-            if (x.Ef.Exito)
+            // "durante…" + "si… esta semana": solo las semanas en que hizo esa actividad (cuenta igual la semana).
+            if (x.Ef.Si is { Pasada: false } si && si.Act != act)
+            {
+                veces = 0;
+                partes.Add($"{x.C.Nombre}: {Nombres[x.Ef.K]} no esta semana (hizo {act}, pedía {si.Act})");
+            }
+            else if (x.Ef.Exito)
             {
                 var vale = exito && (!x.Ef.Mismo || subieron.Contains(x.Ef.K));
                 veces = vale ? 1 : 0;

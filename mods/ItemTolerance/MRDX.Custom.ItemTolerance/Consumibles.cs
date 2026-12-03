@@ -158,17 +158,20 @@ public unsafe partial class Mod
         for (var i = 0; i < lista.Length; i++)
         {
             var ef = lista[i];
+            // "si… la semana pasada" se mira al usarlo, también con "durante…" (si no hizo eso, no arranca).
+            if (ef.Si is { Pasada: true } sp && !HizoLaSemanaPasada(rec, sp.Act))
+            {
+                partes.Add($"{Nombres[ef.K]}: la semana pasada no hizo {sp.Act} ({rec.UltimaActividad ?? "sin dato"})");
+                continue;
+            }
+
             if (ef.Dur > 0 || ef.Si is { Pasada: false })
             {
                 var pend = new EfectoPendiente { Item = c.Id, Gusto = gusto, Indice = i, Restan = ef.Dur, Semana = _week };
                 (ef.Dur > 0 ? rec.Durantes : rec.Diferidos).Add(pend);
-                partes.Add(ef.Dur > 0 ? $"{Nombres[ef.K]}: durante {ef.Dur} semanas" : $"{Nombres[ef.K]}: si esta semana hace {ef.Si!.Act}");
-                continue;
-            }
-
-            if (ef.Si is { Pasada: true } si && !HizoLaSemanaPasada(rec, si.Act))
-            {
-                partes.Add($"{Nombres[ef.K]}: la semana pasada no hizo {si.Act} ({rec.UltimaActividad ?? "sin dato"})");
+                partes.Add(ef.Dur > 0
+                    ? $"{Nombres[ef.K]}: durante {ef.Dur} semanas{(ef.Si is { Pasada: false } se ? $", las que hace {se.Act}" : "")}"
+                    : $"{Nombres[ef.K]}: si esta semana hace {ef.Si!.Act}");
                 continue;
             }
 

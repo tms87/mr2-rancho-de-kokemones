@@ -17,7 +17,7 @@ PROP = json.loads(re.sub(r'(\w+):\[\[', r'"\1":[[', prop_js))
 PARAM = {17: "Stress", 19: "Fear", 18: "Spoil", 20: "Form", 15: "Fatigue", 21: "Lifespan", 7: "Life", 8: "Power",
          9: "Defense", 10: "Skill", 11: "Speed", 25: "Nature", 16: "Fame"}
 CLAVE = {f"p{k}": v for k, v in PARAM.items()} | {"pInt": "Intelligence", "tox": "Tox", "af": "Antifatiga"}
-ACT = {"rest": "Rest", "heavy": "Heavy", "light": "Light", "battle": "Battle", "play": "Play", "errantry": "Errantry"}
+ACT = {"rest": "Rest", "heavy": "Heavy", "light": "Light", "battle": "Battle", "play": "Play", "errantry": "Errantry", "expedition": "Expedition"}
 NUEVO = lambda e: e.get("reg") or e.get("si") or e.get("dur") or e.get("mant") or e.get("ent")
 LLANO = lambda e: not (NUEVO(e) or e.get("pct") or e.get("ch", 100) < 100)
 
