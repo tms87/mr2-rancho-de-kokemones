@@ -267,7 +267,11 @@ public unsafe class Mod : ModBase
                 return;
             }
 
-            _drTienda = hallados.Take(4).Select(h => h.Dir & ~3u).Concat(Enumerable.Repeat(0u, 4)).Take(4).ToArray();
+            // Vistas el 3/12: la lista como uint32 (14 objetos, dos copias) y como bytes precedidos de la cantidad (10).
+            var buenas = hallados.Where(h => h.Paso == 4 && ((byte*)h.Dir)[1] == 0 && ((byte*)h.Dir)[2] == 0 && ((byte*)h.Dir)[3] == 0)
+                .Concat(hallados.Where(h => h.Paso == 1)).ToList();
+            if (buenas.Count == 0) buenas = hallados;
+            _drTienda = buenas.Take(4).Select(h => h.Dir & ~3u).Concat(Enumerable.Repeat(0u, 4)).Take(4).ToArray();
             Log($"F10: {hallados.Count} encontradas; puntos de interrupción en {string.Join(", ", _drTienda.Where(x => x != 0).Select(x => Rel(x)))}. " +
                 "Salí del shop y volvé a entrar.", Color.LightGreen);
         }
