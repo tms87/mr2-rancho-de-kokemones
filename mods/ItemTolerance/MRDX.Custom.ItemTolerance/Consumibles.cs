@@ -371,7 +371,9 @@ public unsafe partial class Mod
             var ficha = tabla + c.Id * 8;
             var compra = (ushort*)(ficha + _desCompra);
             var venta = (ushort*)(ficha + _desVenta);
-            if (*compra != 0xFFFF && *compra != c.Precio) *compra = (ushort)c.Precio;
+            // También los que hoy no se venden en tienda (compra -1): quedan con precio por si más adelante se
+            // compran (Tomas, 3/12). La tienda sigue sin ofrecerlos: eso no depende de este número.
+            if (*compra != c.Precio) *compra = (ushort)c.Precio;
             if (*venta != c.Precio / 2) *venta = (ushort)(c.Precio / 2);
         }
     }
