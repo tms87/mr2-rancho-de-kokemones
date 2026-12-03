@@ -76,6 +76,7 @@ public unsafe partial class Mod
         _ganchos.Add(reloaded.CreateAsmHook(asm, _base + (nint)(AplicarObjetoVa - StaticBase), AsmHookBehaviour.ExecuteFirst).Activate());
         _pedidosListos = true;
         Log("Objetos pedidos: gancho instalado.", Color.LightGreen);
+        IntentarTienda(reloaded); // el código del juego ya está listo
         return true;
     }
 

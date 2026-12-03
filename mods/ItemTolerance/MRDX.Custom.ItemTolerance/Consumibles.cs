@@ -48,7 +48,7 @@ public sealed record Ef(Clave K, int V, int? V2 = null, bool Pct = false, int Ch
 ///     "durante…" de la tabla.
 /// </remarks>
 public sealed record Consumible(int Id, string Nombre, int Precio, Ef[] Efectos, Clave[] Pisa, Ef[]? Like = null,
-    Ef[]? Dislike = null, int[]? RazasL = null, int[]? RazasD = null, bool QuitaEntreno = false)
+    Ef[]? Dislike = null, int[]? RazasL = null, int[]? RazasD = null, bool QuitaEntreno = false, int Venta = 0)
 {
     public bool CambiaEfecto => Efectos.Length > 0 || Pisa.Length > 0 || Like is { Length: > 0 } || Dislike is { Length: > 0 } || QuitaEntreno;
 
@@ -62,6 +62,28 @@ public static partial class Consumibles
     private static Dictionary<int, Consumible>? _porId;
 
     public static IEnumerable<Consumible> Todos => Lista;
+
+    /// <summary>
+    ///     Sorteo de los objetos adicionales del shop en la semana de descuentos: entre los que tienen probabilidad de
+    ///     venta (al menos 1) y no vende ya el juego; mayor probabilidad, más chances. Sin repetir. La semilla es la
+    ///     semana, así que en la misma semana sale siempre lo mismo.
+    /// </summary>
+    public static List<Consumible> SortearVenta(int n, HashSet<int> excluir, int semilla)
+    {
+        var bolsa = Lista.Where(c => c.Venta > 0 && c.Precio > 0 && !excluir.Contains(c.Id)).ToList();
+        var rnd = new Random(semilla);
+        var salen = new List<Consumible>();
+        while (salen.Count < n && bolsa.Count > 0)
+        {
+            var tiro = rnd.Next(bolsa.Sum(c => c.Venta));
+            var i = 0;
+            while (tiro >= bolsa[i].Venta) tiro -= bolsa[i++].Venta;
+            salen.Add(bolsa[i]);
+            bolsa.RemoveAt(i);
+        }
+
+        return salen;
+    }
 
     public static Consumible? De(int id) => (_porId ??= Lista.ToDictionary(c => c.Id)).GetValueOrDefault(id);
 }

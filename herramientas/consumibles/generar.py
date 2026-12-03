@@ -95,11 +95,12 @@ for i in sorted(cat):
     dislike = [e for e in dislike if e["k"] in CLAVE]
     lk = sumar(efs, like) if like else None
     dl = sumar(efs, dislike) if dislike else None
-    if precio == c["buy"] and not efs and not pisa and not lk and not dl and not quita: continue
+    venta = int(d.get("venta", 0) or 0)  # probabilidad de venta en la semana de descuentos del shop
+    if precio == c["buy"] and not efs and not pisa and not lk and not dl and not quita and venta < 1: continue
     rl = [RAZAS.index(r) for r in razasL] if (lk or dl) else []
     rd = [RAZAS.index(r) for r in razasD] if (lk or dl) else []
     items.append(dict(id=i, n=nat[i]["n"], precio=precio, efs=efs, pisa=pisa, like=lk, dislike=dl, rl=rl, rd=rd, likeRaw=like, dislikeRaw=dislike,
-                      razasL=razasL if (lk or dl) else [], razasD=razasD if (lk or dl) else [], quita=quita))
+                      razasL=razasL if (lk or dl) else [], razasD=razasD if (lk or dl) else [], quita=quita, venta=venta))
 
 def cs(e):
     s = f"new(Clave.{CLAVE[e['k']]}, {e.get('v', 0)}"
@@ -124,6 +125,7 @@ for it in items:
     if it["rl"]: s += f",\n            RazasL: [{', '.join(map(str, it['rl']))}]"
     if it["rd"]: s += f",\n            RazasD: [{', '.join(map(str, it['rd']))}]"
     if it["quita"]: s += ", QuitaEntreno: true"
+    if it["venta"] > 0: s += f", Venta: {it['venta']}"
     out.append(s + "),")
 out += ["    ];", "}", ""]
 open(SALIDA, "w", encoding="utf-8").write("\n".join(out))
