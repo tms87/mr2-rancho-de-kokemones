@@ -271,6 +271,29 @@ public unsafe class Mod : ModBase
             var buenas = hallados.Where(h => h.Paso == 4 && ((byte*)h.Dir)[1] == 0 && ((byte*)h.Dir)[2] == 0 && ((byte*)h.Dir)[3] == 0)
                 .Concat(hallados.Where(h => h.Paso == 1)).ToList();
             if (buenas.Count == 0) buenas = hallados;
+            // El menú tiene la lista en obj+0x5C y su contexto en [[obj+0x44]+4] (+0x2B98 lista, +0x2BF0 cantidad,
+            // +0x2BF2 palabras por lugar): se anotan para ver de dónde sale la lista y los precios.
+            foreach (var (d, _) in buenas.Where(h => h.Paso == 4))
+            {
+                try
+                {
+                    var obj = d - 0x5C;
+                    if (Leer(obj, 0x60) is not { } o) continue;
+                    var campos = string.Join(" ", Enumerable.Range(0, 0x18).Select(k => BitConverter.ToUInt32(o, k * 4).ToString("X")));
+                    Log($"F10: menú 0x{obj:X8}: {campos}", Color.Cyan);
+                    var ctx = BitConverter.ToUInt32(o, 0x44);
+                    if (Leer(ctx, 8) is not { } c) continue;
+                    var x = BitConverter.ToUInt32(c, 4);
+                    if (Leer(x + 0x2B98, 0xA8) is not { } b) continue;
+                    Log($"F10: contexto 0x{ctx:X8} → 0x{x:X8} ({Rel(x)}). +2B98..+2C40: " +
+                        string.Join(" ", b.Select(v => v.ToString("X2"))), Color.Cyan);
+                }
+                catch (Exception e)
+                {
+                    Log($"F10: no se pudo leer el menú: {e.Message}", Color.Orange);
+                }
+            }
+
             _drTienda = buenas.Take(4).Select(h => h.Dir & ~3u).Concat(Enumerable.Repeat(0u, 4)).Take(4).ToArray();
             Log($"F10: {hallados.Count} encontradas; puntos de interrupción en {string.Join(", ", _drTienda.Where(x => x != 0).Select(x => Rel(x)))}. " +
                 "Salí del shop y volvé a entrar.", Color.LightGreen);
@@ -279,6 +302,13 @@ public unsafe class Mod : ModBase
         {
             Log($"F10: error: {e.Message}", Color.Red);
         }
+    }
+
+    private static byte[]? Leer(uint dir, int n)
+    {
+        var b = new byte[n];
+        fixed (byte* p = b)
+            return ReadProcessMemory(GetCurrentProcess(), (nint)dir, p, n, out var leidos) && leidos == n ? b : null;
     }
 
     private void Bucle()
