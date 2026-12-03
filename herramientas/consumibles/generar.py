@@ -63,6 +63,11 @@ def sumar(base, extra):
         r.append(dict(g))
     return r
 
+# Objetos de torneo: filas exactas del estimulante del juego (las mismas que oculta la tabla). Otro stat cargado en la
+# tabla, aunque sea %, es un aumento permanente y se aplica.
+BATALLA = {34: [("p11", 100), ("p8", 20), ("p10", 20)], 37: [("p11", 50), ("p8", 50)], 39: [("p10", 50), ("p9", 50)]}
+es_batalla = lambda i, e: any(e["k"] == k and e.get("v") == v and e.get("pct") and set(e) <= {"k", "v", "pct"} for k, v in BATALLA.get(i, []))
+
 docs = {}
 for p in glob.glob(DB + "/items/*.json"):
     d = json.load(open(p, encoding="utf-8")); d = d.get("data", d); docs[int(d["id"])] = d
@@ -71,8 +76,8 @@ items = []
 for i in sorted(cat):
     c = cat[i]
     d = docs.get(i, {})
-    if c["c"] == "torneo":  # la subida de stats del juego (solo en peleas) no está en la tabla ni la toca el mod
-        d = {k: ([e for e in v if not (e.get("pct") and re.fullmatch(r"p(7|8|9|10|11)", e["k"]))] if k in ("normal", "like", "dislike") else v) for k, v in d.items()}
+    if i in BATALLA:  # el estimulante del juego (stats solo en las peleas del torneo) no es efecto del Rancho
+        d = {k: ([e for e in v if not es_batalla(i, e)] if k in ("normal", "like", "dislike") else v) for k, v in d.items()}
     normal = normalizar(d.get("normal", c["fx"]))
     like, dislike = normalizar(d.get("like", [])), normalizar(d.get("dislike", []))
     precio = d.get("precio", c["buy"])
