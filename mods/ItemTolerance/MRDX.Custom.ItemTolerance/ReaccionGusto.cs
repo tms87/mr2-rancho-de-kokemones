@@ -23,7 +23,8 @@ public unsafe partial class Mod
     private static byte* _registrosGusto; // un registro por objeto (Vacio registros)
     private byte* _gustoTabla;
     private string? _gustoFirma;
-    private readonly List<(nint Lugar, uint Original, uint Nuevo)> _gustoLugares = [];
+    private readonly Dictionary<nint, uint> _gustoOriginales = []; // lugar del índice → offset original
+    private readonly Dictionary<int, (nint Lugar, uint Nuevo)> _gustoPorObjeto = [];
     private readonly List<(int Id, byte Original, byte Nuevo)> _gustoIndices = [];
     private readonly System.Diagnostics.Stopwatch _gustoReloj = new();
 
@@ -39,14 +40,15 @@ public unsafe partial class Mod
             if (tabla != _gustoTabla)
             {
                 // Tabla nueva (o primera vez): lo cambiado en la anterior ya no está.
-                _gustoLugares.Clear();
+                _gustoOriginales.Clear();
+                _gustoPorObjeto.Clear();
                 _gustoIndices.Clear();
                 _gustoTabla = tabla;
                 _gustoFirma = null;
             }
 
             var firma = $"{(int)m.GenusMain}/{(int)m.ItemLike}/{(int)m.ItemDislike}";
-            var intacto = _gustoLugares.All(l => *(uint*)l.Lugar == l.Nuevo) && _gustoIndices.All(x => tabla[x.Id * 8 + 6] == x.Nuevo);
+            var intacto = _gustoOriginales.Keys.All(EsNuestro) && _gustoIndices.All(x => tabla[x.Id * 8 + 6] == x.Nuevo);
             if (firma == _gustoFirma && intacto) return;
             RestaurarGustos(tabla);
             _gustoFirma = firma;
@@ -60,12 +62,36 @@ public unsafe partial class Mod
 
     private void RestaurarGustos(byte* tabla)
     {
-        foreach (var (lugar, original, nuevo) in _gustoLugares)
-            if (*(uint*)lugar == nuevo) *(uint*)lugar = original;
+        foreach (var (lugar, original) in _gustoOriginales)
+            if (EsNuestro(lugar)) *(uint*)lugar = original;
         foreach (var (id, original, nuevo) in _gustoIndices)
             if (tabla[id * 8 + 6] == nuevo) tabla[id * 8 + 6] = original;
-        _gustoLugares.Clear();
+        _gustoOriginales.Clear();
+        _gustoPorObjeto.Clear();
         _gustoIndices.Clear();
+    }
+
+    private bool EsNuestro(nint lugar) => _gustoPorObjeto.Values.Any(x => x.Lugar == lugar && x.Nuevo == *(uint*)lugar);
+
+    /// <summary>
+    ///     Al dar o pedir un objeto: si comparte registro con otro objeto con otro gesto, el registro pasa a ser el de
+    ///     este (el último armado gana mientras tanto).
+    /// </summary>
+    private void ReaccionAlDar(int itemId)
+    {
+        try
+        {
+            if (!_gustoPorObjeto.TryGetValue(itemId, out var x) || TablaObjetos != _gustoTabla) return;
+            if (*(uint*)x.Lugar != x.Nuevo && EsNuestro(x.Lugar))
+            {
+                *(uint*)x.Lugar = x.Nuevo;
+                Log($"Gesto por gusto: #{itemId} {Objetos.NombreDe(itemId)} comparte registro; se pone el suyo al darlo.", Color.LightGreen);
+            }
+        }
+        catch (Exception e)
+        {
+            Log($"Gesto por gusto: error {e.Message}", Color.Red);
+        }
     }
 
     private void PonerGustos(byte* tabla, IMonster m)
@@ -96,6 +122,9 @@ public unsafe partial class Mod
         }
 
         static ushort Campo(ulong e, int off) => (ushort)(e >> (off * 8));
+        // El tipo 5 también se usa para otras cosas (Crab's Claw: 05 00 32 00 07 00 32 00): las de gesto tienen 1 en +4
+        // (9/12: Smoked Snake 1B y 19, Star Prune 19, Irritater 1C y 1F, Griever 1D, con 0 o 1 en +6).
+        foreach (var e in entradas.Keys.Where(e => Campo(e, 4) != 1).ToList()) entradas.Remove(e);
         var campo = new[] { 2, 4, 6 }.FirstOrDefault(off =>
             entradas.Keys.All(e => Campo(e, off) is >= 25 and <= 31) && entradas.Keys.Select(e => Campo(e, off)).Distinct().Count() > 1);
         var listaEntradas = string.Join(", ", entradas.Select(x => $"{BitConverter.ToString(BitConverter.GetBytes(x.Key)).Replace("-", " ")} (#{x.Value} {Objetos.NombreDe(x.Value)})"));
@@ -107,7 +136,8 @@ public unsafe partial class Mod
 
         ulong Plantilla(ushort reac)
         {
-            foreach (var e in entradas.Keys)
+            // Una entrada real con ese gesto, mejor con 0 en +6 (como Star Prune y Griever, que tienen un solo gesto).
+            foreach (var e in entradas.Keys.OrderBy(e => Campo(e, 6)))
                 if (Campo(e, campo) == reac) return e;
             var b = entradas.Keys.First();
             var mask = 0xFFFFUL << (campo * 8);
@@ -153,13 +183,15 @@ public unsafe partial class Mod
                 }
                 else
                 {
-                    nota = " (comparte registro: también cambia a los otros objetos)";
+                    var con = Enumerable.Range(0, Vacio).Where(j => j != c.Id && tabla[j * 8 + 6] == idx).Select(j => $"#{j}");
+                    nota = $" (comparte registro con {string.Join(" ", con)}: les cambia el gesto también)";
                 }
             }
 
             var lugar = (uint*)(efectos + idx * 4);
             var nuevoOff = (uint)(nuevo - efectos);
-            _gustoLugares.Add(((nint)lugar, *lugar, nuevoOff));
+            _gustoOriginales.TryAdd((nint)lugar, *lugar);
+            _gustoPorObjeto[c.Id] = ((nint)lugar, nuevoOff);
             *lugar = nuevoOff;
             hechos.Add($"#{c.Id} {Objetos.NombreDe(c.Id)} {(reac == ReaccionLeGusta ? "contento" : "decepcionado")}{nota}");
         }
