@@ -103,6 +103,9 @@ details.sec > summary:hover h2{color:var(--accent)}
 details.sec > .cuerpo{padding:0 16px 16px}
 details.sec .card,details.sec .box{background:var(--bg)}
 details.sec p.lead{margin:0 0 12px;color:var(--muted);max-width:820px}
+details.sec.sub{background:var(--bg)}
+details.sec.sub > summary h2{font-size:16px}
+details.sec .cuenta{font-size:12px;font-weight:400;color:var(--muted)}
 .guia p{margin:0 0 10px;max-width:820px}
 .guia ul,.guia ol{margin:0 0 10px;padding-left:22px;max-width:820px}
 .guia li{margin:3px 0}
@@ -741,14 +744,102 @@ const CATS = [
   {k:"educar", t:{es:"🎓 Para educar",en:"🎓 To raise it"}, d:{es:"Mueven el Fear, el Spoil o el Nature: cómo te obedece y qué carácter tiene.",
     en:"They move fear, spoil or nature: how it obeys you and what character it has."}},
   {k:"peso", t:{es:"🍖 Para el peso",en:"🍖 For weight"}, d:{es:"Su efecto principal es cambiar el Form.",en:"Their main effect is changing form."}},
-  {k:"salud", t:{es:"🩺 Salud",en:"🩺 Health"}, d:{es:"Suman Lifespan o desintoxican.",en:"They add lifespan or detox."}},
   {k:"drogas", t:{es:"💊 Drogas",en:"💊 Drugs"}, d:{es:"Suben stats a cambio de Lifespan o de intoxicación. Los de torneo duran ese torneo; los de entreno suman a lo que gana en cada Drill o Errantry que no sea un fracaso, durante 4 semanas.",
     en:"They raise stats at the cost of lifespan or intoxication. Tournament ones last that tournament; training ones add to the gains of every drill or errantry that isn't a failure, for 4 weeks."}},
+  {k:"especiales", t:{es:"⭐ Especiales",en:"⭐ Special"}, d:{es:"Efectos muy fuertes: Lifespan, desintoxicar mucho, stats.",en:"Very strong effects: lifespan, heavy detox, stats."}},
   {k:"amuleto", t:{es:"🗿 Amuletos",en:"🗿 Charms"}, d:{es:"Actúan en la semana 1 de cada mes con solo tenerlos, si el monstruo está en el rancho cuando empieza el mes. Se acumulan, pero cada uno se calcula por separado sobre el valor que dejó el anterior, y los porcentajes se redondean para abajo: con valores bajos no hacen nada.",
     en:"They act on week 1 of each month just by having them, if the monster is at the ranch when the month starts. They stack, but each one is computed separately on the value the previous left, and percentages round down: with low values they do nothing."}},
   {k:"combinacion", t:{es:"💿 Combinación",en:"💿 Combining"}, d:{es:"Se usan en el laboratorio al combinar dos monstruos.",en:"Used in the lab when combining two monsters."}},
   {k:"coleccion", t:{es:"💰 Para vender o coleccionar",en:"💰 To sell or collect"}, d:{es:"No tienen efecto en el monstruo.",en:"They have no effect on the monster."}},
 ];
+
+// Primer nivel de los consumibles: dónde se consiguen (ORGANIZA, generado desde la tabla).
+const NIVELES = [
+  {k:"shop", t:{es:"🏪 Shop",en:"🏪 Shop"}, d:{es:"Los vende el shop siempre, a medida que se desbloquean.",en:"The shop always sells them, as they unlock."}},
+  {k:"eventuales", t:{es:"🎟️ Eventuales",en:"🎟️ Occasional"}, d:{es:"El shop no los vende, pero en la semana de descuentos tienen buena chance de aparecer.",
+    en:"The shop doesn't sell them, but in the discount week they have a good chance of showing up."}},
+  {k:"dificiles", t:{es:"🔎 Difíciles",en:"🔎 Hard to find"}, d:{es:"Pueden aparecer en el shop en la semana de descuentos, con poca chance.",
+    en:"They can show up in the shop in the discount week, with a low chance."}},
+  {k:"raros", t:{es:"💎 Raros",en:"💎 Rare"}, d:{es:"Nunca aparecen en el shop: se consiguen de otras formas.",en:"They never show up in the shop: you get them other ways."}},
+];
+const SUBCATS = ["calmar","descansar","educar","peso","drogas","especiales"];
+// ORGANIZA-CONSUMIBLES (generado por herramientas/consumibles/generar.py)
+const ORGANIZA = {
+  14:["shop", "descansar"],
+  15:["shop", "calmar"],
+  16:["shop", "educar"],
+  17:["shop", "educar"],
+  18:["shop", "calmar"],
+  19:["shop", "peso"],
+  20:["shop", "educar"],
+  21:["shop", "educar"],
+  23:["shop", "descansar"],
+  24:["raros", "descansar"],
+  25:["shop", "educar"],
+  26:["raros", "especiales"],
+  27:["raros", "especiales"],
+  28:["shop", "descansar"],
+  29:["raros", "descansar"],
+  30:["raros", "descansar"],
+  31:["raros", "especiales"],
+  32:["raros", "descansar"],
+  33:["raros", "calmar"],
+  34:["dificiles", "drogas"],
+  35:["shop", "drogas"],
+  36:["shop", "drogas"],
+  37:["shop", "drogas"],
+  38:["shop", "drogas"],
+  39:["shop", "drogas"],
+  41:["dificiles", "drogas"],
+  58:["dificiles", "peso"],
+  59:["dificiles", "calmar"],
+  60:["raros", "calmar"],
+  61:["raros", "peso"],
+  63:["eventuales", "peso"],
+  64:["raros", "calmar"],
+  65:["eventuales", "descansar"],
+  67:["dificiles", "calmar"],
+  68:["dificiles", "calmar"],
+  69:["dificiles", "educar"],
+  70:["raros", "peso"],
+  71:["raros", "calmar"],
+  72:["raros", "calmar"],
+  73:["raros", "peso"],
+  74:["raros", "educar"],
+  75:["raros", "especiales"],
+  76:["raros", "calmar"],
+  77:["eventuales", "calmar"],
+  78:["eventuales", "calmar"],
+  105:["eventuales", "descansar"],
+  106:["dificiles", "educar"],
+  107:["dificiles", "educar"],
+  108:["eventuales", "descansar"],
+  109:["raros", "calmar"],
+  110:["eventuales", "descansar"],
+  111:["raros", "calmar"],
+  112:["dificiles", "descansar"],
+  113:["raros", "educar"],
+  116:["raros", "peso"],
+  117:["raros", "calmar"],
+  118:["raros", "peso"],
+  119:["raros", "educar"],
+  120:["raros", "calmar"],
+  121:["raros", "calmar"],
+  122:["raros", "educar"],
+  123:["raros", "calmar"],
+  124:["raros", "peso"],
+  135:["raros", "calmar"],
+  136:["dificiles", "especiales"],
+  137:["raros", "peso"],
+  139:["raros", "especiales"],
+  140:["raros", "educar"],
+  141:["raros", "educar"],
+  142:["raros", "educar"],
+  143:["raros", "peso"],
+  144:["raros", "peso"],
+  177:["raros", "especiales"]
+};
+// FIN-ORGANIZA-CONSUMIBLES
 
 // ---------- Reglas del rancho ----------
 const AZAR = {es:"al azar",en:"random"};
@@ -860,14 +951,15 @@ function categoria(it){
   if (on === 8 && (it.id <= 5 || it.id === 174)) return "mensual";
   if (on === 3 || on === 5 || on === 7) return "amuleto";
   if (on === 2) return "combinacion";
+  if (ORGANIZA[it.id]?.[1]) return ORGANIZA[it.id][1];
   for (const [k, ids] of Object.entries(CAT_OBJETOS)) if (ids.includes(it.id)) return k;
   return "coleccion";
 }
 // Todas las categorías de un objeto: un consumible puede servir para varias y se muestra en cada una.
 function categorias(it){
   const c = categoria(it);
-  if (!CAT_OBJETOS[c]) return [c];
-  return Object.keys(CAT_OBJETOS).filter(k => CAT_OBJETOS[k].includes(it.id));
+  if (!SUBCATS.includes(c)) return [c];
+  return SUBCATS.filter(k => k === c || CAT_OBJETOS[k]?.includes(it.id));
 }
 // Categorías de cada consumible según sus efectos (con los cambios del Rancho); puede estar en varias.
 const CAT_OBJETOS = {
@@ -875,7 +967,6 @@ const CAT_OBJETOS = {
   descansar: [14,23,24,28,29,30,32,59,65,77,105,108,110,112,120],
   educar: [15,16,17,20,21,25,28,29,30,69,74,105,106,107,113,119,122,137,140,141,142],
   peso: [15,16,17,19,20,21,58,61,63,68,69,70,73,78,105,116,118,119,122,124,135,137,143,144],
-  salud: [26,27,31,63,65,75,136,139,177],
   drogas: [34,35,36,37,38,39,41],
 };
 // Cómo se usa: etiqueta chica al lado del nombre.
@@ -1207,6 +1298,7 @@ function armar(){
   const grupos = agrupar(DATA.items);
   let html = "";
   for (const c of CATS){
+    if (SUBCATS.includes(c.k)) continue; // los consumibles van por nivel (abajo de la comida del mes)
     const lista = grupos.filter(g => categorias(g).includes(c.k));
     let cuerpo = "";
     if (c.k === "combinacion"){
@@ -1217,8 +1309,26 @@ function armar(){
       (c.k === "mensual" ? NUEVAS.map(fichaNueva).join("") + tarjetaGustos() : "");
     html += `<details class="sec objetos" id="${c.k}"><summary><h2>${L(c.t)}</h2></summary>
       <div class="cuerpo"><p class="lead">${L(c.d)}</p><div class="grid">${cuerpo}</div></div></details>`;
+    if (c.k === "mensual") html += armarNiveles(grupos);
   }
   document.getElementById("secciones").innerHTML = html;
+}
+// Consumibles: primer nivel según dónde se consiguen y, adentro, una sección por categoría (un objeto puede repetirse).
+function armarNiveles(grupos){
+  let html = "";
+  for (const n of NIVELES){
+    let sub = "";
+    for (const k of SUBCATS){
+      const c = CATS.find(x => x.k === k);
+      const lista = grupos.filter(g => ORGANIZA[g.id]?.[0] === n.k && categorias(g).includes(k));
+      if (!lista.length) continue;
+      sub += `<details class="sec objetos sub" id="${n.k}-${k}"><summary><h2>${L(c.t)} <span class="cuenta">${lista.length}</span></h2></summary>
+        <div class="cuerpo"><p class="lead">${L(c.d)}</p><div class="grid">${lista.map(ficha).join("")}</div></div></details>`;
+    }
+    if (sub) html += `<details class="sec objetos" id="${n.k}"><summary><h2>${L(n.t)}</h2></summary>
+      <div class="cuerpo"><p class="lead">${L(n.d)}</p>${sub}</div></details>`;
+  }
+  return html;
 }
 
 // ---------- Pestaña Liga ----------

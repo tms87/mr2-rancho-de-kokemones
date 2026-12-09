@@ -1,6 +1,7 @@
 # Genera Consumibles.Datos.cs desde la tabla editable de consumibles y los datos del juego (Kokedex).
 # Uso: python generar.py <carpeta con items/<id>.json exportados de la tabla> <tabla.html> <salida .cs>
-# También reescribe el bloque RANCHO de instalador/archivos/Kokedex.html (lo que muestra la Kokedex).
+# También reescribe el bloque RANCHO de instalador/archivos/Kokedex.html (lo que muestra la Kokedex) y el bloque ORGANIZA
+# (nivel de shop y categoría de cada consumible). Con "-" como salida solo reescribe ORGANIZA.
 import json, glob, re, sys, os
 DB, TABLA, SALIDA = sys.argv[1:4]
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
@@ -71,6 +72,25 @@ es_batalla = lambda i, e: any(e["k"] == k and e.get("v") == v and e.get("pct") a
 docs = {}
 for p in glob.glob(DB + "/items/*.json"):
     d = json.load(open(p, encoding="utf-8")); d = d.get("data", d); docs[int(d["id"])] = d
+
+# Organización de la Kokedex: [nivel, categoría] de cada consumible. Nivel: shop = lo vende el shop del juego;
+# eventuales = Prob. de venta en descuentos >= 30; dificiles = 1 a 29; raros = 0. Categoría: la elegida en la tabla
+# (campo cat) o la que tiene por defecto.
+SHOP = json.loads(re.search(r'const SHOP = (\[.*?\]);', html).group(1))
+CATEG = {k: json.loads(v) for k, v in re.findall(r'(\w+): \{t:"[^"]*", ids:(\[[^\]]*\])\}', html)}
+def organiza(i):
+    d = docs.get(i, {})
+    venta = int(d.get("venta", 0) or 0)
+    niv = "shop" if i in SHOP else "eventuales" if venta >= 30 else "dificiles" if venta >= 1 else "raros"
+    return [niv, d.get("cat") or next((k for k, ids in CATEG.items() if i in ids), None)]
+org = ",\n".join(f'  {i}:{json.dumps(organiza(i))}' for i in sorted(cat))
+bloque = "// ORGANIZA-CONSUMIBLES (generado por herramientas/consumibles/generar.py)\nconst ORGANIZA = {\n" + org + "\n};\n// FIN-ORGANIZA-CONSUMIBLES"
+ruta = REPO + "/instalador/archivos/Kokedex.html"
+k = open(ruta, encoding="utf-8").read()
+a, b = k.index("// ORGANIZA-CONSUMIBLES"), k.index("// FIN-ORGANIZA-CONSUMIBLES") + len("// FIN-ORGANIZA-CONSUMIBLES")
+open(ruta, "w", encoding="utf-8", newline="").write(k[:a] + bloque + k[b:])
+if SALIDA == "-":
+    print("ORGANIZA:", len(cat), "consumibles"); sys.exit()
 
 items = []
 for i in sorted(cat):
