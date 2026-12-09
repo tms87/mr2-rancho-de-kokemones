@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-12-03T19:50:34.046Z",
  "dislike": [
   {
    "k": "p19",
@@ -31,11 +30,16 @@
  "notas": "",
  "precio": 20,
  "razasD": [
-  "ColorPandora"
+  "ColorPandora",
+  "Jell",
+  "Ape",
+  "Jill"
  ],
  "razasL": [
   "Kato",
-  "Mew"
+  "Mew",
+  "Henger",
+  "Tiger"
  ],
  "sale": 0,
  "venta": 0

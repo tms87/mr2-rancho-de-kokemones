@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:24:47.572Z",
  "dislike": [
   {
    "k": "p19",
@@ -25,5 +24,17 @@
   }
  ],
  "notas": "",
- "precio": 340
+ "precio": 340,
+ "razasD": [
+  "Dragon",
+  "Henger",
+  "Tiger",
+  "Bajarl"
+ ],
+ "razasL": [
+  "Zilla",
+  "Niton",
+  "Hare",
+  "Phoenix"
+ ]
 }

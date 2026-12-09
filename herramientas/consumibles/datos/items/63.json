@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-12-03T19:42:04.006Z",
  "dislike": [
   {
    "k": "p25",
@@ -33,8 +32,18 @@
  ],
  "notas": "",
  "precio": 1200,
- "razasD": [],
- "razasL": [],
+ "razasD": [
+  "Pixie",
+  "Golem",
+  "Bajarl",
+  "Undine"
+ ],
+ "razasL": [
+  "Phoenix",
+  "Naga",
+  "Niton",
+  "Arrowhead"
+ ],
  "sale": 0,
  "venta": 80
 }

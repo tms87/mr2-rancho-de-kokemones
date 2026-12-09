@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:36:07.703Z",
  "dislike": [
   {
    "k": "p19",
@@ -42,5 +41,17 @@
   }
  ],
  "notas": "",
- "precio": 200
+ "precio": 200,
+ "razasD": [
+  "Monol",
+  "Kato",
+  "Ducken",
+  "Golem"
+ ],
+ "razasL": [
+  "Pixie",
+  "Zuum",
+  "Dragon",
+  "Durahan"
+ ]
 }

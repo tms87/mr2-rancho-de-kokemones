@@ -1,0 +1,39 @@
+{
+ "dislike": [
+  {
+   "k": "p19",
+   "v": 5
+  },
+  {
+   "k": "p18",
+   "v": -5
+  }
+ ],
+ "id": 73,
+ "like": [
+  {
+   "k": "p19",
+   "v": -5
+  },
+  {
+   "k": "p18",
+   "v": 5
+  }
+ ],
+ "n": "Pile of Meat",
+ "normal": [
+  {
+   "k": "p20",
+   "v": 12
+  }
+ ],
+ "notas": "",
+ "precio": 900,
+ "razasD": [],
+ "razasL": [
+  "Dragon",
+  "Gaboo"
+ ],
+ "sale": 0,
+ "venta": 0
+}

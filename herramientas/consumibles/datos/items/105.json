@@ -1,6 +1,10 @@
 {
- "cambiado": "2026-12-03T19:46:37.526Z",
+ "cat": "especiales",
  "dislike": [
+  {
+   "k": "p19",
+   "v": 5
+  },
   {
    "k": "p18",
    "v": -5
@@ -9,8 +13,12 @@
  "id": 105,
  "like": [
   {
-   "k": "p15",
+   "k": "p19",
    "v": -5
+  },
+  {
+   "k": "p18",
+   "v": 5
   }
  ],
  "n": "Parepare Tea",
@@ -53,9 +61,9 @@
   }
  ],
  "notas": "",
- "precio": 1500,
+ "precio": 1200,
  "razasD": [],
  "razasL": [],
  "sale": 0,
- "venta": 70
+ "venta": 10
 }

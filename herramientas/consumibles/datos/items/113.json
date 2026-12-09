@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:13:01.076Z",
  "dislike": [
   {
    "k": "p18",
@@ -25,5 +24,17 @@
   }
  ],
  "notas": "",
- "precio": 700
+ "precio": 700,
+ "razasD": [
+  "Gaboo",
+  "Kato",
+  "Naga",
+  "Ape"
+ ],
+ "razasL": [
+  "Wracky",
+  "Ghost",
+  "Monol",
+  "Zuum"
+ ]
 }

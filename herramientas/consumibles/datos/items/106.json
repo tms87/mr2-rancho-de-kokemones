@@ -1,9 +1,9 @@
 {
- "cambiado": "2026-12-03T19:47:29.552Z",
+ "cat": "",
  "dislike": [
   {
-   "k": "p25",
-   "v": 6
+   "k": "p19",
+   "v": 3
   }
  ],
  "id": 106,
@@ -42,8 +42,11 @@
   "Plant"
  ],
  "razasL": [
-  "Phoenix"
+  "Phoenix",
+  "Tiger",
+  "Gaboo",
+  "Durahan"
  ],
  "sale": 0,
- "venta": 20
+ "venta": 35
 }

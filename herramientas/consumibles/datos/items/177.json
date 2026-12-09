@@ -1,0 +1,46 @@
+{
+ "dislike": [
+  {
+   "k": "p21",
+   "v": -2
+  }
+ ],
+ "id": 177,
+ "like": [
+  {
+   "k": "p21",
+   "v": 2
+  }
+ ],
+ "n": "Quack Doll",
+ "normal": [
+  {
+   "k": "p15",
+   "pct": 1,
+   "v": 50
+  },
+  {
+   "k": "p17",
+   "pct": 1,
+   "v": -50
+  },
+  {
+   "k": "tox",
+   "v": -1,
+   "v2": -5
+  }
+ ],
+ "notas": "",
+ "precio": -1,
+ "razasD": [
+  "Golem",
+  "Ape"
+ ],
+ "razasL": [
+  "Pixie",
+  "Baku",
+  "Niton"
+ ],
+ "sale": 0,
+ "venta": 0
+}

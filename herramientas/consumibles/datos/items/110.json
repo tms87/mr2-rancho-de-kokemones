@@ -1,6 +1,14 @@
 {
- "cambiado": "2026-12-03T19:48:44.133Z",
+ "cat": "especiales",
  "dislike": [
+  {
+   "k": "p19",
+   "si": {
+    "act": "rest",
+    "sem": "esta"
+   },
+   "v": 10
+  },
   {
    "k": "p18",
    "si": {
@@ -39,7 +47,7 @@
    "dir": "neg",
    "k": "p15",
    "min": 5,
-   "obj": 30,
+   "obj": 10,
    "reg": 1,
    "si": {
     "act": "rest",
@@ -49,7 +57,7 @@
   }
  ],
  "notas": "cambiar nombre por ointment o un termino que haga referencia a una pomada antiinflamatoria",
- "precio": 800,
+ "precio": 1000,
  "razasD": [
   "Ducken"
  ],
@@ -61,5 +69,5 @@
   "Monol"
  ],
  "sale": 0,
- "venta": 100
+ "venta": 50
 }

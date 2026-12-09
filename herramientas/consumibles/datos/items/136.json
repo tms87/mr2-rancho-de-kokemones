@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:22:16.889Z",
  "dislike": [
   {
    "k": "tox",
@@ -25,8 +24,16 @@
    "k": "tox",
    "v": -6,
    "v2": 1
+  },
+  {
+   "k": "rel",
+   "v": 1
   }
  ],
  "notas": "",
- "precio": 60
+ "precio": 60,
+ "razasD": [],
+ "razasL": [],
+ "sale": 0,
+ "venta": 10
 }

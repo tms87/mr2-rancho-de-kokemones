@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:25:56.835Z",
  "dislike": [
   {
    "k": "p19",
@@ -29,5 +28,17 @@
   }
  ],
  "notas": "",
- "precio": 20
+ "precio": 20,
+ "razasD": [
+  "Durahan",
+  "Hare",
+  "Monol",
+  "Baku"
+ ],
+ "razasL": [
+  "Ducken",
+  "Metalner",
+  "Ape",
+  "Arrowhead"
+ ]
 }

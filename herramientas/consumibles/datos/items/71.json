@@ -1,12 +1,11 @@
 {
- "cambiado": "2026-11-29T20:22:30.267Z",
  "dislike": [
   {
    "k": "p17",
    "v": 3
   },
   {
-   "k": "p15",
+   "k": "p19",
    "v": 3
   }
  ],
@@ -29,5 +28,17 @@
   }
  ],
  "notas": "",
- "precio": 700
+ "precio": 700,
+ "razasD": [
+  "Centaur",
+  "Tiger",
+  "Naga"
+ ],
+ "razasL": [
+  "Hopper",
+  "Kato",
+  "Mew"
+ ],
+ "sale": 0,
+ "venta": 0
 }

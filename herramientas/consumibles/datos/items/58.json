@@ -1,5 +1,5 @@
 {
- "cambiado": "2026-12-03T19:41:22.338Z",
+ "cat": "drogas",
  "dislike": [
   {
    "k": "p19",
@@ -28,18 +28,62 @@
    "v": 5
   },
   {
+   "k": "tox",
+   "v": 2
+  },
+  {
    "k": "af",
    "v": -4
+  },
+  {
+   "k": "p21",
+   "v": -4
+  },
+  {
+   "k": "p7",
+   "v": 1,
+   "v2": 20
+  },
+  {
+   "k": "p8",
+   "v": -5,
+   "v2": 5
+  },
+  {
+   "k": "pInt",
+   "v": -5,
+   "v2": 5
+  },
+  {
+   "k": "p9",
+   "v": 1,
+   "v2": 10
+  },
+  {
+   "k": "p10",
+   "v": -1,
+   "v2": 5
+  },
+  {
+   "k": "p11",
+   "v": 1,
+   "v2": 10
   }
  ],
  "notas": "",
- "precio": 260,
- "razasD": [],
+ "precio": 860,
+ "razasD": [
+  "Ghost",
+  "Mew",
+  "Mocchi",
+  "Worm"
+ ],
  "razasL": [
   "Zuum",
   "Zilla",
-  "Niton"
+  "Niton",
+  "ColorPandora"
  ],
  "sale": 0,
- "venta": 10
+ "venta": 35
 }

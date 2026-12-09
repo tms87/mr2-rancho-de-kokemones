@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:15:12.198Z",
  "dislike": [
   {
    "k": "p19",
@@ -25,5 +24,17 @@
   }
  ],
  "notas": "",
- "precio": 40
+ "precio": 40,
+ "razasD": [
+  "Dragon",
+  "Worm",
+  "Joker",
+  "Arrowhead"
+ ],
+ "razasL": [
+  "Ducken",
+  "Pixie",
+  "Hare",
+  "Suezo"
+ ]
 }

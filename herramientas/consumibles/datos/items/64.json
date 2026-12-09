@@ -1,9 +1,8 @@
 {
- "cambiado": "2026-11-29T20:10:51.787Z",
  "dislike": [
   {
    "k": "p19",
-   "v": -4
+   "v": 1
   }
  ],
  "id": 64,
@@ -21,5 +20,13 @@
   }
  ],
  "notas": "",
- "precio": 1000
+ "precio": 1000,
+ "razasD": [],
+ "razasL": [
+  "Pixie",
+  "ColorPandora",
+  "Suezo"
+ ],
+ "sale": 0,
+ "venta": 0
 }

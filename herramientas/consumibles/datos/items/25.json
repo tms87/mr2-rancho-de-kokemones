@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:37:48.900Z",
  "dislike": [
   {
    "k": "p19",
@@ -7,7 +6,7 @@
     "act": "battle",
     "sem": "esta"
    },
-   "v": 10
+   "v": 4
   }
  ],
  "id": 25,
@@ -45,5 +44,9 @@
   }
  ],
  "notas": "",
- "precio": 1000
+ "precio": 1000,
+ "razasD": [],
+ "razasL": [],
+ "sale": 20,
+ "venta": 0
 }

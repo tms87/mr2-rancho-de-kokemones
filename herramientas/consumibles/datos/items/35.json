@@ -1,37 +1,71 @@
 {
- "cambiado": "2026-12-01T20:01:28.492Z",
- "dislike": [],
+ "dislike": [
+  {
+   "k": "p19",
+   "v": 3
+  }
+ ],
  "id": 35,
- "like": [],
+ "like": [
+  {
+   "k": "p25",
+   "v": 3
+  }
+ ],
  "n": "Manseitan",
  "normal": [
   {
    "k": "tox",
-   "v": 5
+   "v": 2
   },
   {
+   "dur": 4,
    "k": "p21",
    "v": -4,
-   "v2": -8
+   "v2": -1
   },
   {
+   "dur": 4,
+   "exito": 1,
    "k": "p7",
-   "v": 5,
-   "v2": 15
+   "v": 1,
+   "v2": 5
   },
   {
-   "k": "p10",
-   "v": 2,
+   "dur": 4,
+   "exito": 1,
+   "k": "pInt",
+   "v": 3,
+   "v2": 10
+  },
+  {
+   "dur": 4,
+   "exito": 1,
+   "k": "p9",
+   "v": 3,
    "v2": 12
   },
   {
+   "dur": 4,
    "k": "p11",
-   "v": -2,
-   "v2": -10
+   "v": -10,
+   "v2": 10
   }
  ],
  "notas": "",
- "precio": 3000,
- "razasD": [],
- "razasL": []
+ "precio": 1500,
+ "razasD": [
+  "Durahan",
+  "Metalner",
+  "Centaur",
+  "Plant"
+ ],
+ "razasL": [
+  "Wracky",
+  "ColorPandora",
+  "Jill",
+  "Naga"
+ ],
+ "sale": 20,
+ "venta": 0
 }

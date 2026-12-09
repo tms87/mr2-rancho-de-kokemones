@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:41:23.871Z",
  "dislike": [
   {
    "k": "p19",
@@ -32,5 +31,17 @@
   }
  ],
  "notas": "",
- "precio": -1
+ "precio": -1,
+ "razasD": [
+  "Gaboo",
+  "Zuum",
+  "Mocchi",
+  "Henger"
+ ],
+ "razasL": [
+  "Mock",
+  "Monol",
+  "Joker",
+  "Arrowhead"
+ ]
 }

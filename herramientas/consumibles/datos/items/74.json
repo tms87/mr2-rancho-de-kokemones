@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T20:26:10.853Z",
  "dislike": [
   {
    "k": "p19",
@@ -37,5 +36,18 @@
   }
  ],
  "notas": "",
- "precio": 250
+ "precio": 250,
+ "razasD": [
+  "Pixie",
+  "Bajarl",
+  "Undine",
+  "Suezo"
+ ],
+ "razasL": [
+  "Golem",
+  "Arrowhead",
+  "Mock",
+  "Plant",
+  "Worm"
+ ]
 }

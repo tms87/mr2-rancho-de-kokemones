@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:24:05.212Z",
  "dislike": [
   {
    "k": "p19",
@@ -33,5 +32,17 @@
   }
  ],
  "notas": "",
- "precio": 20
+ "precio": 20,
+ "razasD": [
+  "Phoenix",
+  "Ghost",
+  "Gali",
+  "Naga"
+ ],
+ "razasL": [
+  "Durahan",
+  "Pixie",
+  "Jell",
+  "Mocchi"
+ ]
 }

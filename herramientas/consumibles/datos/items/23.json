@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:29:46.240Z",
  "dislike": [
   {
    "k": "p19",
@@ -33,5 +32,19 @@
   }
  ],
  "notas": "",
- "precio": 200
+ "precio": 200,
+ "razasD": [
+  "Tiger",
+  "Niton",
+  "Plant",
+  "Naga"
+ ],
+ "razasL": [
+  "Centaur",
+  "Jell",
+  "Golem",
+  "Baku"
+ ],
+ "sale": 10,
+ "venta": 0
 }

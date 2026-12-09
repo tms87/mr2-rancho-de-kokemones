@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:32:32.649Z",
  "dislike": [
   {
    "k": "p19",
@@ -29,5 +28,19 @@
   }
  ],
  "notas": "",
- "precio": 200
+ "precio": 200,
+ "razasD": [
+  "Durahan",
+  "Joker",
+  "Gali",
+  "Wracky"
+ ],
+ "razasL": [
+  "ColorPandora",
+  "Mocchi",
+  "Hare",
+  "Monol"
+ ],
+ "sale": 50,
+ "venta": 0
 }

@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:28:34.236Z",
  "dislike": [
   {
    "k": "p19",
@@ -30,5 +29,19 @@
   }
  ],
  "notas": "",
- "precio": 120
+ "precio": 120,
+ "razasD": [
+  "Centaur",
+  "Arrowhead",
+  "Gali",
+  "Monol"
+ ],
+ "razasL": [
+  "Suezo",
+  "Pixie",
+  "Undine",
+  "Durahan"
+ ],
+ "sale": 15,
+ "venta": 0
 }

@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:27:00.281Z",
  "dislike": [
   {
    "k": "p19",
@@ -29,5 +28,17 @@
   }
  ],
  "notas": "",
- "precio": 20
+ "precio": 20,
+ "razasD": [
+  "Mew",
+  "Gaboo",
+  "Mocchi",
+  "Dragon"
+ ],
+ "razasL": [
+  "Beaclon",
+  "Gali",
+  "Mock",
+  "Joker"
+ ]
 }

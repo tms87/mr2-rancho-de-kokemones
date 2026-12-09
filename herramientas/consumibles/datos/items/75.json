@@ -1,0 +1,59 @@
+{
+ "dislike": [
+  {
+   "k": "p19",
+   "v": 3
+  },
+  {
+   "k": "p18",
+   "v": -3
+  }
+ ],
+ "id": 75,
+ "like": [
+  {
+   "k": "p19",
+   "v": -3
+  },
+  {
+   "k": "p18",
+   "v": 3
+  }
+ ],
+ "n": "Rock Candy",
+ "normal": [
+  {
+   "k": "p19",
+   "v": 3
+  },
+  {
+   "k": "p20",
+   "v": 1
+  },
+  {
+   "ch": 50,
+   "k": "tox",
+   "v": -3
+  },
+  {
+   "k": "p9",
+   "v": 5
+  }
+ ],
+ "notas": "",
+ "precio": 700,
+ "razasD": [
+  "Zuum",
+  "Gali",
+  "Hare",
+  "Henger"
+ ],
+ "razasL": [
+  "Dragon",
+  "Bajarl",
+  "Mock",
+  "Kato"
+ ],
+ "sale": 0,
+ "venta": 0
+}

@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:32:47.608Z",
  "dislike": [
   {
    "k": "p19",
@@ -25,5 +24,19 @@
   }
  ],
  "notas": "",
- "precio": 100
+ "precio": 100,
+ "razasD": [
+  "Jell",
+  "Golem",
+  "Gaboo",
+  "Ape"
+ ],
+ "razasL": [
+  "Beaclon",
+  "Hopper",
+  "Centaur",
+  "Naga"
+ ],
+ "sale": 30,
+ "venta": 0
 }

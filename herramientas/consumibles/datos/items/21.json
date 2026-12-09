@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:32:27.790Z",
  "dislike": [
   {
    "k": "p18",
@@ -29,5 +28,19 @@
   }
  ],
  "notas": "",
- "precio": 200
+ "precio": 200,
+ "razasD": [
+  "Mocchi",
+  "Hopper",
+  "Centaur",
+  "Hare"
+ ],
+ "razasL": [
+  "Jell",
+  "Metalner",
+  "Ape",
+  "Suezo"
+ ],
+ "sale": 50,
+ "venta": 0
 }

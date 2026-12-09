@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:41:37.105Z",
  "dislike": [
   {
    "k": "p19",
@@ -32,5 +31,17 @@
   }
  ],
  "notas": "",
- "precio": -1
+ "precio": -1,
+ "razasD": [
+  "Bajarl",
+  "Ghost",
+  "Ape",
+  "Joker"
+ ],
+ "razasL": [
+  "Worm",
+  "Henger",
+  "Mew",
+  "Beaclon"
+ ]
 }

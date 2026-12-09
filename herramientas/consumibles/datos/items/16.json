@@ -1,9 +1,8 @@
 {
- "cambiado": "2026-11-29T21:34:25.246Z",
  "dislike": [
   {
    "k": "p19",
-   "v": 10
+   "v": 5
   }
  ],
  "id": 16,
@@ -35,5 +34,13 @@
   }
  ],
  "notas": "",
- "precio": 600
+ "precio": 600,
+ "razasD": [
+  "Hare"
+ ],
+ "razasL": [
+  "Naga"
+ ],
+ "sale": 0,
+ "venta": 30
 }

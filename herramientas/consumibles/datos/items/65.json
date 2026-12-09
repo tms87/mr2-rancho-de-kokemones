@@ -1,9 +1,13 @@
 {
- "cambiado": "2026-12-03T19:42:23.073Z",
+ "cat": "especiales",
  "dislike": [
   {
-   "k": "p15",
-   "v": 5
+   "k": "p19",
+   "v": 2
+  },
+  {
+   "k": "p18",
+   "v": -2
   }
  ],
  "id": 65,
@@ -14,7 +18,7 @@
   },
   {
    "k": "p18",
-   "v": 5
+   "v": 2
   }
  ],
  "n": "Torles Water",
@@ -28,6 +32,7 @@
    "v": -10
   },
   {
+   "dur": 4,
    "k": "p17",
    "v": -5
   },
@@ -40,16 +45,25 @@
    "v": -10
   },
   {
+   "dur": 4,
    "k": "p15",
    "v": -5
   },
   {
    "ch": 50,
    "k": "tox",
+   "si": {
+    "act": "errantry",
+    "sem": "pasada"
+   },
    "v": -5
   },
   {
    "k": "p21",
+   "si": {
+    "act": "errantry",
+    "sem": "pasada"
+   },
    "v": 2
   },
   {
@@ -59,12 +73,12 @@
     "act": "errantry",
     "sem": "pasada"
    },
-   "v": 3,
-   "v2": 10
+   "v": 1,
+   "v2": 5
   }
  ],
  "notas": "",
- "precio": 1500,
+ "precio": 2500,
  "razasD": [
   "Henger",
   "Golem",
@@ -76,5 +90,5 @@
   "Undine"
  ],
  "sale": 0,
- "venta": 70
+ "venta": 10
 }

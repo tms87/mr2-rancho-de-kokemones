@@ -1,5 +1,4 @@
 {
- "cambiado": "2026-11-29T21:33:38.266Z",
  "dislike": [
   {
    "k": "p19",
@@ -30,5 +29,19 @@
   }
  ],
  "notas": "",
- "precio": 600
+ "precio": 600,
+ "razasD": [
+  "Naga",
+  "Hare",
+  "Zuum",
+  "Tiger"
+ ],
+ "razasL": [
+  "Gali",
+  "Joker",
+  "Henger",
+  "Metalner"
+ ],
+ "sale": 30,
+ "venta": 0
 }

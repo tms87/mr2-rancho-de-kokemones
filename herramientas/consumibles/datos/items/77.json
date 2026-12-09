@@ -1,5 +1,5 @@
 {
- "cambiado": "2026-12-03T19:45:31.243Z",
+ "cat": "especiales",
  "dislike": [
   {
    "k": "p19",
@@ -24,17 +24,27 @@
  "n": "Ice of Papas",
  "normal": [
   {
+   "dir": "neg",
    "k": "p17",
    "min": 5,
    "obj": 20,
    "reg": 1,
+   "si": {
+    "act": "errantry",
+    "sem": "pasada"
+   },
    "v": 50
   },
   {
+   "dir": "neg",
    "k": "p15",
    "min": 5,
    "obj": 10,
    "reg": 1,
+   "si": {
+    "act": "errantry",
+    "sem": "pasada"
+   },
    "v": 50
   },
   {
@@ -50,11 +60,16 @@
  "precio": 2200,
  "razasD": [
   "Arrowhead",
-  "Phoenix"
+  "Phoenix",
+  "Jell",
+  "Dragon"
  ],
  "razasL": [
-  "Jill"
+  "Jill",
+  "Baku",
+  "Beaclon",
+  "Ape"
  ],
  "sale": 0,
- "venta": 80
+ "venta": 10
 }
