@@ -650,7 +650,7 @@ public unsafe partial class Mod
         switch (comida.Especial)
         {
             case Especial.Te:
-                RachaTe(m, comida.Nombre, (r, yaEsteMes) => yaEsteMes ? r : Math.Min(r + 1, RachaMaxima));
+                RachaTe(m, comida.Nombre, (r, _) => Math.Min(r + 1, RachaMaxima));
                 break;
             case Especial.Pollo:
                 BajarToleranciaNuts(m, ToleranciaPollo, comida.Nombre);
