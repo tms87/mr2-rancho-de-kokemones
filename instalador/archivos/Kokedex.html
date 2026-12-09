@@ -1427,7 +1427,7 @@ function textoRequisito(r, c){
 }
 // El criterio del orden en palabras ("Poder menos Inteligencia"), como Orden.TextoCriterio del editor.
 function textoCriterio(o){
-  if (o.criterio === "difStats") return L({es:`${statN(o.stat)} menos ${statN(o.stat2)}`,en:`${statN(o.stat)} minus ${statN(o.stat2)}`});
+  if (o.criterio === "difStats") return L({es:`la diferencia entre ${statN(o.stat)} y ${statN(o.stat2)}`,en:`the difference between ${statN(o.stat)} and ${statN(o.stat2)}`});
   if (o.criterio === "difStatResto") return L({es:`${statN(o.stat)} menos el más alto de los demás stats`,en:`${statN(o.stat)} minus the highest of the other stats`});
   return statN(o.criterio || "total");
 }

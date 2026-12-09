@@ -282,7 +282,7 @@ public sealed class Etapa
 ///       entrenador — bombos: un monstruo de cada entrenador en cada bombo, y al azar dentro del bombo; así los de un
 ///                    mismo entrenador quedan lo más separados posible (en grupos distintos, en mitades del cuadro).
 ///       criterio   — de mayor a menor (o menor a mayor) por Criterio: un stat, "total", "edad", "rango",
-///                    "difStats" (Stat − Stat2) o "difStatResto" (Stat − el más alto de los otros stats); en una etapa
+///                    "difStats" (|Stat − Stat2|: el orden de los stats no importa) o "difStatResto" (Stat − el más alto de los otros stats); en una etapa
 ///                    preliminar decide quiénes entran directo (los primeros) y quiénes juegan los preliminares;
 ///                    después, al azar.
 ///       clasificacion — en el orden en que llegan de la etapa anterior (los primeros de grupo como cabezas de serie).
@@ -296,7 +296,7 @@ public sealed class Orden
     /// <summary>Criterio difStats / difStatResto: el stat al que se le resta.</summary>
     [JsonPropertyName("stat")] public string? Stat { get; set; }
 
-    /// <summary>Criterio difStats: el stat que se resta.</summary>
+    /// <summary>Criterio difStats: el otro stat (la diferencia es en valor absoluto).</summary>
     [JsonPropertyName("stat2")] public string? Stat2 { get; set; }
 
     public static readonly string[] Tipos = ["aleatorio", "entrenador", "criterio", "clasificacion"];
@@ -312,7 +312,7 @@ public sealed class Orden
     /// <summary>El criterio en palabras ("Poder menos Inteligencia").</summary>
     public string TextoCriterio() => Criterio switch
     {
-        "difStats" => T($"{Stats.Nombre(Stat ?? "?")} menos {Stats.Nombre(Stat2 ?? "?")}", $"{Stats.Nombre(Stat ?? "?")} minus {Stats.Nombre(Stat2 ?? "?")}"),
+        "difStats" => T($"la diferencia entre {Stats.Nombre(Stat ?? "?")} y {Stats.Nombre(Stat2 ?? "?")}", $"the difference between {Stats.Nombre(Stat ?? "?")} and {Stats.Nombre(Stat2 ?? "?")}"),
         "difStatResto" => T($"{Stats.Nombre(Stat ?? "?")} menos el más alto de los demás stats", $"{Stats.Nombre(Stat ?? "?")} minus the highest of the other stats"),
         _ => Stats.Nombre(Criterio ?? "total")
     };
@@ -320,7 +320,7 @@ public sealed class Orden
     /// <summary>El valor por el que se ordena un monstruo.</summary>
     public int Valor(Ficha f) => Criterio switch
     {
-        "difStats" => f.Valor(Stat ?? "") - f.Valor(Stat2 ?? ""),
+        "difStats" => Math.Abs(f.Valor(Stat ?? "") - f.Valor(Stat2 ?? "")),
         "difStatResto" => f.Valor(Stat ?? "") - Stats.Claves.Where(s => s != Stat).Max(f.Valor),
         _ => f.Valor(Criterio ?? "total")
     };

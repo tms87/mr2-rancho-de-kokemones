@@ -338,6 +338,10 @@ Prueba("orden por diferencia entre dos stats y por diferencia con el más alto d
     var inst = new Instancia();
     var dif = new Orden { Tipo = "criterio", Criterio = "difStats", Stat = "poder", Stat2 = "inteligencia" };
     Igual("a,c,b", string.Join(",", Motor.Ordenar(dif, ids, inst, new Random(1), id => fichas.GetValueOrDefault(id))), "poder − inteligencia");
+    var alReves = new Orden { Tipo = "criterio", Criterio = "difStats", Stat = "inteligencia", Stat2 = "poder" };
+    Igual("a,c,b", string.Join(",", Motor.Ordenar(alReves, ids, inst, new Random(1), id => fichas.GetValueOrDefault(id))), "inteligencia − poder da lo mismo");
+    fichas["d"] = F("d", poder: 100, inteligencia: 400); // |100 − 400| = 300: la diferencia más grande aunque la resta dé negativa
+    Igual("d,a,c,b", string.Join(",", Motor.Ordenar(alReves, [.. fichas.Keys], inst, new Random(1), id => fichas.GetValueOrDefault(id))), "valor absoluto");
     var resto = new Orden { Tipo = "criterio", Criterio = "difStatResto", Stat = "velocidad" };
     Igual("b,c,a", string.Join(",", Motor.Ordenar(resto, ids, inst, new Random(1), id => fichas.GetValueOrDefault(id))), "velocidad − el más alto de los demás");
     resto.Descendente = false;

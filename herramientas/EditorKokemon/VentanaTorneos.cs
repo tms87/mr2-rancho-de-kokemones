@@ -243,7 +243,7 @@ public sealed partial class Ventana
             _criterio = ComboOpciones(Orden.Criterios.Select(x => new Opcion(x, Orden.NombreCriterio(x))), 290);
             _stat = ComboOpciones(Stats.Claves.Select(x => new Opcion(x, Stats.Nombre(x))), 120);
             _stat2 = ComboOpciones(Stats.Claves.Select(x => new Opcion(x, Stats.Nombre(x))), 120);
-            _lMenos = Etiqueta(T("menos", "minus"));
+            _lMenos = Etiqueta(T("y", "and"));
             _desc = new CheckBox { AutoSize = true, Checked = true, Text = T("de mayor a menor", "highest first"), Margin = new Padding(3, 6, 3, 3) };
             _lVueltas = [Etiqueta(T("vueltas", "rounds")), _vueltas];
             _lGrupos = [Etiqueta(T("grupos", "groups")), _grupos];
