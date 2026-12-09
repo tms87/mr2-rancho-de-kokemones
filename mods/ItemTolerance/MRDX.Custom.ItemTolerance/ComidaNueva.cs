@@ -688,17 +688,17 @@ public unsafe partial class Mod
             rec.MesesComidas[ClaveTe] = mes;
         }
         else
-            Log($"{quien}: racha del Green Tea {racha}: no la mantiene (sigue bajando), pero tira igual.");
+            Log($"{quien}: relajación {racha}: no la mantiene (sigue bajando), pero tira igual.");
         if (racha < 1)
         {
-            Log($"{quien}: racha del Green Tea 0, sin tirada.");
+            Log($"{quien}: relajación 0, sin tirada.");
             return;
         }
 
         var chance = Math.Min(ChancePorRacha * racha, ChanceMaxima);
         var antes = rec.LifetimeCount;
         if (antes > 0 && _rng.Next(100) < chance) rec.LifetimeCount = antes - 1;
-        Log($"{quien}: racha del Green Tea {racha} (chance {chance} %). " +
+        Log($"{quien}: relajación {racha} (chance {chance} %). " +
             (rec.LifetimeCount < antes ? $"Desintoxica: {antes}→{rec.LifetimeCount}." : $"Esta vez no desintoxicó (intoxicación {antes})."),
             rec.LifetimeCount < antes ? Color.LightGreen : null);
     }
