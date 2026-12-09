@@ -15,7 +15,7 @@ public enum Clave
 
 /// <summary>Lo que hizo el monstruo en una semana (como las condiciones "si…" de la tabla).</summary>
 /// <summary>Fallo: un drill que no subió nada (no se sabe si era heavy o light).</summary>
-public enum Actividad { Ninguna, Rest, Heavy, Light, Battle, Play, Errantry, Fallo, Expedition, Escapado }
+public enum Actividad { Ninguna, Rest, Heavy, Light, Battle, Play, Errantry, Fallo, Expedition, Escapado, Hospital }
 
 /// <summary>Regular: lleva el valor hacia <see cref="Obj" />, <c>V</c> % de la distancia, al menos <see cref="Min" />,
 /// sin pasarse. <see cref="Dir" />: 1 solo sube, -1 solo baja, 0 los dos.</summary>
