@@ -83,15 +83,35 @@ public unsafe partial class Mod
 
         if (elegidos.Count == 0) return;
 
-        // Plantilla de la entrada de reacción: la de Smoked Snake, con el gesto cambiado.
-        var snake = Registro(tabla[SmokedSnake * 8 + 6]);
-        byte* plantilla = null;
-        for (var k = 0; k < 10 * 8 && *(ushort*)(snake + k) != 0xFFFF; k += 8)
-            if (*(ushort*)(snake + k) == 5) plantilla = snake + k;
-        if (plantilla == null)
+        // Entradas de reacción (tipo 5) de todos los objetos: se busca cuál de sus campos es el gesto (el que solo
+        // tiene valores de 25 a 31 y más de uno distinto). Como plantilla se usa una entrada real de un objeto que ya
+        // hace ese gesto; si no hay, una de otro gesto con el campo cambiado. (9/12: escribir el gesto en +4 colgó el
+        // juego; la entrada de Smoked Snake es 05 00 19 00 01 00 01 00.)
+        var entradas = new Dictionary<ulong, int>(); // entrada (8 bytes) → un objeto que la tiene
+        for (var id = 0; id < Vacio; id++)
         {
-            Log("Gesto por gusto: no se encontró la entrada de reacción de Smoked Snake; quedan los gestos del juego.", Color.Orange);
+            var r = Registro(tabla[id * 8 + 6]);
+            for (var k = 0; k < 10 * 8 && *(ushort*)(r + k) != 0xFFFF; k += 8)
+                if (*(ushort*)(r + k) == 5) entradas.TryAdd(*(ulong*)(r + k), id);
+        }
+
+        static ushort Campo(ulong e, int off) => (ushort)(e >> (off * 8));
+        var campo = new[] { 2, 4, 6 }.FirstOrDefault(off =>
+            entradas.Keys.All(e => Campo(e, off) is >= 25 and <= 31) && entradas.Keys.Select(e => Campo(e, off)).Distinct().Count() > 1);
+        var listaEntradas = string.Join(", ", entradas.Select(x => $"{BitConverter.ToString(BitConverter.GetBytes(x.Key)).Replace("-", " ")} (#{x.Value} {Objetos.NombreDe(x.Value)})"));
+        if (campo == 0)
+        {
+            Log($"Gesto por gusto: no se encontró qué campo es el gesto; quedan los gestos del juego. Entradas: {listaEntradas}.", Color.Orange);
             return;
+        }
+
+        ulong Plantilla(ushort reac)
+        {
+            foreach (var e in entradas.Keys)
+                if (Campo(e, campo) == reac) return e;
+            var b = entradas.Keys.First();
+            var mask = 0xFFFFUL << (campo * 8);
+            return (b & ~mask) | ((ulong)reac << (campo * 8));
         }
 
         // Índices de registro: cuántos hay (la tabla de offsets termina donde empieza el primer registro) y cuáles
@@ -110,8 +130,7 @@ public unsafe partial class Mod
             int idx = tabla[c.Id * 8 + 6];
             var original = Registro(idx);
             var nuevo = _registrosGusto + c.Id * RegistroGustoBytes;
-            Buffer.MemoryCopy(plantilla, nuevo, 8, 8);
-            *(ushort*)(nuevo + 4) = reac;
+            *(ulong*)nuevo = Plantilla(reac);
             var o = 8;
             for (var k = 0; k < 10 * 8 && *(ushort*)(original + k) != 0xFFFF && o + 10 <= RegistroGustoBytes; k += 8)
             {
@@ -145,7 +164,7 @@ public unsafe partial class Mod
             hechos.Add($"#{c.Id} {Objetos.NombreDe(c.Id)} {(reac == ReaccionLeGusta ? "contento" : "decepcionado")}{nota}");
         }
 
-        Log($"Gesto por gusto (raza #{(int)m.GenusMain}): {string.Join(", ", hechos)}. Entrada de reacción: {Bytes(plantilla, 8)}" +
+        Log($"Gesto por gusto (raza #{(int)m.GenusMain}): {string.Join(", ", hechos)}. Gesto en el campo +{campo}. Entradas del juego: {listaEntradas}" +
             $"; {libres.Count} índices libres sin usar.", Color.LightGreen);
     }
 }
