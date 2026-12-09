@@ -18,11 +18,11 @@ public unsafe partial class Mod
     private const ushort VidaPrueba = 150;
     private readonly Stopwatch _pruebaReloj = new();
 
-    // Prueba del 9/12: Polish x2 (Rest), Perfume x2 (Relajación una vez por mes), Galoe Nut y Perfume Oil (Relajación
+    // Prueba del 9/12: Polish (Rest), Mandy Rock (modelo y nombre nuevos), Perfume x2 (Relajación una vez por mes), Galoe Nut y Perfume Oil (Relajación
     // con intoxicación), Bay Shrimp, Parepare Tea, Ice of Papas, Torles Water y Sun Lamp (errantry), Playmate (play),
     // Match y Toothpick (regular de Nature), Olive Oil (regular de forma), Teromeamn, Nageel y Larox (drogas),
     // Star Prune (battle) y Disc Dish.
-    private static readonly uint[] ConsumiblesPrueba = [110, 110, 67, 67, 136, 70, 58, 105, 77, 65, 120, 108, 106, 107, 63, 34, 39, 36, 25, 112];
+    private static readonly uint[] ConsumiblesPrueba = [110, 121, 67, 67, 136, 70, 58, 105, 77, 65, 120, 108, 106, 107, 63, 34, 39, 36, 25, 112];
     private readonly Stopwatch _pruebaConsumiblesReloj = new();
 
     private long _ultimoControlConsumibles;
