@@ -262,7 +262,7 @@ public static partial class Consumibles
             Dislike: [new(Clave.Stress, -5, Si: new(Actividad.Errantry, false), Dur: 4), new(Clave.Fear, -2, Si: new(Actividad.Errantry, false), Dur: 4), new(Clave.Fear, 2)],
             RazasL: [20, 33, 1, 18],
             RazasD: [14, 17, 21, 24, 36], Venta: 10),
-        new(121, "Silk Hat", 700, [new(Clave.Stress, -5), new(Clave.Form, -3)], [Clave.Stress, Clave.Form],
+        new(121, "Mandy Rock", 700, [new(Clave.Stress, -5), new(Clave.Form, -3)], [Clave.Stress, Clave.Form],
             Like: [new(Clave.Stress, -5), new(Clave.Form, -3), new(Clave.Spoil, 5)],
             Dislike: [new(Clave.Stress, -3), new(Clave.Form, -3)],
             RazasL: [18, 26],

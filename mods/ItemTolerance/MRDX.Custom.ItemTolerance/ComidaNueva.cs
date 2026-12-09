@@ -112,14 +112,16 @@ public unsafe partial class Mod
     // Objetos del juego que cambian de nombre (pedido de Tomas, 9/12): el Grease tiene forma de lámpara de Aladino.
     private static readonly Renombre[] Renombres =
     [
-        new(78, "Jasmine Tea", "Jasmine Tea", ["Fragrant jasmine tea that", "calms and slims down."])
+        new(78, "Jasmine Tea", "Jasmine Tea", ["Fragrant jasmine tea that", "calms and slims down."]),
+        // El Silk Hat pasa a ser una roca del desierto de Mandy (modelo del Meteorite, ver ModelosNuevos).
+        new(121, "Mandy Rock", "Mandy Rock", ["A smooth stone from the", "Mandy desert. Soothing."])
     ];
 
     // Objetos del juego que cambian de modelo: (objeto, objeto cuyo modelo usa). La textura sale de su receta en
     // Texturas. Silk Hat (#121) con el Meteorite (#115) como roca del desierto (pedido de Tomas, 9/12).
     private static readonly (uint Id, int Modelo, string Nombre)[] ModelosNuevos =
     [
-        (121, 0x73, "Silk Hat")
+        (121, 0x73, "Mandy Rock")
     ];
 
     /// <summary>Todos los modelos que arma el mod: los de las comidas nuevas y los cambiados.</summary>
