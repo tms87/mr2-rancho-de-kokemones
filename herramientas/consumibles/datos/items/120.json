@@ -1,4 +1,5 @@
 {
+ "cat": "especiales",
  "dislike": [
   {
    "k": "p19",
@@ -31,19 +32,10 @@
     "sem": "esta"
    },
    "v": -2
-  },
-  {
-   "dur": 4,
-   "k": "p15",
-   "si": {
-    "act": "errantry",
-    "sem": "esta"
-   },
-   "v": -5
   }
  ],
  "notas": "este efecto aplica si se da en la semana que se hace el errantry, pero aplica el efecto todas las semanas hasta que vuelve del errantry",
- "precio": 1500,
+ "precio": 1000,
  "razasD": [
   "Baku",
   "Zilla",
@@ -58,5 +50,5 @@
   "Bajarl"
  ],
  "sale": 0,
- "venta": 0
+ "venta": 10
 }
