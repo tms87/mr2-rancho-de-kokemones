@@ -747,6 +747,7 @@ const CATS = [
   {k:"drogas", t:{es:"💊 Drogas",en:"💊 Drugs"}, d:{es:"Suben stats a cambio de Lifespan o de intoxicación. Los de torneo duran ese torneo; los de entreno suman a lo que gana en cada Drill o Errantry que no sea un fracaso, durante 4 semanas.",
     en:"They raise stats at the cost of lifespan or intoxication. Tournament ones last that tournament; training ones add to the gains of every drill or errantry that isn't a failure, for 4 weeks."}},
   {k:"especiales", t:{es:"⭐ Especiales",en:"⭐ Special"}, d:{es:"Efectos muy fuertes: Lifespan, desintoxicar mucho, stats.",en:"Very strong effects: lifespan, heavy detox, stats."}},
+  {k:"irrelevantes", t:{es:"🪶 Irrelevantes",en:"🪶 Minor"}, d:{es:"Efectos muy chicos: casi no cambian nada.",en:"Very small effects: they barely change anything."}},
   {k:"amuleto", t:{es:"🗿 Amuletos",en:"🗿 Charms"}, d:{es:"Actúan en la semana 1 de cada mes con solo tenerlos, si el monstruo está en el rancho cuando empieza el mes. Se acumulan, pero cada uno se calcula por separado sobre el valor que dejó el anterior, y los porcentajes se redondean para abajo: con valores bajos no hacen nada.",
     en:"They act on week 1 of each month just by having them, if the monster is at the ranch when the month starts. They stack, but each one is computed separately on the value the previous left, and percentages round down: with low values they do nothing."}},
   {k:"combinacion", t:{es:"💿 Combinación",en:"💿 Combining"}, d:{es:"Se usan en el laboratorio al combinar dos monstruos.",en:"Used in the lab when combining two monsters."}},
@@ -762,7 +763,7 @@ const NIVELES = [
     en:"They can show up in the shop in the discount week, with a low chance."}},
   {k:"raros", t:{es:"💎 Raros",en:"💎 Rare"}, d:{es:"Nunca aparecen en el shop: se consiguen de otras formas.",en:"They never show up in the shop: you get them other ways."}},
 ];
-const SUBCATS = ["calmar","descansar","educar","peso","drogas","especiales"];
+const SUBCATS = ["calmar","descansar","educar","peso","drogas","especiales","irrelevantes"];
 // ORGANIZA-CONSUMIBLES (generado por herramientas/consumibles/generar.py)
 const ORGANIZA = {
   14:["shop", "descansar"],
@@ -781,7 +782,7 @@ const ORGANIZA = {
   28:["shop", "descansar"],
   29:["raros", "descansar"],
   30:["raros", "descansar"],
-  31:["raros", "especiales"],
+  31:["raros", "irrelevantes"],
   32:["raros", "descansar"],
   33:["raros", "calmar"],
   34:["dificiles", "drogas"],
@@ -793,10 +794,10 @@ const ORGANIZA = {
   41:["dificiles", "drogas"],
   58:["dificiles", "peso"],
   59:["dificiles", "calmar"],
-  60:["raros", "calmar"],
+  60:["raros", "irrelevantes"],
   61:["raros", "peso"],
   63:["eventuales", "peso"],
-  64:["raros", "calmar"],
+  64:["raros", "irrelevantes"],
   65:["eventuales", "descansar"],
   67:["dificiles", "calmar"],
   68:["dificiles", "calmar"],
@@ -814,13 +815,13 @@ const ORGANIZA = {
   106:["dificiles", "educar"],
   107:["dificiles", "educar"],
   108:["eventuales", "descansar"],
-  109:["raros", "calmar"],
+  109:["raros", "irrelevantes"],
   110:["eventuales", "descansar"],
-  111:["raros", "calmar"],
+  111:["raros", "irrelevantes"],
   112:["dificiles", "descansar"],
   113:["raros", "educar"],
   116:["raros", "peso"],
-  117:["raros", "calmar"],
+  117:["raros", "irrelevantes"],
   118:["raros", "peso"],
   119:["raros", "educar"],
   120:["raros", "calmar"],
@@ -963,7 +964,7 @@ function categorias(it){
 }
 // Categorías de cada consumible según sus efectos (con los cambios del Rancho); puede estar en varias.
 const CAT_OBJETOS = {
-  calmar: [15,18,24,28,29,30,33,59,60,64,65,67,68,71,72,76,77,78,105,109,110,111,113,117,120,121,123,124,135,177],
+  calmar: [15,18,24,28,29,30,33,59,65,67,68,71,72,76,77,78,105,110,113,120,121,123,124,135,177],
   descansar: [14,23,24,28,29,30,32,59,65,77,105,108,110,112,120],
   educar: [15,16,17,20,21,25,28,29,30,69,74,105,106,107,113,119,122,137,140,141,142],
   peso: [15,16,17,19,20,21,58,61,63,68,69,70,73,78,105,116,118,119,122,124,135,137,143,144],

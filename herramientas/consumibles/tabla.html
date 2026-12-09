@@ -31,7 +31,6 @@ h1{font-family:var(--f-display);font-size:26px;margin:0 0 4px;text-wrap:balance}
 .estado.err{color:var(--bad)}
 .lista{display:flex;flex-direction:column;gap:12px;margin-top:14px}
 .item{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
-.item.irr{border-left:4px solid var(--accent)}
 .cab{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}
 .cab h2{font-family:var(--f-display);font-size:18px;margin:0}
 .tag{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-family:var(--f-mono)}
@@ -106,13 +105,11 @@ table.porraza th,table.porraza td{border:1px solid var(--line);padding:5px 8px;t
     <li><b>Prob. de salir en descuentos</b> (solo los 16 objetos que vende el shop del juego): % de chance de que ese objeto no esté en el shop la semana de descuentos. Cada uno tira por separado; los huecos se llenan con objetos sorteados por "Prob. de venta".</li>
     <li><b>Razas</b>: abajo de cada objeto, a qué razas les gusta y a cuáles no (es el gusto natural; el objeto que le gusta o no en la pantalla de estado del monstruo gana). La vista <b>Por raza</b> muestra el resumen. Arranca con una propuesta mía.</li>
     <li><b>Organización</b>: arriba se filtra por nivel y por categoría. Nivel: <b>Shop</b> = los que vende el shop del juego; si no, según "Prob. de venta en descuentos": <b>Eventuales</b> 30 o más, <b>Difíciles</b> 1 a 29, <b>Raros</b> 0. La categoría se elige en el desplegable de cada ficha.</li>
-    <li>Los marcados con una franja verde son los que hoy son irrelevantes (solo Stress −1 o Form chico).</li>
   </ul></details>
   <div class="bar">
     <input type="search" id="buscar" placeholder="Buscar objeto…" aria-label="Buscar objeto">
     <div class="seg" id="filtro" role="group" aria-label="Qué objetos mostrar">
       <button data-f="todos" aria-pressed="true">Todos</button>
-      <button data-f="irr" aria-pressed="false">Irrelevantes</button>
       <button data-f="razas" aria-pressed="false">Por raza</button>
     </div>
     <div class="seg" id="filtroNivel" role="group" aria-label="Nivel (shop)">
@@ -130,6 +127,7 @@ table.porraza th,table.porraza td{border:1px solid var(--line);padding:5px 8px;t
       <button data-f="peso" aria-pressed="false">🍖 Peso</button>
       <button data-f="drogas" aria-pressed="false">💊 Drogas</button>
       <button data-f="especiales" aria-pressed="false">⭐ Especiales</button>
+      <button data-f="irrelevantes" aria-pressed="false">🪶 Irrelevantes</button>
     </div>
     <span class="estado" id="estado">Conectando…</span>
   </div>
@@ -163,12 +161,13 @@ const SEMANAS = {esta:"esta semana", pasada:"la semana pasada"};
 const CATNOM = {comida:"se come", uso:"se usa", torneo:"en torneo", entrenamiento:"para entrenar"};
 // Categorías de la Kokedex (las mismas listas que CAT_OBJETOS en Kokedex.html): la de su efecto principal.
 const CATEGORIAS = {
-  calmar: {t:"😌 Para calmar", ids:[15,18,33,59,60,64,67,68,71,72,76,77,78,109,111,117,120,121,123,135]},
+  calmar: {t:"😌 Para calmar", ids:[15,18,33,59,67,68,71,72,76,77,78,120,121,123,135]},
   descansar: {t:"💤 Para descansar", ids:[14,23,24,28,29,30,32,65,105,108,110,112]},
   educar: {t:"🎓 Para educar", ids:[16,17,20,21,25,69,74,106,107,113,119,122,140,141,142]},
   peso: {t:"🍖 Para el peso", ids:[19,58,61,63,70,73,116,118,124,137,143,144]},
   drogas: {t:"💊 Drogas", ids:[34,35,36,37,38,39,41]},
-  especiales: {t:"⭐ Especiales", ids:[26,27,31,75,136,139,177]},
+  especiales: {t:"⭐ Especiales", ids:[26,27,75,136,139,177]},
+  irrelevantes: {t:"🪶 Irrelevantes", ids:[31,60,64,109,111,117]},
 };
 // Categoría por defecto (las listas de arriba); la elegida en cada ficha se guarda en el campo cat.
 const catDef = it => Object.keys(CATEGORIAS).find(k => CATEGORIAS[k].ids.includes(it.id)) ?? "";
@@ -207,7 +206,7 @@ const timers = {}, pendientes = new Set(), vuelta = {};
 
 const clon = x => JSON.parse(JSON.stringify(x));
 const SHOP = [14, 15, 16, 17, 18, 19, 20, 21, 23, 25, 28, 39, 38, 37, 36, 35]; // lista fija del shop del juego, en orden
-function base(it){ return {precio: it.buy, venta: 0, sale: 0, normal: normalizar(clon(it.fx)), like: [], dislike: [], notas: "", cat: catDef(it),
+function base(it){ return {precio: it.buy, venta: 0, sale: 0, normal: normalizar(clon(it.fx)), like: [], dislike: [], notas: "", cat: "",
   razasL: propRazas(it.id, 0), razasD: propRazas(it.id, 1)}; }
 for (const it of CAT) estado[it.id] = base(it);
 
@@ -409,12 +408,11 @@ function selCat(it){
 function ficha(it){
   const s = estado[it.id];
   const actual = it.fx.length ? it.fx.map(txtEf).join(", ") : "sin efecto";
-  const div = el("div", {class:"item" + (it.irr ? " irr" : ""), id:"o" + it.id, "data-id": it.id});
+  const div = el("div", {class:"item", id:"o" + it.id, "data-id": it.id});
   div.append(
     el("div", {class:"cab"},
       el("h2", {}, it.n), el("span", {class:"tag"}, `#${it.id} · ${NIVELES[nivel(it)]} · ${CATNOM[it.c]}`),
       selCat(it),
-      it.irr ? el("span", {class:"pill"}, "Irrelevante hoy") : null,
       el("span", {class:"precio"}, "Precio hoy", el("b", {}, it.buy > 0 ? it.buy + " G" : "no se compra"), "→ nuevo",
         num(s.precio, v => { s.precio = v; guardar(it.id); }, "Precio nuevo de " + it.n), "G"),
       el("span", {class:"precio", title:"En la semana de descuentos del shop se sortean objetos extra (a precio normal) entre los que tienen al menos 1; más valor, más chance. 0 = nunca."},
@@ -465,7 +463,6 @@ function pintarItem(id){
 }
 function visible(it){
   if (texto && !it.n.toLowerCase().includes(texto)) return false;
-  if (filtro === "irr" && !it.irr) return false;
   if (filtroNivel && nivel(it) !== filtroNivel) return false;
   if (filtroCat && categoria(it) !== filtroCat) return false;
   return true;
@@ -511,7 +508,7 @@ pintar();
       if (ch.type === "removed") nuevo = base(it);
       else { const d = ch.doc.data() || {}; const b = base(it);
         // Los datos que llegan de la base vienen congelados: se copian para poder editarlos.
-        nuevo = clon({precio: d.precio ?? b.precio, venta: d.venta ?? 0, sale: d.sale ?? 0, normal: normalizar(sinStatsTorneo(id, d.normal ?? b.normal)), like: normalizar(sinStatsTorneo(id, d.like)), dislike: normalizar(sinStatsTorneo(id, d.dislike)), notas: d.notas ?? "", cat: d.cat || b.cat,
+        nuevo = clon({precio: d.precio ?? b.precio, venta: d.venta ?? 0, sale: d.sale ?? 0, normal: normalizar(sinStatsTorneo(id, d.normal ?? b.normal)), like: normalizar(sinStatsTorneo(id, d.like)), dislike: normalizar(sinStatsTorneo(id, d.dislike)), notas: d.notas ?? "", cat: d.cat || "",
           razasL: d.razasL ?? b.razasL, razasD: d.razasD ?? b.razasD}); }
       if (igual(nuevo, estado[id])){ delete diferidos[id]; continue; }
       if (document.activeElement?.closest?.(`#o${id}`)){ diferidos[id] = nuevo; continue; }
