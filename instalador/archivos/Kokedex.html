@@ -1530,7 +1530,8 @@ function armarCompetencias(){
       `<li><span>${L({es:"Formato",en:"Format"})}</span><span>${(c.etapas || []).map((e, i) => `${(c.etapas.length > 1 ? `${i + 1}. ` : "")}${esc(textoEtapa(e))}`).join("<br>")}</span></li>` +
       `<li><span>${L({es:"Cupo",en:"Spots"})}</span><span>${c.maxParticipantes || 20}</span></li>` +
       `<li><span>${L({es:"Otorga",en:"Awards"})}</span><span>${L({es:`campeón ${c.puntos?.campeon ?? 2} puntos, subcampeón ${c.puntos?.subcampeon ?? 1}`,en:`champion ${c.puntos?.campeon ?? 2} points, runner-up ${c.puntos?.subcampeon ?? 1}`})}</span></li>` +
-      `<li><span>${L({es:"Campeones",en:"Champions"})}</span><span>${(c.campeones || []).length ? [...c.campeones].sort((a, b) => b.anio - a.anio).map(k => `<b>${k.anio}</b> ${esc(k.nombre)}${k.entrenador ? ` (${esc(k.entrenador)})` : ""}`).join("<br>") : L({es:"todavía ninguno",en:"none yet"})}</span></li></ul></article>`;
+      `<li><span>${L({es:"Campeones",en:"Champions"})}</span><span>${(c.campeones || []).length ? [...c.campeones].sort((a, b) => b.anio - a.anio).map(k => `<b>${k.anio}</b> ${esc(k.nombre)}${k.entrenador ? ` (${esc(k.entrenador)})` : ""}` +
+        ((c.puntos?.subcampeon ?? 1) > 0 && k.subcampeon ? ` — ${L({es:"subcampeón",en:"runner-up"})}: ${esc(k.subcampeon.nombre)}${k.subcampeon.entrenador ? ` (${esc(k.subcampeon.entrenador)})` : ""}` : "")).join("<br>") : L({es:"todavía ninguno",en:"none yet"})}</span></li></ul></article>`;
   }
   h += `</div>`;
 

@@ -585,9 +585,7 @@ public sealed partial class Ventana
         MostrarEtapas(_kComp.Etapas);
         _kPuntosCampeon.Value = Math.Clamp(_kComp.Puntos.Campeon, 0, 999);
         _kPuntosSub.Value = Math.Clamp(_kComp.Puntos.Subcampeon, 0, 999);
-        _kCampeones.Text = _kComp.Campeones.Count == 0
-            ? T("todavía ninguno", "none yet")
-            : string.Join("   ", _kComp.Campeones.OrderByDescending(k => k.Anio).Select(k => $"{k.Anio}: {k.Nombre}{(k.Entrenador is { Length: > 0 } e ? $" ({e})" : "")}"));
+        _kCampeones.Text = TextoCampeones(_kComp);
         _kCargando = false;
         CargarInstancias(null);
     }
@@ -844,12 +842,22 @@ public sealed partial class Ventana
         MostrarConfiguracionCampeones();
     }
 
+    /// <summary>
+    ///     Campeones históricos, uno por renglón; si la competencia le da puntos al subcampeón, también el subcampeón
+    ///     ("1005: Scary (Martin) — subcampeón: Ojo (Gero)").
+    /// </summary>
+    private static string TextoCampeones(Competencia c)
+    {
+        static string Quien(string nombre, string? entrenador) => $"{nombre}{(entrenador is { Length: > 0 } e ? $" ({e})" : "")}";
+        if (c.Campeones.Count == 0) return T("todavía ninguno", "none yet");
+        return string.Join("\n", c.Campeones.OrderByDescending(k => k.Anio).Select(k => $"{k.Anio}: {Quien(k.Nombre, k.Entrenador)}" +
+            (c.Puntos.Subcampeon > 0 && k.Subcampeon != null ? T($" — subcampeón: {Quien(k.Subcampeon.Nombre, k.Subcampeon.Entrenador)}", $" — runner-up: {Quien(k.Subcampeon.Nombre, k.Subcampeon.Entrenador)}") : "")));
+    }
+
     private void MostrarConfiguracionCampeones()
     {
         if (_kComp == null) return;
-        _kCampeones.Text = _kComp.Campeones.Count == 0
-            ? T("todavía ninguno", "none yet")
-            : string.Join("   ", _kComp.Campeones.OrderByDescending(k => k.Anio).Select(k => $"{k.Anio}: {k.Nombre}{(k.Entrenador is { Length: > 0 } e ? $" ({e})" : "")}"));
+        _kCampeones.Text = TextoCampeones(_kComp);
     }
 
     private void MostrarInstancia()
