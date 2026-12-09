@@ -18,16 +18,21 @@ public static class Motor
             var e = etapas[i];
             var ultima = i == etapas.Count - 1;
             if (!Etapa.Tipos.Contains(e.Tipo)) return T($"Etapa {i + 1}: tipo desconocido.", $"Stage {i + 1}: unknown type.");
-            if (e.Tipo == "preliminar" && (ultima || etapas[i + 1].Tipo != "eliminatoria"))
-                return T("Los combates preliminares van seguidos de una eliminatoria.", "Preliminary fights must be followed by a knockout.");
-            if (e.Tipo == "preliminar" && (e.Cuadro < 2 || (e.Cuadro & (e.Cuadro - 1)) != 0))
-                return T("El cuadro de los preliminares tiene que ser de 2, 4, 8, 16 o 32 lugares.", "The preliminaries' bracket must have 2, 4, 8, 16 or 32 places.");
+            if (e.Tipo == "preliminar" && (ultima || etapas[i + 1].Tipo == "preliminar"))
+                return T("Los combates preliminares van seguidos de otra etapa (eliminatoria, liga…).", "Preliminary fights must be followed by another stage (knockout, league…).");
+            if (e.Tipo == "preliminar" && e.Cuadro is < 2 or > 32)
+                return T("Las plazas de los preliminares van de 2 a 32.", "The preliminaries' places go from 2 to 32.");
+            if (e.Tipo == "preliminar" && (e.PlazasPreliminar < 1 || e.PlazasPreliminar > e.Cuadro))
+                return T($"Las plazas que se juegan en preliminares van de 1 a {e.Cuadro}.", $"The places played in preliminaries go from 1 to {e.Cuadro}.");
+            if (e.Tipo == "preliminar" && etapas[i + 1].Tipo == "grupos" && e.Cuadro < 2 * etapas[i + 1].Grupos)
+                return T($"Para {etapas[i + 1].Grupos} grupos los preliminares tienen que dar al menos {2 * etapas[i + 1].Grupos} plazas.",
+                    $"{etapas[i + 1].Grupos} groups need at least {2 * etapas[i + 1].Grupos} places from the preliminaries.");
             if (e.Tipo == "eliminatoria" && !ultima) return T("La eliminatoria tiene que ser la última etapa.", "The knockout must be the last stage.");
             if (e.Tipo == "grupos" && ultima) return T("Después de los grupos tiene que haber otra etapa (por ejemplo, una eliminatoria entre los campeones).", "Groups must be followed by another stage (for example, a knockout between the winners).");
             if (e.Tipo == "grupos" && e.Grupos < 2) return T("Los grupos tienen que ser 2 o más.", "There must be 2 or more groups.");
             if (!ultima && e.Tipo is "liga" or "suizo" or "grupos" && e.Clasifican < 1) return T($"Etapa {i + 1}: tiene que pasar al menos uno.", $"Stage {i + 1}: at least one must go through.");
             if (e.Vueltas is < 1 or > 2) return T($"Etapa {i + 1}: una o dos vueltas.", $"Stage {i + 1}: one or two rounds.");
-            if (e.Orden.Tipo == "criterio" && !Orden.Criterios.Contains(e.Orden.Criterio ?? "")) return T($"Etapa {i + 1}: elegí el criterio del orden.", $"Stage {i + 1}: pick the ordering criterion.");
+            if (e.Orden.Incompleto() is { } falta) return T($"Etapa {i + 1}: {falta}.", $"Stage {i + 1}: {falta}.");
         }
 
         return null;
@@ -64,9 +69,6 @@ public static class Motor
 
     private static string? MaximoParaEtapa(Etapa e, int n)
     {
-        if (e.Tipo == "preliminar" && n > 2 * e.Cuadro)
-            return T($"Con {n} participantes el cuadro de los preliminares tiene que ser de al menos {n / 2 + n % 2} lugares.",
-                $"With {n} participants the preliminaries' bracket needs at least {n / 2 + n % 2} places.");
         if (e.Tipo == "grupos" && n < e.Grupos * 2)
             return T($"Para {e.Grupos} grupos hacen falta al menos {e.Grupos * 2} participantes.", $"{e.Grupos} groups need at least {e.Grupos * 2} participants.");
         return null;
@@ -104,12 +106,20 @@ public static class Motor
                 break;
             case "preliminar":
             {
-                var extra = orden.Count - cfg.Cuadro;
-                if (extra <= 0) { ej.Directos = [.. orden]; ej.Grupos.Add([]); break; }
-                ej.Directos = orden.Take(orden.Count - 2 * extra).ToList();
-                var juegan = orden.Skip(ej.Directos.Count).OrderBy(_ => rng.Next()).ToList();
+                if (orden.Count <= cfg.Cuadro) { ej.Directos = [.. orden]; ej.Grupos.Add([]); break; }
+                var directos = cfg.Cuadro - Math.Clamp(cfg.PlazasPreliminar, 1, cfg.Cuadro);
+                if (cfg.Orden.Tipo == "criterio" && directos > 0)
+                {
+                    // Empate en el corte: el último que entraría directo y los que tienen su mismo valor van a los
+                    // preliminares junto con el primero que los jugaría.
+                    var corte = ValorOrden(cfg.Orden, orden[directos], fichaDe);
+                    while (directos > 0 && ValorOrden(cfg.Orden, orden[directos - 1], fichaDe) == corte) directos--;
+                }
+
+                ej.Directos = orden.Take(directos).ToList();
+                var juegan = orden.Skip(directos).ToList();
                 ej.Grupos.Add([.. juegan]);
-                ej.Rondas.Add(Enumerable.Range(0, extra).Select(k => new Combate { A = juegan[2 * k], B = juegan[2 * k + 1] }).ToList());
+                ej.Rondas = TodosContraTodos(juegan, 0, cfg.Vueltas);
                 break;
             }
         }
@@ -267,7 +277,7 @@ public static class Motor
     }
 
     /// <summary>
-    ///     Si el cambio altera las rondas siguientes de la etapa (eliminatoria, preliminar: quién pasó; suizo: la tabla con
+    ///     Si el cambio altera las rondas siguientes de la etapa (eliminatoria: quién pasó; suizo: la tabla con
     ///     que se emparejó). Borrar un resultado con rondas siguientes ya armadas siempre altera.
     /// </summary>
     private static bool Impacto(Competencia c, Instancia inst, int etapa, int ronda, int combate, string? ganador, bool ko, int? vidaA, int? vidaB)
@@ -275,7 +285,7 @@ public static class Motor
         var ej = inst.Etapas[etapa];
         var cfg = c.Etapas[etapa];
         var x = ej.Rondas[ronda][combate];
-        var siguienteExiste = ronda < ej.Rondas.Count - 1 && cfg.Tipo is "eliminatoria" or "suizo" or "preliminar";
+        var siguienteExiste = ronda < ej.Rondas.Count - 1 && cfg.Tipo is "eliminatoria" or "suizo";
         if (!siguienteExiste) return false;
         if (ganador == null) return true;
         if (cfg.Tipo != "suizo") return x.Ganador != ganador;
@@ -357,7 +367,11 @@ public static class Motor
                 return new[] { final?.IdGanador, final?.IdPerdedor }.Where(x => x != null).Select(x => x!).ToList();
             }
             case "preliminar":
-                return [.. ej.Directos ?? [], .. ej.Rondas.SelectMany(r => r).Select(x => x.IdGanador).Where(x => x != null).Select(x => x!)];
+            {
+                // Los directos y, por las plazas que quedan, los primeros de la tabla de los preliminares.
+                var directos = ej.Directos ?? [];
+                return [.. directos, .. Tabla(cfg, ej, 0).Select(f => f.Id).Take(Math.Max(0, cfg.Cuadro - directos.Count))];
+            }
             case "grupos":
             {
                 var tablas = Enumerable.Range(0, ej.Grupos.Count).Select(g => Tabla(cfg, ej, g)).ToList();
@@ -382,7 +396,7 @@ public static class Motor
                 return [.. ids];
             case "criterio":
             {
-                int Valor(string id) => fichaDe(id)?.Valor(o.Criterio ?? "total") ?? 0;
+                int Valor(string id) => ValorOrden(o, id, fichaDe);
                 // Los empates quedan en el orden del sorteo.
                 return o.Descendente ? mezclados.OrderByDescending(Valor).ToList() : mezclados.OrderBy(Valor).ToList();
             }
@@ -399,6 +413,9 @@ public static class Motor
                 return mezclados;
         }
     }
+
+    /// <summary>El valor por el que el orden por criterio ubica a un participante (0 si no está en la bóveda).</summary>
+    public static int ValorOrden(Orden o, string id, Func<string, Ficha?> fichaDe) => fichaDe(id) is { } f ? o.Valor(f) : 0;
 
     /// <summary>Serpiente: 1..G, G..1, así cada grupo recibe uno de cada bombo.</summary>
     private static List<List<string?>> GruposSerpiente(List<string> orden, int cantidad)

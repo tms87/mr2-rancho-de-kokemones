@@ -217,9 +217,10 @@ public sealed partial class Ventana
     private sealed class EditorEtapa
     {
         public readonly FlowLayoutPanel Panel;
-        private readonly ComboBox _tipo, _orden, _criterio, _cuadro;
-        private readonly NumericUpDown _vueltas, _grupos, _rondas, _clasifican, _pvko, _pv, _pe, _pd, _pdko;
+        private readonly ComboBox _tipo, _orden, _criterio, _stat, _stat2;
+        private readonly NumericUpDown _vueltas, _grupos, _rondas, _clasifican, _cuadro, _plazasPre, _pvko, _pv, _pe, _pd, _pdko;
         private readonly CheckBox _desc;
+        private readonly Label _lOrden, _lMenos;
         private readonly Control[] _lVueltas, _lGrupos, _lRondas, _lClasifican, _lCuadro, _lPuntos, _lCriterio;
 
         public EditorEtapa(int indice)
@@ -231,31 +232,40 @@ public sealed partial class Ventana
             _grupos = Numero(2, 8, 2, 40);
             _rondas = Numero(0, 19, 0, 45);
             _clasifican = Numero(1, 16, 1, 45);
-            _cuadro = ComboOpciones(new[] { 2, 4, 8, 16, 32 }.Select(n => new Opcion(n.ToString(), n.ToString())), 50);
+            _cuadro = Numero(2, 32, 8, 45);
+            _plazasPre = Numero(1, 32, 1, 45);
             _pvko = Numero(0, 99, 3, 40);
             _pv = Numero(0, 99, 3, 40);
             _pdko = Numero(0, 99, 0, 40);
             _pe = Numero(0, 99, 1, 40);
             _pd = Numero(0, 99, 0, 40);
             _orden = ComboOpciones(Orden.Tipos.Select(x => new Opcion(x, Orden.NombreTipo(x))), 300);
-            _criterio = ComboOpciones(Orden.Criterios.Select(x => new Opcion(x, Stats.Nombre(x))), 105);
+            _criterio = ComboOpciones(Orden.Criterios.Select(x => new Opcion(x, Orden.NombreCriterio(x))), 290);
+            _stat = ComboOpciones(Stats.Claves.Select(x => new Opcion(x, Stats.Nombre(x))), 95);
+            _stat2 = ComboOpciones(Stats.Claves.Select(x => new Opcion(x, Stats.Nombre(x))), 95);
+            _lMenos = Etiqueta(T("menos", "minus"));
             _desc = new CheckBox { AutoSize = true, Checked = true, Text = T("de mayor a menor", "highest first"), Margin = new Padding(3, 6, 3, 3) };
             _lVueltas = [Etiqueta(T("vueltas", "rounds")), _vueltas];
             _lGrupos = [Etiqueta(T("grupos", "groups")), _grupos];
             _lRondas = [Etiqueta(T("rondas (0 = según participantes)", "rounds (0 = by participants)")), _rondas];
             _lClasifican = [Etiqueta(T("pasan", "go through")), _clasifican];
-            _lCuadro = [Etiqueta(T("cuadro de", "bracket of")), _cuadro];
+            // Preliminar: "clasifican [4]; las últimas [1] plazas se juegan en preliminares (todos contra todos entre los demás)".
+            _lCuadro = [Etiqueta(T("plazas para la etapa siguiente", "places for the next stage")), _cuadro,
+                Etiqueta(T("de las cuales las últimas", "of which the last")), _plazasPre,
+                Etiqueta(T("se juegan en preliminares (todos contra todos entre los que no entran directo)", "are played in preliminaries (round robin among those who don't go straight in)"))];
             _lPuntos = [Etiqueta(T("puntos: victoria por KO", "points: KO win")), _pvko, Etiqueta(T("victoria", "win")), _pv, Etiqueta(T("empate", "draw")), _pe,
                 Etiqueta(T("derrota", "loss")), _pd, Etiqueta(T("derrota por KO", "KO loss")), _pdko];
-            _lCriterio = [_criterio, _desc];
+            _lCriterio = [_criterio, _stat, _lMenos, _stat2, _desc];
             Panel = new FlowLayoutPanel { AutoSize = true, WrapContents = true, MaximumSize = new Size(900, 0), Margin = Padding.Empty };
             Panel.Controls.Add(_tipo);
             Panel.Controls.AddRange([.. _lVueltas, .. _lGrupos, .. _lRondas, .. _lCuadro, .. _lClasifican, .. _lPuntos]);
-            Panel.Controls.Add(Etiqueta(T("orden:", "order:")));
+            _lOrden = Etiqueta(T("orden:", "order:"));
+            Panel.Controls.Add(_lOrden);
             Panel.Controls.Add(_orden);
             Panel.Controls.AddRange(_lCriterio);
             _tipo.SelectedIndexChanged += (_, _) => Visibles();
             _orden.SelectedIndexChanged += (_, _) => Visibles();
+            _criterio.SelectedIndexChanged += (_, _) => Visibles();
             Visibles();
         }
 
@@ -270,7 +280,8 @@ public sealed partial class Ventana
             _grupos.Value = Math.Clamp(e.Grupos, 2, 8);
             _rondas.Value = Math.Clamp(e.Rondas, 0, 19);
             _clasifican.Value = Math.Clamp(e.Clasifican, 1, 16);
-            Elegir(_cuadro, e.Cuadro.ToString());
+            _cuadro.Value = Math.Clamp(e.Cuadro, 2, 32);
+            _plazasPre.Value = Math.Clamp(e.PlazasPreliminar, 1, 32);
             _pv.Value = Math.Clamp(e.PuntosVictoria, 0, 99);
             _pe.Value = Math.Clamp(e.PuntosEmpate, 0, 99);
             _pd.Value = Math.Clamp(e.PuntosDerrota, 0, 99);
@@ -278,6 +289,8 @@ public sealed partial class Ventana
             _pdko.Value = Math.Clamp(e.PuntosPerdedor(true), 0, 99);
             Elegir(_orden, e.Orden.Tipo);
             Elegir(_criterio, e.Orden.Criterio ?? "total");
+            Elegir(_stat, e.Orden.Stat ?? "poder");
+            Elegir(_stat2, e.Orden.Stat2 ?? "inteligencia");
             _desc.Checked = e.Orden.Descendente;
             Visibles();
         }
@@ -293,9 +306,14 @@ public sealed partial class Ventana
             : new Etapa
             {
                 Tipo = tipo, Vueltas = (int)_vueltas.Value, Grupos = (int)_grupos.Value, Rondas = (int)_rondas.Value, Clasifican = (int)_clasifican.Value,
-                Cuadro = int.Parse(Clave(_cuadro) ?? "16"), PuntosVictoria = (int)_pv.Value, PuntosEmpate = (int)_pe.Value, PuntosDerrota = (int)_pd.Value,
+                Cuadro = (int)_cuadro.Value, PlazasPreliminar = (int)_plazasPre.Value, PuntosVictoria = (int)_pv.Value, PuntosEmpate = (int)_pe.Value, PuntosDerrota = (int)_pd.Value,
                 PuntosVictoriaKo = (int)_pvko.Value, PuntosDerrotaKo = (int)_pdko.Value,
-                Orden = new Orden { Tipo = Clave(_orden) ?? "aleatorio", Criterio = Clave(_orden) == "criterio" ? Clave(_criterio) : null, Descendente = _desc.Checked }
+                Orden = new Orden
+                {
+                    Tipo = Clave(_orden) ?? "aleatorio", Criterio = Clave(_orden) == "criterio" ? Clave(_criterio) : null, Descendente = _desc.Checked,
+                    Stat = Clave(_orden) == "criterio" && Clave(_criterio) is "difStats" or "difStatResto" ? Clave(_stat) : null,
+                    Stat2 = Clave(_orden) == "criterio" && Clave(_criterio) == "difStats" ? Clave(_stat2) : null
+                }
             };
 
         public event Action? Cambio;
@@ -304,13 +322,17 @@ public sealed partial class Ventana
         {
             var tipo = Clave(_tipo);
             void Ver(Control[] cs, bool si) { foreach (var c in cs) c.Visible = si; }
-            Ver(_lVueltas, tipo is "liga" or "grupos");
+            Ver(_lVueltas, tipo is "liga" or "grupos" or "preliminar");
             Ver(_lGrupos, tipo == "grupos");
             Ver(_lRondas, tipo == "suizo");
             Ver(_lCuadro, tipo == "preliminar");
             Ver(_lClasifican, tipo is "grupos" || (!EsUltima && tipo is "liga" or "suizo"));
-            Ver(_lPuntos, tipo is "liga" or "grupos" or "suizo");
-            Ver(_lCriterio, Clave(_orden) == "criterio");
+            Ver(_lPuntos, tipo is "liga" or "grupos" or "suizo" or "preliminar");
+            var criterio = Clave(_orden) == "criterio";
+            Ver(_lCriterio, criterio);
+            _stat.Visible = criterio && Clave(_criterio) is "difStats" or "difStatResto";
+            _lMenos.Visible = _stat2.Visible = criterio && Clave(_criterio) == "difStats";
+            _lOrden.Text = tipo == "preliminar" ? T("entran directo por:", "straight in by:") : T("orden:", "order:");
             foreach (Control c in Panel.Controls) if (c != _tipo) c.Enabled = tipo != null;
             Cambio?.Invoke();
         }
@@ -1076,7 +1098,7 @@ public sealed partial class Ventana
             };
         }
 
-        return cfg.Tipo == "preliminar" ? T("Preliminar", "Preliminary") : T($"Jornada {r + 1}", $"Matchday {r + 1}");
+        return cfg.Tipo == "preliminar" ? T($"Preliminares, jornada {r + 1}", $"Preliminaries, matchday {r + 1}") : T($"Jornada {r + 1}", $"Matchday {r + 1}");
     }
 
     private void ElegirCombate()

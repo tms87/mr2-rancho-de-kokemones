@@ -188,8 +188,11 @@ public sealed class Requisito
 ///       grupos       — Grupos grupos, todos contra todos en cada uno; pasan los Clasifican primeros de cada grupo.
 ///       suizo        — Rondas rondas; cada ronda enfrenta a los de puntos parecidos, sin repetir rivales.
 ///       eliminatoria — cuadro (potencia de 2, se completa con vacíos); el que pierde queda afuera.
-///       preliminar   — combates para entrar a un cuadro de Cuadro lugares: si hay más participantes, los últimos
-///                      según el orden juegan un combate y el ganador entra. Va seguida de una eliminatoria.
+///       preliminar   — clasificación a una etapa de Cuadro plazas: si hay más participantes, los primeros según el
+///                      orden entran directo y las últimas PlazasPreliminar plazas se juegan en preliminares, un todos
+///                      contra todos (Vueltas, por puntos) entre los demás. Con orden por criterio, los empatados en el
+///                      corte (el último que entraría directo con el primero que jugaría) van todos a los preliminares, y
+///                      así las plazas en juego aumentan. Va primera y seguida de otra etapa (eliminatoria, liga…).
 ///     Una etapa que no es la última pasa Clasifican participantes (en grupos, por grupo) a la siguiente.
 /// </summary>
 public sealed class Etapa
@@ -199,7 +202,11 @@ public sealed class Etapa
     [JsonPropertyName("grupos")] public int Grupos { get; set; } = 2;
     [JsonPropertyName("rondas")] public int Rondas { get; set; }
     [JsonPropertyName("clasifican")] public int Clasifican { get; set; } = 1;
+    /// <summary>Preliminar: plazas de la etapa siguiente (la cantidad fija de participantes de la competencia).</summary>
     [JsonPropertyName("cuadro")] public int Cuadro { get; set; } = 16;
+
+    /// <summary>Preliminar: cuántas de esas plazas se juegan en los preliminares (las últimas); el resto entra directo.</summary>
+    [JsonPropertyName("plazasPreliminar")] public int PlazasPreliminar { get; set; } = 1;
     [JsonPropertyName("puntosVictoria")] public int PuntosVictoria { get; set; } = 3;
     [JsonPropertyName("puntosEmpate")] public int PuntosEmpate { get; set; } = 1;
     [JsonPropertyName("puntosDerrota")] public int PuntosDerrota { get; set; }
@@ -226,7 +233,7 @@ public sealed class Etapa
 
     public static readonly string[] Tipos = ["liga", "grupos", "suizo", "eliminatoria", "preliminar"];
 
-    public bool PorPuntos => Tipo is "liga" or "grupos" or "suizo";
+    public bool PorPuntos => Tipo is "liga" or "grupos" or "suizo" or "preliminar";
 
     public static string NombreTipo(string tipo) => tipo switch
     {
@@ -247,9 +254,26 @@ public sealed class Etapa
         "suizo" => T($"Sistema suizo, {(Rondas > 0 ? $"{Rondas} rondas" : "rondas según participantes")} ({TextoPuntos()})",
             $"Swiss system, {(Rondas > 0 ? $"{Rondas} rounds" : "rounds by participants")} ({TextoPuntos()})"),
         "eliminatoria" => T("Eliminatoria", "Knockout"),
-        "preliminar" => T($"Preliminares para un cuadro de {Cuadro}", $"Preliminaries for a bracket of {Cuadro}"),
+        "preliminar" => TextoPreliminar(),
         _ => Tipo
-    } + $" — {Orden.Texto()}";
+    } + (Tipo == "preliminar" ? "" : $" — {Orden.Texto()}");
+
+    /// <summary>"Clasificación a 4 plazas: 3 entran directo por …; la última se juega en preliminares, …".</summary>
+    private string TextoPreliminar()
+    {
+        var k = Math.Clamp(PlazasPreliminar, 1, Math.Max(1, Cuadro));
+        var directos = Cuadro - k;
+        var porQue = Orden.Tipo == "criterio"
+            ? T($"por {Orden.TextoCriterio()} ({(Orden.Descendente ? "de mayor a menor" : "de menor a mayor")})",
+                $"by {Orden.TextoCriterio()} ({(Orden.Descendente ? "highest first" : "lowest first")})")
+            : Orden.Tipo == "entrenador" ? T("por bombos de entrenador", "by trainer pots") : T("al azar", "at random");
+        var ultimas = k == 1 ? T("la última plaza se juega", "the last place is played") : T($"las últimas {k} plazas se juegan", $"the last {k} places are played");
+        var empate = Orden.Tipo == "criterio" && directos > 0
+            ? T(" (si en el corte hay empate, los empatados también van a los preliminares)", " (if there is a tie at the cut, the tied ones also go to the preliminaries)")
+            : "";
+        return T($"Clasificación a {Cuadro} plazas: si hay más participantes, {(directos > 0 ? $"{directos} entran directo {porQue} y " : "")}{ultimas} en preliminares, todos contra todos{(Vueltas == 2 ? " ida y vuelta" : "")} entre los demás{empate} ({TextoPuntos()})",
+            $"Qualification to {Cuadro} places: with more participants, {(directos > 0 ? $"{directos} go straight in {porQue} and " : "")}{ultimas} in preliminaries, round robin{(Vueltas == 2 ? " home and away" : "")} among the rest{empate} ({TextoPuntos()})");
+    }
 }
 
 /// <summary>
@@ -257,9 +281,10 @@ public sealed class Etapa
 ///       aleatorio  — al azar.
 ///       entrenador — bombos: un monstruo de cada entrenador en cada bombo, y al azar dentro del bombo; así los de un
 ///                    mismo entrenador quedan lo más separados posible (en grupos distintos, en mitades del cuadro).
-///       criterio   — de mayor a menor (o menor a mayor) por Criterio (un stat, "total", "edad" o "rango"); en una
-///                    etapa preliminar decide quiénes entran directo (los primeros) y quiénes juegan los
-///                    preliminares; después, al azar.
+///       criterio   — de mayor a menor (o menor a mayor) por Criterio: un stat, "total", "edad", "rango",
+///                    "difStats" (Stat − Stat2) o "difStatResto" (Stat − el más alto de los otros stats); en una etapa
+///                    preliminar decide quiénes entran directo (los primeros) y quiénes juegan los preliminares;
+///                    después, al azar.
 ///       clasificacion — en el orden en que llegan de la etapa anterior (los primeros de grupo como cabezas de serie).
 /// </summary>
 public sealed class Orden
@@ -268,8 +293,45 @@ public sealed class Orden
     [JsonPropertyName("criterio")] public string? Criterio { get; set; }
     [JsonPropertyName("descendente")] public bool Descendente { get; set; } = true;
 
+    /// <summary>Criterio difStats / difStatResto: el stat al que se le resta.</summary>
+    [JsonPropertyName("stat")] public string? Stat { get; set; }
+
+    /// <summary>Criterio difStats: el stat que se resta.</summary>
+    [JsonPropertyName("stat2")] public string? Stat2 { get; set; }
+
     public static readonly string[] Tipos = ["aleatorio", "entrenador", "criterio", "clasificacion"];
-    public static readonly string[] Criterios = [.. Stats.Claves, "total", "edad", "rango"];
+    public static readonly string[] Criterios = [.. Stats.Claves, "total", "edad", "rango", "difStats", "difStatResto"];
+
+    public static string NombreCriterio(string criterio) => criterio switch
+    {
+        "difStats" => T("Diferencia entre dos stats", "Difference between two stats"),
+        "difStatResto" => T("Diferencia entre un stat y el más alto de los demás", "Difference between a stat and the highest of the others"),
+        _ => Stats.Nombre(criterio)
+    };
+
+    /// <summary>El criterio en palabras ("Poder menos Inteligencia").</summary>
+    public string TextoCriterio() => Criterio switch
+    {
+        "difStats" => T($"{Stats.Nombre(Stat ?? "?")} menos {Stats.Nombre(Stat2 ?? "?")}", $"{Stats.Nombre(Stat ?? "?")} minus {Stats.Nombre(Stat2 ?? "?")}"),
+        "difStatResto" => T($"{Stats.Nombre(Stat ?? "?")} menos el más alto de los demás stats", $"{Stats.Nombre(Stat ?? "?")} minus the highest of the other stats"),
+        _ => Stats.Nombre(Criterio ?? "total")
+    };
+
+    /// <summary>El valor por el que se ordena un monstruo.</summary>
+    public int Valor(Ficha f) => Criterio switch
+    {
+        "difStats" => f.Valor(Stat ?? "") - f.Valor(Stat2 ?? ""),
+        "difStatResto" => f.Valor(Stat ?? "") - Stats.Claves.Where(s => s != Stat).Max(f.Valor),
+        _ => f.Valor(Criterio ?? "total")
+    };
+
+    /// <summary>Qué le falta al criterio para poder ordenar, o null si está completo (o el orden no es por criterio).</summary>
+    public string? Incompleto() => Tipo != "criterio" ? null
+        : !Criterios.Contains(Criterio ?? "") ? T("elegí el criterio del orden", "pick the ordering criterion")
+        : Criterio == "difStats" && (!Stats.Claves.Contains(Stat ?? "") || !Stats.Claves.Contains(Stat2 ?? "") || Stat == Stat2)
+            ? T("elegí dos stats distintos para el orden", "pick two different stats for the order")
+        : Criterio == "difStatResto" && !Stats.Claves.Contains(Stat ?? "") ? T("elegí el stat del orden", "pick the order's stat")
+        : null;
 
     public static string NombreTipo(string tipo) => tipo switch
     {
@@ -281,8 +343,8 @@ public sealed class Orden
     };
 
     public string Texto() => Tipo == "criterio"
-        ? T($"orden por {Stats.Nombre(Criterio ?? "total")} {(Descendente ? "de mayor a menor" : "de menor a mayor")}",
-            $"ordered by {Stats.Nombre(Criterio ?? "total")} {(Descendente ? "highest first" : "lowest first")}")
+        ? T($"orden por {TextoCriterio()} {(Descendente ? "de mayor a menor" : "de menor a mayor")}",
+            $"ordered by {TextoCriterio()} {(Descendente ? "highest first" : "lowest first")}")
         : Tipo == "entrenador" ? T("bombos por entrenador", "pots by trainer")
         : Tipo == "clasificacion" ? T("según la etapa anterior", "by the previous stage") : T("sorteo al azar", "random draw");
 }
@@ -295,7 +357,7 @@ public static class Formatos
         (T("Liga", "League"), () => [new Etapa { Tipo = "liga" }]),
         (T("Eliminatoria", "Knockout"), () => [new Etapa { Tipo = "eliminatoria" }]),
         (T("Eliminatoria con combates preliminares", "Knockout with preliminary fights"),
-            () => [new Etapa { Tipo = "preliminar", Cuadro = 16, Orden = new Orden { Tipo = "criterio", Criterio = "total" } }, new Etapa { Tipo = "eliminatoria" }]),
+            () => [new Etapa { Tipo = "preliminar", Cuadro = 8, PlazasPreliminar = 1, Orden = new Orden { Tipo = "criterio", Criterio = "total" } }, new Etapa { Tipo = "eliminatoria" }]),
         (T("Sistema suizo", "Swiss system"), () => [new Etapa { Tipo = "suizo" }]),
         (T("2 grupos y final entre los campeones", "2 groups and a final between the winners"),
             () => [new Etapa { Tipo = "grupos", Grupos = 2, Clasifican = 1, Orden = new Orden { Tipo = "entrenador" } },

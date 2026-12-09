@@ -280,19 +280,71 @@ Prueba("resultado por vida: gana el de más vida, KO si el perdedor queda en 0, 
     Igual(null, i2.Etapas[0].Rondas[0][0].Ganador, "no se cargó");
 });
 
-Prueba("preliminares: los últimos por el criterio juegan, los primeros entran directo", () =>
+Prueba("preliminares: los primeros por el criterio entran directo y la última plaza se juega todos contra todos", () =>
 {
-    var (c, i, fichas) = Armar([new Etapa { Tipo = "preliminar", Cuadro = 16, Orden = new Orden { Tipo = "criterio", Criterio = "poder" } }, new Etapa { Tipo = "eliminatoria" }], 20);
+    var (c, i, fichas) = Armar([new Etapa { Tipo = "preliminar", Cuadro = 16, PlazasPreliminar = 1, Orden = new Orden { Tipo = "criterio", Criterio = "poder" } }, new Etapa { Tipo = "eliminatoria" }], 20);
     var rng = new Random(5);
     Igual(null, Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id)));
     var pre = i.Etapas[0];
-    Igual(12, pre.Directos!.Count, "directos");
-    Igual(4, pre.Rondas[0].Count, "preliminares");
-    Si(pre.Directos.All(d => int.Parse(d[1..]) > 8), "entran directo los de más poder");
+    Igual(15, pre.Directos!.Count, "directos");
+    Si(pre.Directos.All(d => int.Parse(d[1..]) > 5), "entran directo los de más poder");
+    Igual(5, pre.Grupos[0].Count, "juegan los preliminares");
+    Igual(10, pre.Rondas.Sum(r => r.Count), "todos contra todos entre 5");
     JugarTodo(c, i, fichas, rng);
-    Igual(16, i.Etapas[0].Clasificados!.Count, "16 al cuadro");
+    Igual(16, i.Etapas[0].Clasificados!.Count, "16 a la etapa siguiente");
+    Si(i.Etapas[0].Clasificados!.Contains("m05"), "el primero de los preliminares pasa");
     Igual(16, i.Etapas[1].Grupos[0].Count, "cuadro de 16 sin vacíos");
     Igual("m20", i.Campeon, "campeón");
+});
+
+Prueba("preliminares: 4 plazas, 2 en juego, seguidas de una liga", () =>
+{
+    var (c, i, fichas) = Armar([new Etapa { Tipo = "preliminar", Cuadro = 4, PlazasPreliminar = 2, Orden = new Orden { Tipo = "criterio", Criterio = "poder" } }, new Etapa { Tipo = "liga" }], 7);
+    var rng = new Random(2);
+    Igual(null, Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id)));
+    Igual("m07,m06", string.Join(",", i.Etapas[0].Directos!), "directos");
+    Igual(5, i.Etapas[0].Grupos[0].Count, "juegan 5");
+    JugarTodo(c, i, fichas, rng);
+    Igual("m07,m06,m05,m04", string.Join(",", i.Etapas[0].Clasificados!), "clasificados");
+    Igual(4, i.Etapas[1].Grupos[0].Count, "liga de 4");
+});
+
+Prueba("preliminares: empate en el corte manda a los empatados a los preliminares", () =>
+{
+    var (c, i, fichas) = Armar([new Etapa { Tipo = "preliminar", Cuadro = 4, PlazasPreliminar = 1, Orden = new Orden { Tipo = "criterio", Criterio = "total" } }, new Etapa { Tipo = "eliminatoria" }], 6);
+    // Por total: m06 > m05 > (m04 = m03 = m02 por vida) > m01. El 3.º (último directo) empata con el 4.º (primero a preliminares).
+    fichas["m04"] = fichas["m04"] with { Stats = new Dictionary<string, int>(fichas["m04"].Stats) { ["vida"] = 80 } };
+    fichas["m03"] = fichas["m03"] with { Stats = new Dictionary<string, int>(fichas["m03"].Stats) { ["vida"] = 90 } };
+    Igual(fichas["m04"].Total, fichas["m03"].Total, "empatan m04 y m03");
+    Igual(fichas["m03"].Total, fichas["m02"].Total, "empatan m03 y m02");
+    var rng = new Random(9);
+    Igual(null, Motor.Iniciar(c, i, rng, id => fichas.GetValueOrDefault(id)));
+    Igual("m06,m05", string.Join(",", i.Etapas[0].Directos!), "solo los de arriba del empate entran directo");
+    Igual(4, i.Etapas[0].Grupos[0].Count, "m04, m03, m02 y m01 juegan");
+    JugarTodo(c, i, fichas, rng);
+    Igual(4, i.Etapas[0].Clasificados!.Count, "dos plazas se definen en preliminares");
+    Igual("m04,m03", string.Join(",", i.Etapas[0].Clasificados!.Skip(2)), "los dos primeros de los preliminares");
+});
+
+Prueba("orden por diferencia entre dos stats y por diferencia con el más alto de los demás", () =>
+{
+    var fichas = new Dictionary<string, Ficha>
+    {
+        ["a"] = F("a", poder: 300, inteligencia: 100, velocidad: 200),           // poder−int 200; vel − máx otros (poder 300) = −100
+        ["b"] = F("b", poder: 250, inteligencia: 200, velocidad: 400),           // 50; 400 − 250 = 150
+        ["c"] = F("c", poder: 150, inteligencia: 50, velocidad: 180, vida: 170), // 100; 180 − 170 = 10
+    };
+    var ids = fichas.Keys.ToList();
+    var inst = new Instancia();
+    var dif = new Orden { Tipo = "criterio", Criterio = "difStats", Stat = "poder", Stat2 = "inteligencia" };
+    Igual("a,c,b", string.Join(",", Motor.Ordenar(dif, ids, inst, new Random(1), id => fichas.GetValueOrDefault(id))), "poder − inteligencia");
+    var resto = new Orden { Tipo = "criterio", Criterio = "difStatResto", Stat = "velocidad" };
+    Igual("b,c,a", string.Join(",", Motor.Ordenar(resto, ids, inst, new Random(1), id => fichas.GetValueOrDefault(id))), "velocidad − el más alto de los demás");
+    resto.Descendente = false;
+    Igual("a,c,b", string.Join(",", Motor.Ordenar(resto, ids, inst, new Random(1), id => fichas.GetValueOrDefault(id))), "de menor a mayor");
+    Si(new Orden { Tipo = "criterio", Criterio = "difStats", Stat = "poder", Stat2 = "poder" }.Incompleto() != null, "dos stats iguales");
+    Si(new Orden { Tipo = "criterio", Criterio = "difStatResto" }.Incompleto() != null, "sin stat");
+    Si(Motor.ValidarFormato([new Etapa { Tipo = "liga", Orden = new Orden { Tipo = "criterio", Criterio = "difStats", Stat = "poder" } }]) != null, "formato con criterio incompleto");
 });
 
 Prueba("preliminares con pocos: nadie juega preliminar", () =>

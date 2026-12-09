@@ -1425,10 +1425,16 @@ function textoRequisito(r, c){
   }
   return r.tipo;
 }
+// El criterio del orden en palabras ("Poder menos Inteligencia"), como Orden.TextoCriterio del editor.
+function textoCriterio(o){
+  if (o.criterio === "difStats") return L({es:`${statN(o.stat)} menos ${statN(o.stat2)}`,en:`${statN(o.stat)} minus ${statN(o.stat2)}`});
+  if (o.criterio === "difStatResto") return L({es:`${statN(o.stat)} menos el más alto de los demás stats`,en:`${statN(o.stat)} minus the highest of the other stats`});
+  return statN(o.criterio || "total");
+}
 function textoOrden(o){
   o = o || {};
-  if (o.tipo === "criterio") return L({es:`orden por ${statN(o.criterio || "total")} ${o.descendente === false ? "de menor a mayor" : "de mayor a menor"}`,
-    en:`ordered by ${statN(o.criterio || "total")} ${o.descendente === false ? "lowest first" : "highest first"}`});
+  if (o.tipo === "criterio") return L({es:`orden por ${textoCriterio(o)} ${o.descendente === false ? "de menor a mayor" : "de mayor a menor"}`,
+    en:`ordered by ${textoCriterio(o)} ${o.descendente === false ? "lowest first" : "highest first"}`});
   if (o.tipo === "entrenador") return L({es:"bombos por entrenador",en:"pots by trainer"});
   if (o.tipo === "clasificacion") return L({es:"según la etapa anterior",en:"by the previous stage"});
   return L({es:"sorteo al azar",en:"random draw"});
@@ -1444,14 +1450,23 @@ function textoEtapa(e){
     case "grupos": t = L({es:`${e.grupos} grupos${v ? " ida y vuelta" : ""}, pasan ${e.clasifican} por grupo (${pts})`,en:`${e.grupos} groups${v ? " home and away" : ""}, top ${e.clasifican} of each go through (${pts})`}); break;
     case "suizo": t = L({es:`Sistema suizo, ${e.rondas ? e.rondas + " rondas" : "rondas según participantes"} (${pts})`,en:`Swiss system, ${e.rondas ? e.rondas + " rounds" : "rounds by participants"} (${pts})`}); break;
     case "eliminatoria": t = L({es:"Eliminatoria",en:"Knockout"}); break;
-    case "preliminar": t = L({es:`Combates preliminares para un cuadro de ${e.cuadro}`,en:`Preliminary fights for a bracket of ${e.cuadro}`}); break;
+    case "preliminar": {
+      // Como Etapa.TextoPreliminar del editor.
+      const o = e.orden || {}, cuadro = e.cuadro ?? 16, k = Math.min(Math.max(e.plazasPreliminar ?? 1, 1), cuadro), dir = cuadro - k;
+      const por = o.tipo === "criterio" ? L({es:`por ${textoCriterio(o)} (${o.descendente === false ? "de menor a mayor" : "de mayor a menor"})`,en:`by ${textoCriterio(o)} (${o.descendente === false ? "lowest first" : "highest first"})`})
+        : o.tipo === "entrenador" ? L({es:"por bombos de entrenador",en:"by trainer pots"}) : L({es:"al azar",en:"at random"});
+      const ult = k === 1 ? L({es:"la última plaza se juega",en:"the last place is played"}) : L({es:`las últimas ${k} plazas se juegan`,en:`the last ${k} places are played`});
+      const emp = o.tipo === "criterio" && dir > 0 ? L({es:" (si en el corte hay empate, los empatados también van a los preliminares)",en:" (if there is a tie at the cut, the tied ones also go to the preliminaries)"}) : "";
+      return L({es:`Clasificación a ${cuadro} plazas: si hay más participantes, ${dir > 0 ? `${dir} entran directo ${por} y ` : ""}${ult} en preliminares, todos contra todos${v ? " ida y vuelta" : ""} entre los demás${emp} (${pts})`,
+        en:`Qualification to ${cuadro} places: with more participants, ${dir > 0 ? `${dir} go straight in ${por} and ` : ""}${ult} in preliminaries, round robin${v ? " home and away" : ""} among the rest${emp} (${pts})`});
+    }
     default: t = e.tipo;
   }
   return `${t} · ${textoOrden(e.orden)}`;
 }
 const ESTADOS = {inscripcion:{es:"Inscripción",en:"Registration"},enCurso:{es:"En curso",en:"In progress"},terminada:{es:"Terminada",en:"Finished"}};
 const fechaReal = f => { if (!f) return ""; const [a, m, d] = f.split("-"); return d ? `${d}/${m}/${a}` : f; };
-const porTipo = e => e && ["liga","grupos","suizo"].includes(e.tipo);
+const porTipo = e => e && ["liga","grupos","suizo","preliminar"].includes(e.tipo);
 
 // Tabla de un grupo, como Motor.Tabla del editor: puntos, victorias, KO, diferencia de vida, orden del sorteo.
 function tablaGrupo(cfg, ej, g){
@@ -1544,10 +1559,10 @@ function armarCompetencias(){
               `<td class="num">${f.p}</td><td class="num">${f.ko}</td><td class="num">${f.kor}</td><td class="num">${f.vida > 0 ? "+" : ""}${f.vida}</td><td class="num"><b>${f.pts}</b></td></tr>`).join("") + `</tbody></table></div>`;
         });
         if (cfg.tipo === "preliminar" && (ej.directos || []).length)
-          h += `<p class="note">${L({es:"Entran directo al cuadro",en:"Straight into the bracket"})}: ${ej.directos.map(id => nombreDe(i, id)).join(", ")}</p>`;
+          h += `<p class="note">${L({es:"Entran directo",en:"Straight in"})}: ${ej.directos.map(id => nombreDe(i, id)).join(", ")}</p>`;
         if ((ej.rondas || []).length)
-          h += `<div class="tablewrap" style="max-width:820px"><table><thead><tr><th>${L({es:cfg.tipo === "preliminar" ? "Combate" : "Jornada",en:cfg.tipo === "preliminar" ? "Fight" : "Matchday"})}</th>${cfg.tipo === "grupos" ? `<th>${L({es:"Grupo",en:"Group"})}</th>` : ""}<th>A</th><th>B</th><th>${L({es:"Resultado",en:"Result"})}</th></tr></thead><tbody>` +
-            ej.rondas.flatMap((r, k) => r.map((x, j) => `<tr><td>${cfg.tipo === "preliminar" ? j + 1 : k + 1}</td>${cfg.tipo === "grupos" ? `<td>${String.fromCharCode(65 + (x.grupo || 0))}</td>` : ""}<td>${nombreDe(i, x.a)}</td><td>${nombreDe(i, x.b)}</td><td>${resultado(i, x)}</td></tr>`)).join("") + `</tbody></table></div>`;
+          h += `<div class="tablewrap" style="max-width:820px"><table><thead><tr><th>${L({es:"Jornada",en:"Matchday"})}</th>${cfg.tipo === "grupos" ? `<th>${L({es:"Grupo",en:"Group"})}</th>` : ""}<th>A</th><th>B</th><th>${L({es:"Resultado",en:"Result"})}</th></tr></thead><tbody>` +
+            ej.rondas.flatMap((r, k) => r.map((x, j) => `<tr><td>${k + 1}</td>${cfg.tipo === "grupos" ? `<td>${String.fromCharCode(65 + (x.grupo || 0))}</td>` : ""}<td>${nombreDe(i, x.a)}</td><td>${nombreDe(i, x.b)}</td><td>${resultado(i, x)}</td></tr>`)).join("") + `</tbody></table></div>`;
       }
     });
     if ((i.participantes || []).length)
