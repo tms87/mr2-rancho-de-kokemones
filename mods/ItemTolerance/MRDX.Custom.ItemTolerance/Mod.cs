@@ -155,6 +155,7 @@ public partial class Mod : ModBase
             var itemId = *(byte*)(p1 + 76);
             _sinceItem.Restart();
             RegistrarObjetoDado(p1, itemId);
+            ReaccionPorGusto(itemId);
             if (EraPedido(itemId)) goto original; // ya lo tomó el gancho de efectos (llegó antes que este aviso)
             if (_pruebaConsumiblesReloj.IsRunning)
             {
@@ -301,6 +302,7 @@ public partial class Mod : ModBase
         }
 
         SeguirFotoReaccion();
+        SeguirReaccionGusto();
         AplicarPrecios();
 
         if (_pruebaReaccionReloj.IsRunning && _pruebaReaccionReloj.ElapsedMilliseconds > 3000)
