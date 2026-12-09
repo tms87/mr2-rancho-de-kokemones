@@ -217,6 +217,19 @@ public class Mod : ModBase
     // 4 = rivals (table of offsets u32, relative to the section, + 60-byte records), 5 = names.
     private const int SectionCount = 6, SectionTable = 8, RivalsSection = 4;
     private const string CalendarioKokemonId = "MRDX.Custom.CalendarioKokemon";
+    private const string ItemToleranceId = "MRDX.Custom.ItemTolerance";
+    private const int NamesSection = 5;
+
+    /// <summary>
+    ///     Item names section written by "Item Tolerance" (items it renames, e.g. Silk Hat → Mandy Rock), so the tournament
+    ///     screens (prize, discard an item) show the new names. Null if that mod is not active or did not write it.
+    /// </summary>
+    private string? ItemNamesFile()
+    {
+        if (_loader == null || !_loader.GetActiveMods().Any(m => m.Generic.ModId == ItemToleranceId)) return null;
+        var f = Path.Combine(_loader.GetModConfigDirectory(ItemToleranceId), "comida", "taikai_nombres.bin");
+        return File.Exists(f) ? f : null;
+    }
     private const int MsgBlock = 0x4000, NextBlock = 0x8000; // fixed blocks of taikai_en.flk after the sections
 
     private static int SectionOffset(byte[] data, int s) => BitConverter.ToInt32(data, SectionTable + s * 4);
@@ -236,9 +249,13 @@ public class Mod : ModBase
     {
         try
         {
-            if (_loader == null || !_loader.GetActiveMods().Any(m => m.Generic.ModId == CalendarioKokemonId)) return ((byte[])original.Clone(), false);
+            if (_loader == null) return ((byte[])original.Clone(), false);
+            var calendario = _loader.GetActiveMods().Any(m => m.Generic.ModId == CalendarioKokemonId);
             var dir = Path.Combine(_loader.GetModConfigDirectory(CalendarioKokemonId), "generado");
-            var replace = new Dictionary<int, string> { [0] = "btl_form.obj", [1] = "btl_gold.obj" };
+            var replace = calendario
+                ? new Dictionary<int, string> { [0] = Path.Combine(dir, "btl_form.obj"), [1] = Path.Combine(dir, "btl_gold.obj") }
+                : new Dictionary<int, string>();
+            if (ItemNamesFile() is { } names) replace[NamesSection] = names;
             var parts = new byte[SectionCount][];
             var changed = false;
             // After the 6 sections, the file has blocks at fixed positions: the battle messages (msg_btl, with the
@@ -251,9 +268,9 @@ public class Mod : ModBase
                 var start = SectionOffset(original, s);
                 var end = s + 1 < SectionCount ? SectionOffset(original, s + 1) : itemsEnd;
                 parts[s] = original[start..end];
-                if (replace.TryGetValue(s, out var name) && File.Exists(Path.Combine(dir, name)))
+                if (replace.TryGetValue(s, out var file) && File.Exists(file))
                 {
-                    parts[s] = File.ReadAllBytes(Path.Combine(dir, name));
+                    parts[s] = File.ReadAllBytes(file);
                     changed = true;
                 }
             }
@@ -261,7 +278,7 @@ public class Mod : ModBase
             // Battle messages of Calendario Kokemon (names of the new tournaments for the announcer).
             var msgPath = Path.Combine(dir, "msg_btl_en.obj");
             var msg = original[MsgBlock..NextBlock];
-            if (File.Exists(msgPath))
+            if (calendario && File.Exists(msgPath))
             {
                 var m = File.ReadAllBytes(msgPath);
                 if (m.Length <= NextBlock - MsgBlock)
@@ -309,7 +326,7 @@ public class Mod : ModBase
             if (_loader == null) return default;
             var dir = Path.Combine(_loader.GetModConfigDirectory(CalendarioKokemonId), "generado");
             return new[] { "btl_form.obj", "btl_gold.obj", "participantes.json", "msg_btl_en.obj" }
-                .Select(n => Path.Combine(dir, n)).Where(File.Exists).Select(File.GetLastWriteTimeUtc)
+                .Select(n => Path.Combine(dir, n)).Append(ItemNamesFile() ?? "").Where(File.Exists).Select(File.GetLastWriteTimeUtc)
                 .DefaultIfEmpty().Max();
         }
         catch

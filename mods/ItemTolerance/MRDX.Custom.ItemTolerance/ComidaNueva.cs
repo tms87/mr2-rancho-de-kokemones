@@ -322,6 +322,22 @@ public unsafe partial class Mod
                     Log($"Comidas nuevas: no se pudo preparar {archivo}: {e.Message}", Color.Orange);
                 }
 
+            // Nombres de los objetos de los torneos (premio, descartar un objeto): taikai_en.flk, sección 5. Lo sirve el
+            // mod de ligas (Rivales Kokemon), que ya arma ese archivo: acá solo se deja la sección con los renombres.
+            try
+            {
+                var flk = CarpetaDatos("taikai", "taikai_en.flk");
+                if (File.Exists(flk))
+                {
+                    File.WriteAllBytes(Path.Combine(dir, "taikai_nombres.bin"), NombresTorneoRenombrados(File.ReadAllBytes(flk)));
+                    Log($"Nombres de torneo: {string.Join(", ", Renombres.Select(r => r.Nombre))} (los sirve el mod de ligas).");
+                }
+            }
+            catch (Exception e)
+            {
+                Log($"No se pudieron preparar los nombres de los torneos: {e.Message}", Color.Orange);
+            }
+
             var itm = CarpetaDatos("item", "itm");
             // Modelo de cada comida: el del objeto de origen con la textura de su receta (Texturas), armado sobre el
             // archivo del jugador. Un archivo en la carpeta Modelos del mod con el número de la comida (item_42.itm
@@ -448,6 +464,41 @@ public unsafe partial class Mod
     }
 
     // Codificación del juego: 2 bytes por carácter (A=B500, a=B51A, 0=B557, espacio=B561, punto=B534, coma=B539).
+    /// <summary>
+    ///     Sección 5 de taikai_en.flk (nombres de objetos: tabla de u32 relativos a la sección y textos terminados en
+    ///     0xFF) rearmada con los nombres de <see cref="Renombres" />. Se rearma entera para que no crezca si el archivo
+    ///     leído ya es el que sirve el mod de ligas.
+    /// </summary>
+    private static byte[] NombresTorneoRenombrados(byte[] flk)
+    {
+        var sec = BitConverter.ToInt32(flk, 8 + 5 * 4);
+        var fin = flk.Length;
+        var cant = BitConverter.ToInt32(flk, sec) / 4;
+        var textos = new List<byte[]>();
+        for (var i = 0; i < cant; i++)
+        {
+            var at = sec + BitConverter.ToInt32(flk, sec + i * 4);
+            var end = at;
+            while (end < fin && flk[end] != 0xFF) end += 2;
+            textos.Add(flk[at..Math.Min(end + 1, fin)]);
+        }
+
+        foreach (var r in Renombres)
+            if (r.Id < cant)
+                textos[(int)r.Id] = Codificar(r.Nombre).Append((byte)0xFF).ToArray();
+
+        var salida = new List<byte>(new byte[cant * 4]);
+        for (var i = 0; i < cant; i++)
+        {
+            var pos = BitConverter.GetBytes(salida.Count);
+            for (var k = 0; k < 4; k++) salida[i * 4 + k] = pos[k];
+            salida.AddRange(textos[i]);
+        }
+
+        while (salida.Count % 4 != 0) salida.Add(0);
+        return salida.ToArray();
+    }
+
     private static IEnumerable<byte> Codificar(string texto)
     {
         foreach (var c in texto)
