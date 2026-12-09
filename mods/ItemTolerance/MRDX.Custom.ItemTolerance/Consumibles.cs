@@ -250,7 +250,7 @@ public unsafe partial class Mod
     private string Relajacion(string nombre, IMonster m, Ef ef, int v)
     {
         if (ef.Mant) RachaTe(m, nombre, (r, _) => r <= v ? r : null);
-        else if (v >= 0) RachaTe(m, nombre, (r, yaEsteMes) => yaEsteMes ? r : Math.Min(r + v, RachaMaxima));
+        else if (v >= 0) RachaTe(m, nombre, (r, _) => Math.Min(r + v, RachaMaxima));
         else RachaTe(m, nombre, (r, _) => Math.Max(0, r + v));
         return ef.Mant ? $"relajación: mantener si ≤ {v}" : $"relajación {v:+0;-0;0}";
     }
