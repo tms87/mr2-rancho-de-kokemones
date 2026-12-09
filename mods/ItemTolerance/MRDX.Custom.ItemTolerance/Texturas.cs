@@ -11,7 +11,10 @@ namespace MRDX.Custom.ItemTolerance;
 /// </summary>
 public static class Texturas
 {
+    /// <summary>Tim = número de textura del modelo; Todas = a cada textura del modelo.</summary>
     private abstract record Cambio(int Tim);
+
+    private const int Todas = -1;
 
     /// <summary>Intercambia dos canales de color (R↔G o R↔B).</summary>
     private sealed record Intercambio(int Tim, char Con) : Cambio(Tim);
@@ -40,6 +43,8 @@ public static class Texturas
             new Degrade(1, (115, 62, 18), (240, 182, 92), SoloRojizos: true),
             new Degrade(2, (115, 62, 18), (240, 182, 92), SoloRojizos: true)
         ],
+        // Silk Hat (#121), con el modelo del Meteorite: roca del desierto, arenisca de ocre oscuro a arena clara.
+        [121] = [new Degrade(Todas, (104, 58, 28), (228, 184, 122))],
         // Green Tea, sobre el Colart Tea: té verde, y bandas y hojas azules en la jarra y la taza.
         [66] =
         [
@@ -59,7 +64,19 @@ public static class Texturas
         foreach (var cambio in Recetas[comida])
         {
             if (cambio.Tim >= tims.Count) throw new InvalidDataException($"el modelo no tiene la textura {cambio.Tim}");
-            var paleta = tims[cambio.Tim];
+            foreach (var paleta in cambio.Tim == Todas ? tims : [tims[cambio.Tim]])
+                Cambiar(b, paleta, cambio);
+        }
+
+        return b;
+    }
+
+    /// <summary>Cantidad de texturas del modelo (para el log).</summary>
+    public static int CantidadTexturas(byte[] modelo) => Tims(modelo).Count;
+
+    private static void Cambiar(byte[] b, int paleta, Cambio cambio)
+    {
+        {
             switch (cambio)
             {
                 case Intercambio i:
@@ -99,8 +116,6 @@ public static class Texturas
                     break;
             }
         }
-
-        return b;
     }
 
     /// <summary>Posición del primer color de la paleta de cada TIM del modelo.</summary>

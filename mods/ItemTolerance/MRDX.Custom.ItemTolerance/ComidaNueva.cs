@@ -115,6 +115,17 @@ public unsafe partial class Mod
         new(78, "Jasmine Tea", "Jasmine Tea", ["Fragrant jasmine tea that", "calms and slims down."])
     ];
 
+    // Objetos del juego que cambian de modelo: (objeto, objeto cuyo modelo usa). La textura sale de su receta en
+    // Texturas. Silk Hat (#121) con el Meteorite (#115) como roca del desierto (pedido de Tomas, 9/12).
+    private static readonly (uint Id, int Modelo, string Nombre)[] ModelosNuevos =
+    [
+        (121, 0x73, "Silk Hat")
+    ];
+
+    /// <summary>Todos los modelos que arma el mod: los de las comidas nuevas y los cambiados.</summary>
+    private static IEnumerable<(uint Id, int Modelo, string Nombre)> ModelosArmados() =>
+        ComidasNuevas.Select(c => (c.Id, c.Modelo, c.Nombre)).Concat(ModelosNuevos);
+
     // Gusto natural de cada raza principal (en el orden del juego) por las comidas nuevas, en el orden de
     // ComidasNuevas (Squash, Chicken, Green Tea): L le gusta, D no le gusta, - normal.
     private static readonly (string Raza, string Gustos)[] GustosRaza =
@@ -258,7 +269,7 @@ public unsafe partial class Mod
     /// <summary>Archivos del juego de los que salen los textos y los modelos de las comidas nuevas.</summary>
     private IEnumerable<string> OrigenesComida() =>
         new[] { CarpetaDatos("obj", "item_msg_en.obj"), CarpetaDatos("obj", "msg_farm_en.obj") }
-            .Concat(ComidasNuevas.Select(c => CarpetaDatos("item", "itm", $"item_{c.Modelo:x2}.itm")));
+            .Concat(ModelosArmados().Select(c => CarpetaDatos("item", "itm", $"item_{c.Modelo:x2}.itm")));
 
     /// <summary>Espera (hasta 30 minutos) a que estén los archivos de origen, completos (sin cambiar de tamaño).</summary>
     private void EsperarDatosComida()
@@ -314,13 +325,15 @@ public unsafe partial class Mod
             // archivo del jugador. Un archivo en la carpeta Modelos del mod con el número de la comida (item_42.itm
             // para la #66) le gana, para probar otros. Solo lo usa esa comida; el objeto original no cambia.
             var propios = Path.Combine(_modLoader.GetDirectoryForModId(_modConfig.ModId), "Modelos");
-            foreach (var c in ComidasNuevas)
+            foreach (var c in ModelosArmados())
                 try
                 {
                     var modelo = Path.Combine(dir, $"item_{c.Id:x2}.itm");
                     var propio = Path.Combine(propios, $"item_{c.Id:x2}.itm");
                     var origen = File.ReadAllBytes(Path.Combine(itm, $"item_{c.Modelo:x2}.itm"));
                     var armado = Texturas.TieneReceta(c.Id) ? Texturas.Aplicar(c.Id, origen) : origen;
+                    if (ModelosNuevos.Any(n => n.Id == c.Id))
+                        Log($"{c.Nombre} (#{c.Id}): modelo del objeto #{c.Modelo} ({Texturas.CantidadTexturas(origen)} texturas, receta {(Texturas.TieneReceta(c.Id) ? "aplicada" : "ninguna")}).");
                     if (File.Exists(propio))
                     {
                         var archivo = File.ReadAllBytes(propio);
