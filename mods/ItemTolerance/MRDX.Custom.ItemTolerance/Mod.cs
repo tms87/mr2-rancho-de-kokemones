@@ -187,8 +187,10 @@ public partial class Mod : ModBase
     {
             var m = _game!.Monster;
             var tipo = Objetos.TipoDe(itemId, _config.NutsOilId, _config.MagicBananaId);
-            var efecto = tipo == Tipo.Otro ? Objetos.EfectoDe(itemId) : null;
             var consumible = Consumibles.De(itemId) is { CambiaEfecto: true } c ? c : null;
+            // Si la tabla de consumibles define la intoxicación o la vida del objeto, manda la tabla: el efecto viejo de
+            // Objetos (intoxicación al azar, vida que no resta) se sumaba encima (Teromeann intoxicaba dos veces, 9/12).
+            var efecto = tipo == Tipo.Otro && !(consumible?.Define(Clave.Tox, Clave.Lifespan) ?? false) ? Objetos.EfectoDe(itemId) : null;
             if (tipo != Tipo.Otro || efecto != null || consumible != null)
             {
                 var rec = _data.For(m);

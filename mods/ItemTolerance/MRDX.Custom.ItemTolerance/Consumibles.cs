@@ -54,6 +54,10 @@ public sealed record Consumible(int Id, string Nombre, int Precio, Ef[] Efectos,
     public bool CambiaEfecto => Efectos.Length > 0 || Pisa.Length > 0 || Like is { Length: > 0 } || Dislike is { Length: > 0 } || QuitaEntreno;
 
     /// <summary>Efectos según el gusto (0 normal, 1 le gusta, 2 no le gusta).</summary>
+    /// <summary>Si alguna de sus filas (normal, le gusta, no le gusta) toca alguna de esas claves, o las pisa.</summary>
+    public bool Define(params Clave[] claves) =>
+        Efectos.Concat(Like ?? []).Concat(Dislike ?? []).Any(e => claves.Contains(e.K)) || Pisa.Any(claves.Contains);
+
     public Ef[] Lista(int gusto) => gusto == 1 && Like is { Length: > 0 } ? Like : gusto == 2 && Dislike is { Length: > 0 } ? Dislike : Efectos;
 }
 
