@@ -114,7 +114,7 @@ public unsafe partial class Mod
     [
         new(78, "Jasmine Tea", "Jasmine Tea", ["Fragrant jasmine tea that", "calms and slims down."]),
         // El Silk Hat pasa a ser una roca del desierto de Mandy (modelo del Meteorite, ver ModelosNuevos).
-        new(121, "Mandy Rock", "Mandy Rock", ["A smooth stone from the", "Mandy desert. Soothing."])
+        new(121, "Mandy Rock", "Mandy Rock", ["A stone from the Mandy", "desert. For errantry."])
     ];
 
     // Objetos del juego que cambian de modelo: (objeto, objeto cuyo modelo usa). La textura sale de su receta en

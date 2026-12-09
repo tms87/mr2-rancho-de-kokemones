@@ -4,6 +4,8 @@
 # (nivel de shop y categoría de cada consumible). Con "-" como salida solo reescribe ORGANIZA.
 import json, glob, re, sys, os
 DB, TABLA, SALIDA = sys.argv[1:4]
+# Objetos a los que el Rancho les cambia el nombre (ComidaNueva.cs Renombres).
+RENOMBRES = {78: "Jasmine Tea", 121: "Mandy Rock"}
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 kok = open(REPO + "/instalador/archivos/Kokedex.html", encoding="utf-8").read()
 nat = {}
@@ -127,7 +129,7 @@ for i in sorted(cat):
     if precio == c["buy"] and not efs and not pisa and not lk and not dl and not quita and venta < 1 and sale < 1: continue
     rl = [RAZAS.index(r) for r in razasL] if (lk or dl) else []
     rd = [RAZAS.index(r) for r in razasD] if (lk or dl) else []
-    items.append(dict(id=i, n=nat[i]["n"], precio=precio, efs=efs, pisa=pisa, like=lk, dislike=dl, rl=rl, rd=rd, likeRaw=like, dislikeRaw=dislike,
+    items.append(dict(id=i, n=RENOMBRES.get(i, nat[i]["n"]), precio=precio, efs=efs, pisa=pisa, like=lk, dislike=dl, rl=rl, rd=rd, likeRaw=like, dislikeRaw=dislike,
                       razasL=razasL if (lk or dl) else [], razasD=razasD if (lk or dl) else [], quita=quita, venta=venta, sale=sale))
 
 def cs(e):

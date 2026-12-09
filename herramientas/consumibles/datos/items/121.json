@@ -1,28 +1,68 @@
 {
- "dislike": [
-  {
-   "k": "p17",
-   "v": 2
-  }
- ],
- "id": 121,
- "like": [
-  {
-   "k": "p18",
-   "v": 5
-  }
- ],
- "n": "Mandy Rock",
- "normal": [
-  {
-   "k": "p17",
-   "v": -5
-  },
-  {
-   "k": "p20",
-   "v": -3
-  }
- ],
- "notas": "",
- "precio": 700
+    "cambiado": "2026-12-09T14:05:53.569Z",
+    "cat": "especiales",
+    "dislike": [
+        {
+            "k": "p19",
+            "v": 5
+        }
+    ],
+    "id": 121,
+    "like": [
+        {
+            "k": "p18",
+            "v": 5
+        }
+    ],
+    "n": "Mandy Rock",
+    "normal": [
+        {
+            "dur": 4,
+            "k": "p17",
+            "si": {
+                "act": "errantry",
+                "sem": "esta"
+            },
+            "v": -3
+        },
+        {
+            "dur": 4,
+            "k": "p19",
+            "si": {
+                "act": "errantry",
+                "sem": "esta"
+            },
+            "v": 3
+        },
+        {
+            "dur": 4,
+            "k": "p18",
+            "si": {
+                "act": "errantry",
+                "sem": "esta"
+            },
+            "v": 4
+        },
+        {
+            "dur": 4,
+            "k": "p20",
+            "si": {
+                "act": "errantry",
+                "sem": "esta"
+            },
+            "v": -3
+        }
+    ],
+    "notas": "",
+    "precio": 700,
+    "razasD": [
+        "Zuum",
+        "Ape"
+    ],
+    "razasL": [
+        "Bajarl",
+        "Joker"
+    ],
+    "sale": 0,
+    "venta": 15
 }
