@@ -4,9 +4,9 @@ using MRDX.Base.Mod.Interfaces;
 namespace MRDX.Custom.ItemTolerance;
 
 /// <summary>
-///     Qué hizo el monstruo cada semana, para los consumibles con "si…" y "durante…". Se arma con lo que se ve en
-///     la semana: la escena de entreno o de errantry, la vuelta de semana del torneo, y cómo cambiaron los stats y el
-///     cansancio desde el inicio de la semana (después del objeto). Al cerrar la semana se resuelven los "si… esta
+///     Qué hizo el monstruo cada semana, para los consumibles con "si…" y "durante…": siempre el historial de
+///     actividades del juego (Historial.cs). Lo que se ve en la semana (escenas, torneo, cambios de stats y cansancio)
+///     solo decide si el historial no se puede leer; los stats dicen además si el entreno salió bien. Al cerrar la semana se resuelven los "si… esta
 ///     semana" y se aplica una semana de cada "durante…".
 /// </summary>
 public partial class Mod
@@ -38,7 +38,6 @@ public partial class Mod
         if (_game?.Monster is not { } m) return;
         _inicioSemana = Estado.De(m);
         _hayInicio = true;
-        _historialInicio = LeerHistorial();
         FotoDataInicio();
     }
 
@@ -60,11 +59,13 @@ public partial class Mod
 
         Actividad act;
         bool exito;
-        var registro = ActividadDelJuego(out var detalle);
-        if (registro is { } r)
+        // Lo que anotó el juego en el historial de semanas del monstruo (fiable), una por semana: si el juego saltó
+        // varias semanas juntas (expedition), cada una con la suya. El éxito del entreno no está en el historial:
+        // sale de los stats (algún stat subió).
+        var porSemana = ActividadesDelJuego(semanas, out var detalle);
+        if (porSemana is { } r)
         {
-            // Lo que anotó el juego en el historial de semanas del monstruo (fiable). Éxito: algún stat subió.
-            act = r;
+            act = r[^1];
             exito = act is Actividad.Heavy or Actividad.Light or Actividad.Errantry && subieron.Count > 0;
         }
         // Si no se pudo leer el historial: por cómo cambiaron los stats. Heavy drill: sube dos y baja uno; light:
@@ -105,14 +106,18 @@ public partial class Mod
         var rec = _data.For(m);
         var partes = new List<string>();
 
-        // "si… esta semana": se resuelven con lo que hizo.
+        // Actividad de cada semana cerrada, de la más vieja a la más nueva (sin historial, la misma para todas).
+        var semanasAct = porSemana is { Count: > 0 } ps && ps.Count == semanas ? ps : Enumerable.Repeat(act, semanas).ToList();
+
+        // "si… esta semana": se resuelven con lo que hizo la semana en que se usó el objeto (la primera que se cierra).
+        var actUso = semanasAct[0];
         foreach (var d in rec.Diferidos.ToList())
         {
             rec.Diferidos.Remove(d);
             if (Pendiente(d) is not { } x) continue;
-            if (x.Ef.Si!.Act != act)
+            if (x.Ef.Si!.Act != actUso)
             {
-                partes.Add($"{x.C.Nombre}: {Nombres[x.Ef.K]} no (hizo {act}, pedía {x.Ef.Si.Act})");
+                partes.Add($"{x.C.Nombre}: {Nombres[x.Ef.K]} no (hizo {actUso}, pedía {x.Ef.Si.Act})");
                 continue;
             }
 
@@ -130,10 +135,12 @@ public partial class Mod
 
             var veces = Math.Min(semanas, d.Restan);
             // "durante…" + "si… esta semana": solo las semanas en que hizo esa actividad (cuenta igual la semana).
-            if (x.Ef.Si is { Pasada: false } si && si.Act != act)
+            if (x.Ef.Si is { Pasada: false } si)
             {
-                veces = 0;
-                partes.Add($"{x.C.Nombre}: {Nombres[x.Ef.K]} no esta semana (hizo {act}, pedía {si.Act})");
+                var suyas = semanasAct.Take(veces).ToList();
+                veces = suyas.Count(a => a == si.Act);
+                if (veces < suyas.Count)
+                    partes.Add($"{x.C.Nombre}: {Nombres[x.Ef.K]} no {(suyas.Count > 1 ? $"en {suyas.Count - veces} de {suyas.Count} semanas" : "esta semana")} (hizo {string.Join("/", suyas)}, pedía {si.Act})");
             }
             else if (x.Ef.Exito)
             {

@@ -11,7 +11,6 @@ public unsafe partial class Mod
 {
     private const uint FichaMonstruoPtrVa = 0x7605F8;
     private const int HistorialOff = 0x1DC, HistorialRegistros = 8, HistorialTam = 6;
-    private byte[]? _historialInicio;
 
     private byte[]? LeerHistorial()
     {
@@ -29,44 +28,32 @@ public unsafe partial class Mod
         }
     }
 
-    /// <summary>La actividad de la semana que se cierra, del historial del juego (null si no se puede saber).</summary>
-    private Actividad? ActividadDelJuego(out string detalle)
+    /// <summary>
+    ///     Las actividades de las últimas <paramref name="semanas" /> semanas según el historial del juego, de la más
+    ///     vieja a la más nueva (null si no se puede leer). Siempre los registros más recientes por fecha: no depende de
+    ///     que el mod haya visto empezar la semana.
+    /// </summary>
+    private List<Actividad>? ActividadesDelJuego(int semanas, out string detalle)
     {
         detalle = "sin leer";
-        if (LeerHistorial() is not { } ahora) return null;
-
-        // El registro nuevo: el que cambió desde el inicio de la semana; si ninguno cambió (se escribió igual), el
-        // más reciente por fecha.
-        var nuevo = -1;
-        if (_historialInicio is { } antes)
-            for (var i = 0; i < HistorialRegistros; i++)
-                if (!ahora.AsSpan(i * HistorialTam, HistorialTam).SequenceEqual(antes.AsSpan(i * HistorialTam, HistorialTam)))
-                    nuevo = i;
-        if (nuevo < 0)
-            nuevo = Enumerable.Range(0, HistorialRegistros).MaxBy(i =>
-                (ahora[i * HistorialTam + 2] | ahora[i * HistorialTam + 3] << 8) * 1000 + ahora[i * HistorialTam + 1] * 10 + ahora[i * HistorialTam]);
-
-        var r = ahora.AsSpan(nuevo * HistorialTam, HistorialTam);
-        var id = r[4];
-        detalle = $"registro {nuevo} [{string.Join(" ", r.ToArray())}] = {id}{(_historialInicio == null ? " (sin inicio)" : "")}";
-        return DeCodigo(id);
+        if (LeerHistorial() is not { } h) return null;
+        int Fecha(int i) => (h[i * HistorialTam + 2] | h[i * HistorialTam + 3] << 8) * 1000 + h[i * HistorialTam + 1] * 10 + h[i * HistorialTam];
+        var ultimos = Enumerable.Range(0, HistorialRegistros).Where(i => h[i * HistorialTam + 4] != 0)
+            .OrderByDescending(Fecha).Take(Math.Clamp(semanas, 1, HistorialRegistros)).Reverse().ToList();
+        if (ultimos.Count == 0) return null;
+        detalle = string.Join(", ", ultimos.Select(i => $"registro {i} [{string.Join(" ", h.AsSpan(i * HistorialTam, HistorialTam).ToArray())}]"));
+        return ultimos.Select(i => DeCodigo(h[i * HistorialTam + 4])).ToList();
     }
 
     /// <summary>
     ///     La actividad del registro más reciente del historial del juego (la semana anterior a la actual), para
-    ///     "si… la semana pasada" cuando el mod no vio cerrar esa semana (por ejemplo, recién cargada la partida).
+    ///     "si… la semana pasada".
     /// </summary>
     private Actividad? UltimaDelHistorial(out string detalle)
     {
-        detalle = "sin dato";
-        if (LeerHistorial() is not { } h) return null;
-        var i = Enumerable.Range(0, HistorialRegistros).MaxBy(i =>
-            (h[i * HistorialTam + 2] | h[i * HistorialTam + 3] << 8) * 1000 + h[i * HistorialTam + 1] * 10 + h[i * HistorialTam]);
-        var id = h[i * HistorialTam + 4];
-        if (id == 0) return null;
-        var act = DeCodigo(id);
-        detalle = $"{act} según el historial del juego";
-        return act;
+        var l = ActividadesDelJuego(1, out _);
+        detalle = l == null ? "sin dato" : $"{l[^1]} según el historial del juego";
+        return l?[^1];
     }
 
     private static Actividad DeCodigo(byte id) => id switch
