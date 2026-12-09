@@ -17,7 +17,7 @@ PROP = json.loads(re.sub(r'(\w+):\[\[', r'"\1":[[', prop_js))
 
 PARAM = {17: "Stress", 19: "Fear", 18: "Spoil", 20: "Form", 15: "Fatigue", 21: "Lifespan", 7: "Life", 8: "Power",
          9: "Defense", 10: "Skill", 11: "Speed", 25: "Nature", 16: "Fame"}
-CLAVE = {f"p{k}": v for k, v in PARAM.items()} | {"pInt": "Intelligence", "tox": "Tox", "af": "Antifatiga"}
+CLAVE = {f"p{k}": v for k, v in PARAM.items()} | {"pInt": "Intelligence", "tox": "Tox", "af": "Antifatiga", "rel": "Relajacion"}
 ACT = {"rest": "Rest", "heavy": "Heavy", "light": "Light", "battle": "Battle", "play": "Play", "errantry": "Errantry", "expedition": "Expedition"}
 NUEVO = lambda e: e.get("reg") or e.get("si") or e.get("dur") or e.get("mant") or e.get("ent")
 LLANO = lambda e: not (NUEVO(e) or e.get("pct") or e.get("ch", 100) < 100)
@@ -112,11 +112,11 @@ for i in sorted(cat):
     if ent_nat:
         if sorted(clave_ef(e) for e in ent_tab) == ent_nat: normal = [e for e in normal if e not in ent_tab]
         else: quita = True
-    normal = [e for e in normal if e["k"] in CLAVE and not e.get("mant")]  # Relajación: todavía no
+    normal = [e for e in normal if e["k"] in CLAVE]
     n_nat, n_new = nativo(i), comoNativo(normal)
     pisa = sorted(k for k in set(n_nat) | set(n_new) if sorted(map(str, n_nat.get(k, []))) != sorted(map(str, n_new.get(k, []))))
     # Nuts Oil: la intoxicación y el acostumbramiento antifatiga ya los maneja su propia lógica (tolerancia).
-    efs = [e for e in normal if NUEVO(e) or (e["k"] in ("tox", "af") and i not in (23, 24)) or e["k"] in pisa]
+    efs = [e for e in normal if NUEVO(e) or (e["k"] in ("tox", "af") and i not in (23, 24)) or e["k"] == "rel" or e["k"] in pisa]
     if not cambia_fx: efs, pisa, quita = [], [], False
     like = [e for e in like if e["k"] in CLAVE]
     dislike = [e for e in dislike if e["k"] in CLAVE]
@@ -140,6 +140,7 @@ def cs(e):
     if e.get("dur"): s += f", Dur: {e['dur']}"
     if e.get("exito"): s += ", Exito: true"
     if e.get("mismo"): s += ", Mismo: true"
+    if e.get("mant"): s += ", Mant: true"
     return s + ")"
 
 lista = lambda l: "[" + ", ".join(cs(e) for e in l) + "]"
@@ -161,7 +162,7 @@ open(SALIDA, "w", encoding="utf-8").write("\n".join(out))
 print(len(items), "consumibles")
 
 # Kokedex: precio y efectos del Rancho por objeto (pisa = parámetros del juego que reemplaza).
-CAMPOS = ("k", "v", "v2", "pct", "ch", "reg", "obj", "min", "dir", "si", "dur", "exito", "mismo")
+CAMPOS = ("k", "v", "v2", "pct", "ch", "reg", "obj", "min", "dir", "si", "dur", "exito", "mismo", "mant")
 def js(e):
     return json.dumps({k: e[k] for k in CAMPOS if k in e and e[k] is not None and not (k == "ch" and e[k] >= 100)}, separators=(",", ":"))
 jl = lambda l: "[" + ",".join(js(e) for e in l) + "]"

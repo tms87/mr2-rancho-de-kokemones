@@ -10,7 +10,7 @@ public enum Clave
     Stress, Fear, Spoil, Form, Fatigue, Lifespan,
     Life, Power, Intelligence, Defense, Skill, Speed,
     Nature, Fame,
-    Tox, Antifatiga
+    Tox, Antifatiga, Relajacion
 }
 
 /// <summary>Lo que hizo el monstruo en una semana (como las condiciones "si…" de la tabla).</summary>
@@ -28,10 +28,11 @@ public sealed record Si(Actividad Act, bool Pasada);
 ///     Un efecto: suma <see cref="V" /> (o un valor al azar entre <see cref="V" /> y <see cref="V2" />, ambos
 ///     incluidos), o ese porcentaje de lo que tiene si <see cref="Pct" />; con <see cref="Ch" /> % de chance.
 ///     Tox: positivo intoxica (cada punto tira el riesgo de vida), negativo desintoxica. Antifatiga: suma o resta al
-///     acostumbramiento antifatiga (el de la Nuts Oil).
+///     acostumbramiento antifatiga (el de la Nuts Oil). Relajacion: la racha del Green Tea (sube <c>V</c>, una vez por
+///     mes); con <see cref="Mant" />, la mantiene ese mes si está en <c>V</c> o menos. Siempre tira para desintoxicar.
 /// </summary>
 public sealed record Ef(Clave K, int V, int? V2 = null, bool Pct = false, int Ch = 100, Reg? R = null, Si? Si = null,
-    int Dur = 0, bool Exito = false, bool Mismo = false)
+    int Dur = 0, bool Exito = false, bool Mismo = false, bool Mant = false)
 {
     public static readonly Clave[] StatsEntreno = [Clave.Life, Clave.Power, Clave.Intelligence, Clave.Defense, Clave.Skill, Clave.Speed];
 }
@@ -116,7 +117,8 @@ public unsafe partial class Mod
         [Clave.Stress] = "estrés", [Clave.Fear] = "miedo", [Clave.Spoil] = "mimo", [Clave.Form] = "forma",
         [Clave.Fatigue] = "cansancio", [Clave.Lifespan] = "vida", [Clave.Life] = "Life", [Clave.Power] = "Power",
         [Clave.Intelligence] = "Intelligence", [Clave.Defense] = "Defense", [Clave.Skill] = "Skill",
-        [Clave.Speed] = "Speed", [Clave.Nature] = "Nature", [Clave.Fame] = "Fame", [Clave.Tox] = "intoxicación", [Clave.Antifatiga] = "acostumbramiento antifatiga"
+        [Clave.Speed] = "Speed", [Clave.Nature] = "Nature", [Clave.Fame] = "Fame", [Clave.Tox] = "intoxicación", [Clave.Antifatiga] = "acostumbramiento antifatiga",
+        [Clave.Relajacion] = "relajación"
     };
 
     private void AnotarCambio(IMonster previo)
@@ -193,6 +195,9 @@ public unsafe partial class Mod
                 case Clave.Antifatiga:
                     partes.Add(Antifatiga(rec, v));
                     break;
+                case Clave.Relajacion:
+                    partes.Add(Relajacion(c.Nombre, m, ef, v));
+                    break;
                 default:
                 {
                     var actual = Base(ef.K) + suma.GetValueOrDefault(ef.K);
@@ -237,6 +242,19 @@ public unsafe partial class Mod
         return ef.Pct ? (int)Math.Round(actual * v / 100.0, MidpointRounding.AwayFromZero) : v;
     }
 
+    /// <summary>
+    ///     Relajación (la racha del Green Tea, la misma para todos los consumibles): sube <paramref name="v" /> una vez
+    ///     por mes (si ya subió o se mantuvo este mes, la mantiene), hasta 10; negativo la baja; "mantener" la deja igual
+    ///     si está en V o menos. Siempre tira para bajar 1 de intoxicación con la racha que quede.
+    /// </summary>
+    private string Relajacion(string nombre, IMonster m, Ef ef, int v)
+    {
+        if (ef.Mant) RachaTe(m, nombre, (r, _) => r <= v ? r : null);
+        else if (v >= 0) RachaTe(m, nombre, (r, yaEsteMes) => yaEsteMes ? r : Math.Min(r + v, RachaMaxima));
+        else RachaTe(m, nombre, (r, _) => Math.Max(0, r + v));
+        return ef.Mant ? $"relajación: mantener si ≤ {v}" : $"relajación {v:+0;-0;0}";
+    }
+
     private string Antifatiga(MonsterRecord rec, int v)
     {
         var clave = KeyFor(Tipo.NutsOil);
@@ -256,6 +274,7 @@ public unsafe partial class Mod
         {
             case Clave.Tox: return Toxico(nombre, m, rec, v, ef.Pct);
             case Clave.Antifatiga: return Antifatiga(rec, v);
+            case Clave.Relajacion: return Relajacion(nombre, m, ef, v);
             default:
             {
                 var antes = estado[ef.K];
