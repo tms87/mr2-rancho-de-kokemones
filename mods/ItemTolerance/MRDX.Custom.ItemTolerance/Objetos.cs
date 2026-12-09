@@ -63,7 +63,8 @@ public static class Objetos
         // Entrenamiento: restan menos vida y suman intoxicación fija.
         ["paradoxine"] = new("Paradoxine", VidaMin: 3, VidaMax: 10, IntoxMin: 6, IntoxMax: 6),
         // Torneo: no restan vida; suman intoxicación al azar entre 1 y 5.
-        ["teromeamn"] = new("Teromeamn", SinVida: true, IntoxMin: 1, IntoxMax: 5),
+        ["teromeamn"] = new("Teromeann", SinVida: true, IntoxMin: 1, IntoxMax: 5), // los datos del juego lo escriben Teromeamn; en pantalla, Teromeann
+        ["teromeann"] = new("Teromeann", SinVida: true, IntoxMin: 1, IntoxMax: 5),
         ["kasseitan"] = new("Kasseitan", SinVida: true, IntoxMin: 1, IntoxMax: 5),
         ["nageel"] = new("Nageel", SinVida: true, IntoxMin: 1, IntoxMax: 5)
     };

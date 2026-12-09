@@ -47,7 +47,7 @@ public class Config : Configurable<Config>
     [DisplayName("Probabilidad extra por punto de intoxicación (%)")]
     [Description("Se suma por cada punto de intoxicación acumulado en la vida del monstruo (incluyendo el nuevo).\n" +
                  "Con 2: con 1 punto 2%, con 5 10%, con 10 20%... Cada punto que suma un item tóxico tira por separado.\n" +
-                 "Items tóxicos: Nuts Oil y Magic Banana (1), Teromeamn, Kasseitan y Nageel (1 a 5), Troron (2) y Paradoxine (6).\n" +
+                 "Items tóxicos: Nuts Oil y Magic Banana (1), Teromeann, Kasseitan y Nageel (1 a 5), Troron (2) y Paradoxine (6).\n" +
                  "Magic Banana: si no baja el cansancio desintoxica 1; con -15 suma 1 y 1 de acostumbramiento; con -30 suma 1 y 2 de acostumbramiento.")]
     [DefaultValue(2)]
     public int LifespanChancePerItemPercent { get; set; } = 2;

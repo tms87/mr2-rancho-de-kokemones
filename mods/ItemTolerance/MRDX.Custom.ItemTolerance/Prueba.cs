@@ -12,7 +12,7 @@ namespace MRDX.Custom.ItemTolerance;
 /// </summary>
 public unsafe partial class Mod
 {
-    // Torneo (Teromeamn, Kasseitan, Nageel), entrenamiento (Troron, Paradoxine) y desintoxicantes
+    // Torneo (Teromeann, Kasseitan, Nageel), entrenamiento (Troron, Paradoxine) y desintoxicantes
     // (Gold Peach, Silver Peach, Quack Doll armado con plano).
     private static readonly uint[] ObjetosPrueba = [34, 37, 39, 38, 41, 26, 27, 177];
     private const ushort VidaPrueba = 150;
@@ -20,7 +20,7 @@ public unsafe partial class Mod
 
     // Prueba del 9/12: Polish (Rest), Mandy Rock (modelo y nombre nuevos), Perfume x2 (Relajación se suma), Galoe Nut y Perfume Oil (Relajación
     // con intoxicación), Bay Shrimp, Parepare Tea, Ice of Papas, Torles Water y Sun Lamp (errantry), Playmate (play),
-    // Match y Toothpick (regular de Nature), Olive Oil (regular de forma), Teromeamn, Nageel y Larox (drogas),
+    // Match y Toothpick (regular de Nature), Olive Oil (regular de forma), Teromeann, Nageel y Larox (drogas),
     // Star Prune (battle) y Disc Dish.
     private static readonly uint[] ConsumiblesPrueba = [110, 121, 67, 67, 136, 70, 58, 105, 77, 65, 120, 108, 106, 107, 63, 34, 39, 36, 25, 112];
     private readonly Stopwatch _pruebaConsumiblesReloj = new();

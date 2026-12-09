@@ -5,7 +5,7 @@
 import json, glob, re, sys, os
 DB, TABLA, SALIDA = sys.argv[1:4]
 # Objetos a los que el Rancho les cambia el nombre (ComidaNueva.cs Renombres).
-RENOMBRES = {78: "Jasmine Tea", 121: "Mandy Rock"}
+RENOMBRES = {34: "Teromeann", 78: "Jasmine Tea", 121: "Mandy Rock"}  # 34: así en pantalla (los datos dicen Teromeamn)
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 kok = open(REPO + "/instalador/archivos/Kokedex.html", encoding="utf-8").read()
 nat = {}

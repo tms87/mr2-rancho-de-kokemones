@@ -81,7 +81,7 @@ public static partial class Consumibles
         new(33, "Griever", -1, [], [],
             Like: [new(Clave.Spoil, 4)],
             Dislike: [new(Clave.Stress, 3), new(Clave.Fear, 10), new(Clave.Fatigue, 3)]),
-        new(34, "Teromeamn", 2000, [new(Clave.Tox, 1, V2: 5), new(Clave.Lifespan, -10, V2: -1), new(Clave.Life, 1, V2: 20), new(Clave.Power, 1, V2: 12), new(Clave.Defense, 1, V2: 12), new(Clave.Skill, 1, V2: 12), new(Clave.Speed, 1, V2: 12)], [Clave.Skill, Clave.Speed, Clave.Lifespan, Clave.Life, Clave.Power, Clave.Defense],
+        new(34, "Teromeann", 2000, [new(Clave.Tox, 1, V2: 5), new(Clave.Lifespan, -10, V2: -1), new(Clave.Life, 1, V2: 20), new(Clave.Power, 1, V2: 12), new(Clave.Defense, 1, V2: 12), new(Clave.Skill, 1, V2: 12), new(Clave.Speed, 1, V2: 12)], [Clave.Skill, Clave.Speed, Clave.Lifespan, Clave.Life, Clave.Power, Clave.Defense],
             Like: [new(Clave.Tox, 1, V2: 5), new(Clave.Lifespan, -10, V2: -1), new(Clave.Life, 1, V2: 20), new(Clave.Power, 1, V2: 12), new(Clave.Defense, 1, V2: 12), new(Clave.Skill, 1, V2: 12), new(Clave.Speed, 1, V2: 12), new(Clave.Fear, -2), new(Clave.Spoil, 5)],
             Dislike: [new(Clave.Tox, 1, V2: 5), new(Clave.Lifespan, -10, V2: -1), new(Clave.Life, 1, V2: 20), new(Clave.Power, 1, V2: 12), new(Clave.Defense, 1, V2: 12), new(Clave.Skill, 1, V2: 12), new(Clave.Speed, 1, V2: 12), new(Clave.Fear, 5), new(Clave.Spoil, -2)],
             RazasL: [29, 27, 12, 21],
