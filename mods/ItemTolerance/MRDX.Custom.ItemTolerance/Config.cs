@@ -127,9 +127,9 @@ public class Config : Configurable<Config>
 
     [Category("4. Diagnóstico")]
     [DisplayName("Preparar prueba de consumibles")]
-    [Description("Al cargar una grabación de competencia (ranuras 8 a 14), deja estrés, miedo, mimo y cansancio en 50,\n" +
-                 "forma 0 y vida de sobra, llena el inventario con los consumibles de la versión 1 a probar\n" +
-                 "(Incense, Manseitan, Nuts Oil y otros) y registra cada cambio. Solo para pruebas: dejarlo desactivado.")]
+    [Description("Al cargar una grabación de competencia (ranuras 8 a 14), deja estrés y cansancio en 84, miedo y mimo\n" +
+                 "en 50, forma 60, intoxicación 10, relajación 0 y vida de sobra, llena el inventario con los consumibles\n" +
+                 "a probar (Polish, Perfume, Galoe Nut y otros) y registra cada cambio. Solo para pruebas: dejarlo desactivado.")]
     [DefaultValue(false)]
     public bool PruebaConsumibles { get; set; }
 }

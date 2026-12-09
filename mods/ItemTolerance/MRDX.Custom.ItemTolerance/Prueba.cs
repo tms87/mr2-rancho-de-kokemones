@@ -18,11 +18,11 @@ public unsafe partial class Mod
     private const ushort VidaPrueba = 150;
     private readonly Stopwatch _pruebaReloj = new();
 
-    // Consumibles v1: Incense, Manseitan y Nuts Oil (las pruebas que importan) dos veces cada uno; después, Candy,
-    // Irritater, Troron, Stick (chance), Galoe Nut (intoxicación al azar) y Bay Shrimp (antifatiga).
-    // Versión 2: Troron, Polish, Star Prune, Torles Water, Parepare Tea, Olive Oil, Match, Toothpick, Ice of Papas,
-    // Sun Lamp, Playmate, Mango, Incense, Candy.
-    private static readonly uint[] ConsumiblesPrueba = [38, 38, 110, 25, 65, 105, 63, 106, 107, 77, 120, 108, 14, 59, 15];
+    // Prueba del 9/12: Polish x2 (Rest), Perfume x2 (Relajación una vez por mes), Galoe Nut y Perfume Oil (Relajación
+    // con intoxicación), Bay Shrimp, Parepare Tea, Ice of Papas, Torles Water y Sun Lamp (errantry), Playmate (play),
+    // Match y Toothpick (regular de Nature), Olive Oil (regular de forma), Teromeamn, Nageel y Larox (drogas),
+    // Star Prune (battle) y Disc Dish.
+    private static readonly uint[] ConsumiblesPrueba = [110, 110, 67, 67, 136, 70, 58, 105, 77, 65, 120, 108, 106, 107, 63, 34, 39, 36, 25, 112];
     private readonly Stopwatch _pruebaConsumiblesReloj = new();
 
     private long _ultimoControlConsumibles;
@@ -64,13 +64,17 @@ public unsafe partial class Mod
         for (var i = 0; i < Lugares; i++) inv[i] = i < ConsumiblesPrueba.Length ? ConsumiblesPrueba[i] : Vacio;
         if (_game?.Monster is { } m)
         {
-            m.Stress = 50;
+            m.Stress = 84; // el ejemplo del Polish con Rest
             m.LoyalFear = 50;
             m.LoyalSpoil = 50;
-            m.Fatigue = 50;
+            m.Fatigue = 84;
             m.FormRaw = 60; // para ver el regular de la Olive Oil
             if (m.Lifespan < VidaPrueba) m.Lifespan = VidaPrueba;
-            Log($"Prueba de consumibles: estrés, miedo, mimo y cansancio 50, forma 60, vida {m.Lifespan}, " +
+            var rec = _data.For(m);
+            rec.LifetimeCount = 10; // para ver desintoxicar (Relajación, Galoe Nut)
+            rec.ConstanciaComidas[ClaveTe] = 0; // Relajación desde 0
+            rec.MesesComidas.Remove(ClaveTe);
+            Log($"Prueba de consumibles: estrés y cansancio 84, miedo y mimo 50, forma 60, vida {m.Lifespan}, relajación 0, " +
                 $"intoxicación {_data.For(m).LifetimeCount}. Power {m.Power}, Intelligence {m.Intelligence}, Skill {m.Skill}, " +
                 $"Nature {m.Nature}, Fame {m.Fame}. Raza #{(int)m.GenusMain}, le gusta #{(int)m.ItemLike}, no le gusta #{(int)m.ItemDislike}.", Color.Orange);
         }
