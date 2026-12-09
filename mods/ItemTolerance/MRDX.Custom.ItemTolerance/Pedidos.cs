@@ -104,7 +104,6 @@ public unsafe partial class Mod
             return;
         }
 
-        ReaccionPorGusto(itemId);
         var dado = _sinceItem.IsRunning && _sinceItem.ElapsedMilliseconds < MismoObjetoMs;
         if (_config.VerboseLog || _config.PruebaConsumibles)
             Log($"  Efectos del objeto #{itemId} {Objetos.NombreDe(itemId)} ({(dado ? $"dado hace {_sinceItem.ElapsedMilliseconds} ms" : "pedido")}).");
