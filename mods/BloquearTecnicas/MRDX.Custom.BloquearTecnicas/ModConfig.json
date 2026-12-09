@@ -1,0 +1,25 @@
+{
+    "ModId": "MRDX.Custom.BloquearTecnicas",
+    "ModName": "Bloquear técnicas",
+    "ModAuthor": "",
+    "ModVersion": "0.1.0",
+    "ModDescription": "Permite bloquear técnicas del monstruo para que no las use en combate. Versión 0.1: prueba de desarrollo que ubica la copia de combate del monstruo.",
+    "ModDll": "MRDX.Custom.BloquearTecnicas.dll",
+    "ModIcon": "Preview.png",
+    "ModR2RManagedDll32": "",
+    "ModR2RManagedDll64": "",
+    "ModNativeDll32": "",
+    "ModNativeDll64": "",
+    "IsLibrary": false,
+    "ReleaseMetadataFileName": "",
+    "PluginData": {},
+    "IsUniversalMod": false,
+    "ModDependencies": [
+        "reloaded.sharedlib.hooks",
+        "MRDX.Base.Mod"
+    ],
+    "OptionalDependencies": [],
+    "SupportedAppId": [
+        "mf2.exe"
+    ]
+}
