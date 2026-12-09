@@ -164,11 +164,35 @@ public static class Reglas
             return (false, T($"{f.Nombre} queda descalificado: {motivo}.", $"{f.Nombre} is disqualified: {motivo}."));
         }
 
-        var max = c.MaxParticipantes > 0 ? Math.Min(c.MaxParticipantes, MaxParticipantes) : MaxParticipantes;
+        var max = Cupo(c);
         if (inst.Participantes.Count >= max)
             return (false, T($"{c.Nombre} {inst.Anio} ya tiene {max} participantes.", $"{c.Nombre} {inst.Anio} already has {max} participants."));
         inst.Participantes.Add(ins);
         return (true, T($"{f.Nombre} inscripto ({inst.Participantes.Count} de {max}).", $"{f.Nombre} registered ({inst.Participantes.Count} of {max})."));
+    }
+
+    /// <summary>Cuántos participantes admite la competencia.</summary>
+    public static int Cupo(Competencia c) => c.MaxParticipantes > 0 ? Math.Min(c.MaxParticipantes, MaxParticipantes) : MaxParticipantes;
+
+    /// <summary>
+    ///     Otorga una excepción a un descalificado: pasa a participante con el motivo de la excepción (texto libre).
+    ///     Respeta el cupo. Devuelve si entró y el aviso para mostrar.
+    /// </summary>
+    public static (bool Ok, string Aviso) OtorgarExcepcion(Competencia c, Instancia inst, Inscripto p, string? excepcion)
+    {
+        if (inst.Estado != "inscripcion")
+            return (false, T("La instancia ya empezó: no se pueden sumar participantes.", "The instance has already started: no more participants."));
+        if (string.IsNullOrWhiteSpace(excepcion))
+            return (false, T("Escribí el motivo de la excepción.", "Write the reason for the exception."));
+        if (!inst.Descalificados.Contains(p))
+            return (false, T("Elegí un descalificado.", "Pick a disqualified one."));
+        var max = Cupo(c);
+        if (inst.Participantes.Count >= max)
+            return (false, T($"{c.Nombre} {inst.Anio} ya tiene {max} participantes.", $"{c.Nombre} {inst.Anio} already has {max} participants."));
+        p.Excepcion = excepcion.Trim();
+        inst.Descalificados.Remove(p);
+        inst.Participantes.Add(p);
+        return (true, T($"{p.Nombre} inscripto por excepción ({inst.Participantes.Count} de {max}).", $"{p.Nombre} registered by exception ({inst.Participantes.Count} of {max})."));
     }
 
     /// <summary>Vuelve a validar a todos (participantes y descalificados) con los requisitos actuales.</summary>
@@ -176,9 +200,9 @@ public static class Reglas
     {
         if (inst.Estado != "inscripcion") return T("La instancia ya empezó: no se revalida.", "The instance has already started: not revalidated.");
         var todos = inst.Participantes.Concat(inst.Descalificados).ToList();
+        var antes = inst.Participantes.Count;
         inst.Participantes.Clear();
         inst.Descalificados.Clear();
-        var antes = todos.Count(p => p.Motivo == null);
         foreach (var p in todos)
         {
             var f = fichaDe(p.Boveda);
@@ -186,6 +210,15 @@ public static class Reglas
             {
                 p.Motivo = T("no está en la bóveda", "not in the vault");
                 inst.Descalificados.Add(p);
+                continue;
+            }
+
+            if (!string.IsNullOrWhiteSpace(p.Excepcion))
+            {
+                // Con excepción sigue participando (si hay lugar); el motivo se actualiza con lo que no cumple hoy.
+                p.Motivo = Motivo(c, inst, f, tope, fichaDe);
+                if (inst.Participantes.Count < Cupo(c)) inst.Participantes.Add(p);
+                else { p.Motivo = T("no hay más lugar", "no room left"); inst.Descalificados.Add(p); }
                 continue;
             }
 

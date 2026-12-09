@@ -1566,7 +1566,7 @@ function armarCompetencias(){
       }
     });
     if ((i.participantes || []).length)
-      h += `<h4>${L({es:"Participantes",en:"Participants"})} (${i.participantes.length})</h4><ul>${i.participantes.map(p => `<li>${esc(p.nombre)}${p.entrenador ? ` <span class="note">(${esc(p.entrenador)})</span>` : ""}</li>`).join("")}</ul>`;
+      h += `<h4>${L({es:"Participantes",en:"Participants"})} (${i.participantes.length})</h4><ul>${i.participantes.map(p => `<li>${esc(p.nombre)}${p.entrenador ? ` <span class="note">(${esc(p.entrenador)})</span>` : ""}${p.excepcion ? ` <span class="note">— ${L({es:"excepción",en:"exception"})}: ${esc(p.excepcion)}</span>` : ""}</li>`).join("")}</ul>`;
     if ((i.descalificados || []).length)
       h += `<h4>${L({es:"Descalificados",en:"Disqualified"})}</h4><ul>${i.descalificados.map(p => `<li><b>${esc(p.nombre)}</b>${p.entrenador ? ` (${esc(p.entrenador)})` : ""}: ${esc(p.motivo || "")}</li>`).join("")}</ul>`;
     h += `</div></details>`;

@@ -376,6 +376,12 @@ public sealed class Inscripto
     [JsonPropertyName("entrenador")] public string? Entrenador { get; set; }
     [JsonPropertyName("raza")] public string? Raza { get; set; }
     [JsonPropertyName("motivo")] public string? Motivo { get; set; }
+
+    /// <summary>
+    ///     Excepción otorgada a un descalificado (texto libre de quien organiza): participa aunque no cumpla los requisitos.
+    ///     Motivo sigue diciendo qué no cumple.
+    /// </summary>
+    [JsonPropertyName("excepcion")] public string? Excepcion { get; set; }
 }
 
 public sealed class Instancia

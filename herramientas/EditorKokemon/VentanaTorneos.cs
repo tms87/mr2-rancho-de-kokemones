@@ -18,6 +18,7 @@ public sealed partial class Ventana
     private NumericUpDown _kMax = null!, _kPuntosCampeon = null!, _kPuntosSub = null!, _kAnioNuevo = null!;
     private DateTimePicker _kFecha = null!;
     private Label _kAviso = null!, _kAvisoInst = null!, _kCampeones = null!, _kEstado = null!, _kPodio = null!;
+    private TextBox _kExcepcion = null!;
     private DataGridView _kParticipantes = null!, _kDescalificados = null!, _kBoveda = null!, _kCombates = null!, _kTabla = null!;
     private TabControl _kTabsInst = null!;
     private readonly EditorEtapa[] _kEtapas = new EditorEtapa[2];
@@ -408,7 +409,9 @@ public sealed partial class Ventana
         t.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         t.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _kParticipantes = GrillaK(("Nombre", "Name", 110), ("Entrenador", "Trainer", 90), ("Raza", "Breed", 140), ("Rango", "Rank", 50),
-            ("Edad", "Age", 60), ("Total", "Total", 55), ("Exportado", "Export", 70), ("Bóveda", "Vault", 200));
+            ("Edad", "Age", 60), ("Total", "Total", 55), ("Exportado", "Export", 70), ("Bóveda", "Vault", 200), ("Excepción", "Exception", 300));
+        _kParticipantes.Columns["Excepción"]!.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+        _kParticipantes.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
         t.Controls.Add(_kParticipantes);
         t.Controls.Add(Renglon(Boton(T("Quitar de la instancia", "Remove from the instance"), () => QuitarInscripto(_kParticipantes))));
         p.Controls.Add(t);
@@ -425,7 +428,9 @@ public sealed partial class Ventana
         _kDescalificados.Columns["Motivo"]!.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
         _kDescalificados.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
         t.Controls.Add(_kDescalificados);
-        t.Controls.Add(Renglon(Boton(T("Quitar de la instancia", "Remove from the instance"), () => QuitarInscripto(_kDescalificados))));
+        _kExcepcion = new TextBox { Width = 360, PlaceholderText = T("motivo de la excepción", "reason for the exception") };
+        t.Controls.Add(Renglon(Boton(T("Quitar de la instancia", "Remove from the instance"), () => QuitarInscripto(_kDescalificados)),
+            Etiqueta(T("Excepción:", "Exception:")), _kExcepcion, Boton(T("Otorgar excepción e inscribir", "Grant exception and register"), OtorgarExcepcion)));
         p.Controls.Add(t);
         return p;
     }
@@ -897,7 +902,7 @@ public sealed partial class Ventana
         foreach (var p in inst.Participantes)
         {
             var x = _kFichas.TryGetValue(p.Boveda, out var v) ? v : default;
-            var i = _kParticipantes.Rows.Add(p.Nombre, p.Entrenador, p.Raza, x.Ficha?.Rango, x.Monstruo?.Edad, x.Ficha?.Total, x.Ficha?.AnioExportado?.ToString() ?? "–", p.Boveda);
+            var i = _kParticipantes.Rows.Add(p.Nombre, p.Entrenador, p.Raza, x.Ficha?.Rango, x.Monstruo?.Edad, x.Ficha?.Total, x.Ficha?.AnioExportado?.ToString() ?? "–", p.Boveda, p.Excepcion);
             _kParticipantes.Rows[i].Tag = p;
             if (x.Ficha == null) _kParticipantes.Rows[i].DefaultCellStyle.ForeColor = Color.DarkRed;
         }
@@ -929,6 +934,23 @@ public sealed partial class Ventana
         MostrarInscriptos();
         MostrarBovedaK();
         Avisar(_kAvisoInst, todosEntraron, string.Join(" ", avisos));
+    }
+
+    private void OtorgarExcepcion()
+    {
+        if (_kComp == null || InstanciaElegida is not { } inst || _kDescalificados.CurrentRow?.Tag is not Inscripto p)
+        {
+            AvisarI(T("Elegí un descalificado de la lista.", "Pick a disqualified one from the list."));
+            return;
+        }
+
+        var (ok, aviso) = Reglas.OtorgarExcepcion(_kComp, inst, p, _kExcepcion.Text);
+        if (!ok) { AvisarI(aviso); return; }
+        if (!GuardarInstancias()) return;
+        _kExcepcion.Text = "";
+        MostrarInscriptos();
+        MostrarBovedaK();
+        ExitoI(aviso);
     }
 
     private void QuitarInscripto(DataGridView g)

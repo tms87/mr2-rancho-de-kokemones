@@ -280,6 +280,30 @@ Prueba("resultado por vida: gana el de más vida, KO si el perdedor queda en 0, 
     Igual(null, i2.Etapas[0].Rondas[0][0].Ganador, "no se cargó");
 });
 
+Prueba("excepción: un descalificado pasa a participante con el motivo, y la revalidación la respeta", () =>
+{
+    var c = new Competencia { Nombre = "X", ExportadoDelAnio = false, MaxParticipantes = 2, Requisitos = [new Requisito { Tipo = "rango", Op = "=", Rango = "E" }] };
+    var inst = new Instancia { Anio = 1005 };
+    var fichas = new Dictionary<string, Ficha> { ["a"] = F("a", rango: "E"), ["b"] = F("b", rango: "D"), ["c"] = F("c", rango: "D") };
+    foreach (var f in fichas.Values) Reglas.Inscribir(c, inst, f, SinTope, id => fichas.GetValueOrDefault(id));
+    Igual(1, inst.Participantes.Count, "participantes");
+    Igual(2, inst.Descalificados.Count, "descalificados");
+    var b = inst.Descalificados.First(p => p.Boveda == "b");
+    Igual(false, Reglas.OtorgarExcepcion(c, inst, b, "  ").Ok, "sin motivo no");
+    Igual(true, Reglas.OtorgarExcepcion(c, inst, b, "campeón de la temporada pasada").Ok, "con motivo sí");
+    Igual("campeón de la temporada pasada", b.Excepcion);
+    Si(b.Motivo != null, "sigue diciendo qué no cumple");
+    Igual(2, inst.Participantes.Count, "entra");
+    var cc = inst.Descalificados.First(p => p.Boveda == "c");
+    Igual(false, Reglas.OtorgarExcepcion(c, inst, cc, "otro").Ok, "respeta el cupo");
+    Reglas.Revalidar(c, inst, SinTope, id => fichas.GetValueOrDefault(id));
+    Si(inst.Participantes.Any(p => p.Boveda == "b" && p.Excepcion != null), "la revalidación mantiene la excepción");
+    Igual(1, inst.Descalificados.Count, "c sigue descalificado");
+    c.Instancias.Add(inst);
+    var json = System.Text.Json.JsonSerializer.Serialize(c, Competencia.Json);
+    Si(json.Contains("\"excepcion\": \"campeón de la temporada pasada\""), "se guarda en el JSON");
+});
+
 Prueba("preliminares: los primeros por el criterio entran directo y la última plaza se juega todos contra todos", () =>
 {
     var (c, i, fichas) = Armar([new Etapa { Tipo = "preliminar", Cuadro = 16, PlazasPreliminar = 1, Orden = new Orden { Tipo = "criterio", Criterio = "poder" } }, new Etapa { Tipo = "eliminatoria" }], 20);
