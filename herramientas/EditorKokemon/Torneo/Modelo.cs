@@ -233,7 +233,7 @@ public sealed class Etapa
 
     public static readonly string[] Tipos = ["liga", "grupos", "suizo", "eliminatoria", "preliminar"];
 
-    public bool PorPuntos => Tipo is "liga" or "grupos" or "suizo" or "preliminar";
+    [JsonIgnore] public bool PorPuntos => Tipo is "liga" or "grupos" or "suizo" or "preliminar";
 
     public static string NombreTipo(string tipo) => tipo switch
     {
@@ -269,10 +269,10 @@ public sealed class Etapa
             : Orden.Tipo == "entrenador" ? T("por bombos de entrenador", "by trainer pots") : T("al azar", "at random");
         var ultimas = k == 1 ? T("la última plaza se juega", "the last place is played") : T($"las últimas {k} plazas se juegan", $"the last {k} places are played");
         var empate = Orden.Tipo == "criterio" && directos > 0
-            ? T(" (si en el corte hay empate, los empatados también van a los preliminares)", " (if there is a tie at the cut, the tied ones also go to the preliminaries)")
+            ? T(". Si en el corte hay empate, los empatados también van a los preliminares", ". If there is a tie at the cut, the tied ones also go to the preliminaries")
             : "";
-        return T($"Clasificación a {Cuadro} plazas: si hay más participantes, {(directos > 0 ? $"{directos} entran directo {porQue} y " : "")}{ultimas} en preliminares, todos contra todos{(Vueltas == 2 ? " ida y vuelta" : "")} entre los demás{empate} ({TextoPuntos()})",
-            $"Qualification to {Cuadro} places: with more participants, {(directos > 0 ? $"{directos} go straight in {porQue} and " : "")}{ultimas} in preliminaries, round robin{(Vueltas == 2 ? " home and away" : "")} among the rest{empate} ({TextoPuntos()})");
+        return T($"Clasificación a {Cuadro} plazas: si hay más participantes, {(directos > 0 ? $"{directos} entran directo {porQue} y " : "")}{ultimas} en preliminares, todos contra todos{(Vueltas == 2 ? " ida y vuelta" : "")} entre los demás ({TextoPuntos()}){empate}",
+            $"Qualification to {Cuadro} places: with more participants, {(directos > 0 ? $"{directos} go straight in {porQue} and " : "")}{ultimas} in preliminaries, round robin{(Vueltas == 2 ? " home and away" : "")} among the rest ({TextoPuntos()}){empate}");
     }
 }
 

@@ -241,8 +241,8 @@ public sealed partial class Ventana
             _pd = Numero(0, 99, 0, 40);
             _orden = ComboOpciones(Orden.Tipos.Select(x => new Opcion(x, Orden.NombreTipo(x))), 300);
             _criterio = ComboOpciones(Orden.Criterios.Select(x => new Opcion(x, Orden.NombreCriterio(x))), 290);
-            _stat = ComboOpciones(Stats.Claves.Select(x => new Opcion(x, Stats.Nombre(x))), 95);
-            _stat2 = ComboOpciones(Stats.Claves.Select(x => new Opcion(x, Stats.Nombre(x))), 95);
+            _stat = ComboOpciones(Stats.Claves.Select(x => new Opcion(x, Stats.Nombre(x))), 120);
+            _stat2 = ComboOpciones(Stats.Claves.Select(x => new Opcion(x, Stats.Nombre(x))), 120);
             _lMenos = Etiqueta(T("menos", "minus"));
             _desc = new CheckBox { AutoSize = true, Checked = true, Text = T("de mayor a menor", "highest first"), Margin = new Padding(3, 6, 3, 3) };
             _lVueltas = [Etiqueta(T("vueltas", "rounds")), _vueltas];
@@ -1098,7 +1098,7 @@ public sealed partial class Ventana
             };
         }
 
-        return cfg.Tipo == "preliminar" ? T($"Preliminares, jornada {r + 1}", $"Preliminaries, matchday {r + 1}") : T($"Jornada {r + 1}", $"Matchday {r + 1}");
+        return cfg.Tipo == "preliminar" ? T($"Jornada {r + 1}", $"Matchday {r + 1}") : T($"Jornada {r + 1}", $"Matchday {r + 1}");
     }
 
     private void ElegirCombate()

@@ -1456,9 +1456,9 @@ function textoEtapa(e){
       const por = o.tipo === "criterio" ? L({es:`por ${textoCriterio(o)} (${o.descendente === false ? "de menor a mayor" : "de mayor a menor"})`,en:`by ${textoCriterio(o)} (${o.descendente === false ? "lowest first" : "highest first"})`})
         : o.tipo === "entrenador" ? L({es:"por bombos de entrenador",en:"by trainer pots"}) : L({es:"al azar",en:"at random"});
       const ult = k === 1 ? L({es:"la última plaza se juega",en:"the last place is played"}) : L({es:`las últimas ${k} plazas se juegan`,en:`the last ${k} places are played`});
-      const emp = o.tipo === "criterio" && dir > 0 ? L({es:" (si en el corte hay empate, los empatados también van a los preliminares)",en:" (if there is a tie at the cut, the tied ones also go to the preliminaries)"}) : "";
-      return L({es:`Clasificación a ${cuadro} plazas: si hay más participantes, ${dir > 0 ? `${dir} entran directo ${por} y ` : ""}${ult} en preliminares, todos contra todos${v ? " ida y vuelta" : ""} entre los demás${emp} (${pts})`,
-        en:`Qualification to ${cuadro} places: with more participants, ${dir > 0 ? `${dir} go straight in ${por} and ` : ""}${ult} in preliminaries, round robin${v ? " home and away" : ""} among the rest${emp} (${pts})`});
+      const emp = o.tipo === "criterio" && dir > 0 ? L({es:". Si en el corte hay empate, los empatados también van a los preliminares",en:". If there is a tie at the cut, the tied ones also go to the preliminaries"}) : "";
+      return L({es:`Clasificación a ${cuadro} plazas: si hay más participantes, ${dir > 0 ? `${dir} entran directo ${por} y ` : ""}${ult} en preliminares, todos contra todos${v ? " ida y vuelta" : ""} entre los demás (${pts})${emp}`,
+        en:`Qualification to ${cuadro} places: with more participants, ${dir > 0 ? `${dir} go straight in ${por} and ` : ""}${ult} in preliminaries, round robin${v ? " home and away" : ""} among the rest (${pts})${emp}`});
     }
     default: t = e.tipo;
   }
