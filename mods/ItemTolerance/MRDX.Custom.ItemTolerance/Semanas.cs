@@ -163,17 +163,13 @@ public partial class Mod
     }
 
     /// <summary>
-    ///     "si… la semana pasada": vale si la última semana cerrada es la anterior a esta y fue esa actividad. Si el mod
-    ///     no vio cerrar esa semana (partida recién cargada), se mira el registro más reciente del historial del juego.
+    ///     "si… la semana pasada": el registro más reciente del historial de actividades del juego (la semana
+    ///     anterior). Solo si no se puede leer, la última semana que cerró el mod, si es la anterior a esta.
     /// </summary>
     private bool HizoLaSemanaPasada(MonsterRecord rec, Actividad act, out string hizo)
     {
-        if (rec.SemanaCierre == _week)
-        {
-            hizo = rec.UltimaActividad ?? "sin dato";
-            return rec.UltimaActividad == act.ToString();
-        }
-
-        return UltimaDelHistorial(out hizo) == act;
+        if (UltimaDelHistorial(out hizo) is { } ultima) return ultima == act;
+        hizo = rec.SemanaCierre == _week ? $"{rec.UltimaActividad} según el mod" : "sin dato";
+        return rec.SemanaCierre == _week && rec.UltimaActividad == act.ToString();
     }
 }
