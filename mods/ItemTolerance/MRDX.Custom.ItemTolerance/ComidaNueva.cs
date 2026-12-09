@@ -21,6 +21,9 @@ public sealed record Comida(
     int Cansancio = 0,
     Especial Especial = Especial.Ninguno);
 
+/// <summary>Objeto del juego con nombre y descripción nuevos (el resto del objeto sigue igual).</summary>
+public sealed record Renombre(uint Id, string Nombre, string Titulo, string[] Texto);
+
 /// <summary>Lo que hace una comida nueva además de sus valores fijos.</summary>
 public enum Especial
 {
@@ -104,6 +107,12 @@ public unsafe partial class Mod
             PorGusto: [(-2, 1, 2), (-4, 0, 4), (1, -1, -1)], Forma: 2, Especial: Especial.Pollo),
         new(66, "Green Tea", "Green Tea", ["Calming tea. Monthly", "use cleanses toxins."], 800, 0x87,
             PorGusto: [(-10, -2, 0), (-12, -2, 2), (-7, -1, -3)], Forma: -2, Especial: Especial.Te)
+    ];
+
+    // Objetos del juego que cambian de nombre (pedido de Tomas, 9/12): el Grease tiene forma de lámpara de Aladino.
+    private static readonly Renombre[] Renombres =
+    [
+        new(78, "Jasmine Tea", "Jasmine Tea", ["Fragrant jasmine tea that", "calms and slims down."])
     ];
 
     // Gusto natural de cada raza principal (en el orden del juego) por las comidas nuevas, en el orden de
@@ -390,24 +399,27 @@ public unsafe partial class Mod
 
         var salida = new List<byte>(b);
         var punteros = new List<(int Texto, int Desplazamiento)>();
-        foreach (var comida in ComidasNuevas)
+        // Comidas nuevas: sobre objetos sin nombre. Renombres: objetos del juego, se apunta a los textos nuevos.
+        var textos = ComidasNuevas.Select(c => (c.Id, c.Nombre, c.Titulo, c.Texto, Vacio: true))
+            .Concat(Renombres.Select(r => (r.Id, r.Nombre, r.Titulo, r.Texto, Vacio: false)));
+        foreach (var (id, nombre, titulo, texto, vacio) in textos)
         {
-            var iNombre = desde + (int)comida.Id * 2;
-            if (iNombre + 1 >= textosN) throw new InvalidDataException($"no hay lugar para el objeto #{comida.Id}");
-            if (b[BitConverter.ToInt32(b, iNombre * 4)] != 0xFF)
-                throw new InvalidDataException($"el objeto #{comida.Id} ya tiene nombre");
+            var iNombre = desde + (int)id * 2;
+            if (iNombre + 1 >= textosN) throw new InvalidDataException($"no hay lugar para el objeto #{id}");
+            if (vacio && b[BitConverter.ToInt32(b, iNombre * 4)] != 0xFF)
+                throw new InvalidDataException($"el objeto #{id} ya tiene nombre");
 
             punteros.Add((iNombre, salida.Count));
-            salida.AddRange(Codificar(comida.Nombre));
+            salida.AddRange(Codificar(nombre));
             salida.Add(0xFF);
             punteros.Add((iNombre + 1, salida.Count));
             salida.AddRange([0xD0, 0x80, 0x50, 0x00]);
-            salida.AddRange(Codificar(comida.Titulo));
+            salida.AddRange(Codificar(titulo));
             salida.AddRange([0xFD, 0xD0, 0x80, 0x80, 0x80]);
-            for (var i = 0; i < comida.Texto.Length; i++)
+            for (var i = 0; i < texto.Length; i++)
             {
                 if (i > 0) salida.Add(0xFD);
-                salida.AddRange(Codificar(comida.Texto[i]));
+                salida.AddRange(Codificar(texto[i]));
             }
 
             salida.Add(0xFF);

@@ -1205,6 +1205,7 @@ function agrupar(items){
   for (let it of items){
     if (omitir.has(it.id)) continue;
     if (it.id === 143) it = {...it, n:"Mock Nut"}; // la tabla de nombres dice "Clay Doll", pero el juego muestra Mock Nut
+    if (it.id === 78) it = {...it, n:"Jasmine Tea"}; // el Rancho le cambia el nombre al Grease
     const key = it.n === "Disc Chips" || it.n === "DNA Capsule" ? "id"+it.id : JSON.stringify([it.n, it.on, it.fx, it.buy, it.sel, RANCHO[it.id] || null]);
     if (grupos.has(key)) grupos.get(key).ids.push(it.id);
     else grupos.set(key, {...it, ids:[it.id]});
