@@ -1,4 +1,5 @@
 {
+ "cambiado": "2026-12-09T14:16:13.303Z",
  "cat": "especiales",
  "dislike": [
   {
@@ -25,28 +26,28 @@
  "normal": [
   {
    "k": "p17",
-   "si": {
-    "act": "errantry",
-    "sem": "esta"
-   },
    "v": -10
   },
   {
    "dur": 4,
    "k": "p17",
-   "v": -5
-  },
-  {
-   "k": "p15",
    "si": {
     "act": "errantry",
     "sem": "esta"
    },
+   "v": -5
+  },
+  {
+   "k": "p15",
    "v": -10
   },
   {
    "dur": 4,
    "k": "p15",
+   "si": {
+    "act": "errantry",
+    "sem": "esta"
+   },
    "v": -5
   },
   {
