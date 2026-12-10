@@ -6,6 +6,7 @@ using MRDX.Base.Mod.Interfaces;
 using MRDX.Custom.BloquearTecnicas.Configuration;
 using MRDX.Custom.BloquearTecnicas.Template;
 using Reloaded.Hooks.Definitions;
+using Reloaded.Hooks.Definitions.Enums;
 using Reloaded.Mod.Interfaces;
 
 namespace MRDX.Custom.BloquearTecnicas;
@@ -38,7 +39,13 @@ public unsafe class Mod : ModBase
     private Config _config = null!;
     private static nint _exeBase;
     private IGame? _game;
-    private IHook<SetupCCtrlBattle>? _battleHook;
+    private IAsmHook? _asmHook;
+    private nint _slotParent; // ECX de la última llamada a SetupCCtrlBattle
+    private nint _slotContador; // cantidad de llamadas
+    private int _contadorVisto;
+
+    // Mismo patrón que usa MRDX Base para SetupCCtrlBattle (fastcall, ECX = CCtrlBattle).
+    private static readonly byte[] PatronSetup = [0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x14, 0x53, 0x56, 0x8B, 0xF1, 0x57, 0x6A, 0x01];
     private string? _archivo;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
 
@@ -78,10 +85,8 @@ public unsafe class Mod : ModBase
             _archivo = null;
         }
 
-        IHooks? hooks = null;
-        context.ModLoader.GetController<IHooks>()?.TryGetTarget(out hooks);
         context.ModLoader.GetController<IGame>()?.TryGetTarget(out _game);
-        if (hooks == null || _game == null)
+        if (context.Hooks == null || _game == null)
         {
             Log("No se encontró MRDX.Base.Mod.", Color.Red);
             return;
@@ -93,7 +98,26 @@ public unsafe class Mod : ModBase
             return;
         }
 
-        hooks.AddHook<SetupCCtrlBattle>(AlArmarBatalla).ContinueWith(r => _battleHook = r.Result);
+        // 0.1.1: en vez del hook en C# de MRDX Base (con él el juego se cerraba al entrar al torneo, error interno de
+        // .NET 0x80131506), un hook en ensamblador que solo anota ECX y cuenta llamadas; el resto lo hace el hilo.
+        var setup = BuscarEnExe(PatronSetup);
+        if (setup == 0)
+        {
+            Log("No se encontró SetupCCtrlBattle en el exe (o aparece más de una vez): la prueba no se activa.", Color.Red);
+            return;
+        }
+
+        _slotParent = Marshal.AllocHGlobal(8);
+        _slotContador = _slotParent + 4;
+        Marshal.WriteInt64(_slotParent, 0);
+        string[] asm =
+        [
+            "use32",
+            $"mov [0x{_slotParent:X}], ecx",
+            $"inc dword [0x{_slotContador:X}]"
+        ];
+        _asmHook = context.Hooks.CreateAsmHook(asm, setup, AsmHookBehaviour.ExecuteFirst).Activate();
+        Log($"SetupCCtrlBattle en {Rel(setup)}.");
 
         if (_config.Vigilar)
         {
@@ -116,9 +140,17 @@ public unsafe class Mod : ModBase
     // Hook: el juego arma la batalla.
     // ------------------------------------------------------------------
 
+    private static nint BuscarEnExe(byte[] patron)
+    {
+        var modulo = Process.GetCurrentProcess().MainModule!;
+        var span = new ReadOnlySpan<byte>((void*)modulo.BaseAddress, modulo.ModuleMemorySize);
+        var i = span.IndexOf(patron);
+        if (i < 0 || span[(i + 1)..].IndexOf(patron) >= 0) return 0;
+        return modulo.BaseAddress + i;
+    }
+
     private void AlArmarBatalla(nuint parent)
     {
-        _battleHook!.OriginalFunction(parent);
         try
         {
             var b = new Batalla { Parent = (nint)parent, Inicio = _clock.ElapsedMilliseconds };
@@ -167,6 +199,13 @@ public unsafe class Mod : ModBase
         {
             try
             {
+                var contador = Marshal.ReadInt32(_slotContador);
+                if (contador != _contadorVisto)
+                {
+                    _contadorVisto = contador;
+                    AlArmarBatalla((nuint)(uint)Marshal.ReadInt32(_slotParent));
+                }
+
                 var b = _pendiente;
                 if (b != null)
                 {
@@ -212,7 +251,7 @@ public unsafe class Mod : ModBase
                 Log($"Error en la prueba: {e.Message}", Color.Red);
             }
 
-            Thread.Sleep(250);
+            Thread.Sleep(100);
         }
     }
 
