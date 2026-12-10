@@ -22,9 +22,11 @@ public class Config : Configurable<Config>
     [Category("Prueba (desarrollo)")]
     [DisplayName("Vigilar lecturas")]
     [Description("Usa los registros de depuración de la CPU para anotar qué instrucciones del juego leen las técnicas\n" +
-                 "del monstruo. No usar junto con la Sonda (se pisan). Solo para desarrollo.")]
-    [DefaultValue(true)]
-    public bool Vigilar { get; set; } = true;
+                 "del monstruo. No usar junto con la Sonda (se pisan). Solo para desarrollo.\n" +
+                 "OJO: cerró el juego al entrar a un torneo (10/12, error interno de .NET): el manejador es código C# y\n" +
+                 "el runtime también lee esas técnicas. Dejar apagado hasta pasar el manejador a código nativo.")]
+    [DefaultValue(false)]
+    public bool Vigilar { get; set; }
 }
 
 public class ConfiguratorMixin : ConfiguratorMixinBase
