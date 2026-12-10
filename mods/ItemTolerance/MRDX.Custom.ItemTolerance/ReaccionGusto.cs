@@ -1,6 +1,5 @@
 using System.Drawing;
 using System.Runtime.InteropServices;
-using MRDX.Base.Mod.Interfaces;
 
 namespace MRDX.Custom.ItemTolerance;
 
@@ -13,84 +12,76 @@ namespace MRDX.Custom.ItemTolerance;
 ///         raza → índice-1; 2: al azar → índice+0..2; los índices son relativos al del objeto en la tabla),
 ///       0, 2, 3 (4 bytes), 1 (8 bytes: [1, sub, parámetro, valor], efecto), 4 (8 bytes),
 ///       5 g (4 bytes: gesto g en 0x74086C; si no hay, queda 42), FFFF fin.
-///     Mientras esté el monstruo, cada objeto con gusto apunta a un registro propio: [5, gesto] y después su registro
-///     de siempre sin sus instrucciones 5. Cada segundo se mira raza y objetos que le gustan / no le gustan; si
-///     cambió (o el juego volvió a cargar la tabla) se arma todo de nuevo. Si el registro lo comparten objetos con
-///     gestos distintos, al darlo se pone el del objeto dado (el gesto se lee en ese momento).
+///     Al dar o pedir el objeto (antes de que el juego recorra el registro), el objeto pasa a apuntar a un registro
+///     propio: [5, gesto] y después su registro de siempre sin sus instrucciones 5. Unos segundos después se vuelve a
+///     apuntar al original.
 ///     (9/12: tomar la entrada como de 8 bytes colgaba el juego: desalineaba el programa.)
+///     (10/12: tener los registros cambiados todo el tiempo y revisarlos cada segundo cerraba el juego al entrar a un
+///     torneo: el juego cambia la tabla de objetos y leerla en ese momento falla. Ahora solo se toca la tabla al
+///     dar un objeto, y se comprueba que la memoria se pueda leer y escribir.)
 /// </summary>
 public unsafe partial class Mod
 {
     private const ushort ReaccionLeGusta = 25, ReaccionNoLeGusta = 29;
     private const int RegistroGustoBytes = 12 * 8;
+    private const int GestoMs = 3000;
 
-    private static byte* _registrosGusto; // un registro por objeto (Vacio registros)
+    private static byte* _registroGusto;
     private byte* _gustoTabla;
-    private string? _gustoFirma;
-    private readonly Dictionary<nint, uint> _gustoOriginales = []; // lugar del índice → offset original
-    private readonly Dictionary<int, (nint Lugar, uint Nuevo)> _gustoPorObjeto = [];
+    private uint* _gustoLugar;
+    private uint _gustoOriginal, _gustoNuevo;
+    private int _gustoObjeto = -1;
     private readonly System.Diagnostics.Stopwatch _gustoReloj = new();
 
-    /// <summary>En cada cuadro: una vez por segundo, pone o actualiza los gestos del monstruo actual.</summary>
+    [DllImport("kernel32.dll")]
+    private static extern nint VirtualQuery(nint direccion, out MemoriaInfo info, nint largo);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MemoriaInfo
+    {
+        public nint BaseAddress, AllocationBase;
+        public uint AllocationProtect;
+        public nint RegionSize;
+        public uint State, Protect, Type;
+    }
+
+    /// <summary>¿Se puede leer y escribir [p, p+largo)? (MEM_COMMIT y página de lectura/escritura).</summary>
+    private static bool MemoriaUsable(void* p, int largo)
+    {
+        if (p == null) return false;
+        var desde = (nint)p;
+        var hasta = desde + largo;
+        while (desde < hasta)
+        {
+            if (VirtualQuery(desde, out var mi, Marshal.SizeOf<MemoriaInfo>()) == 0) return false;
+            if (mi.State != 0x1000 || (mi.Protect & 0x100) != 0 || (mi.Protect & (0x04 | 0x08 | 0x40 | 0x80)) == 0) return false;
+            desde = mi.BaseAddress + mi.RegionSize;
+        }
+
+        return true;
+    }
+
+    /// <summary>En cada cuadro: pasado el gesto, el objeto vuelve a su registro.</summary>
     private void SeguirReaccionGusto()
     {
-        if (_gustoReloj.IsRunning && _gustoReloj.ElapsedMilliseconds < 1000) return;
-        _gustoReloj.Restart();
-        try
-        {
-            var tabla = TablaObjetos;
-            if (tabla == null || _game?.Monster is not { } m) return;
-            if (tabla != _gustoTabla)
-            {
-                // Tabla nueva (o primera vez): lo cambiado en la anterior ya no está.
-                _gustoOriginales.Clear();
-                _gustoPorObjeto.Clear();
-                        _gustoTabla = tabla;
-                _gustoFirma = null;
-            }
-
-            var firma = $"{(int)m.GenusMain}/{(int)m.ItemLike}/{(int)m.ItemDislike}";
-            var intacto = _gustoOriginales.Keys.All(EsNuestro);
-            if (firma == _gustoFirma && intacto) return;
-            RestaurarGustos(tabla);
-            _gustoFirma = firma;
-            PonerGustos(tabla, m);
-        }
-        catch (Exception e)
-        {
-            Log($"Gesto por gusto: error {e.Message}", Color.Red);
-        }
+        if (_gustoReloj.IsRunning && _gustoReloj.ElapsedMilliseconds > GestoMs) RestaurarGusto();
     }
 
-    private void RestaurarGustos(byte* tabla)
+    private void RestaurarGusto()
     {
-        foreach (var (lugar, original) in _gustoOriginales)
-            if (EsNuestro(lugar)) *(uint*)lugar = original;
-        _gustoOriginales.Clear();
-        _gustoPorObjeto.Clear();
+        _gustoReloj.Reset();
+        var lugar = _gustoLugar;
+        _gustoLugar = null;
+        _gustoObjeto = -1;
+        if (lugar == null) return;
+        // Solo si la tabla sigue siendo la misma y el lugar sigue con lo nuestro (si no, el juego ya la cambió).
+        if (TablaObjetosSegura() == _gustoTabla && MemoriaUsable(lugar, 4) && *lugar == _gustoNuevo) *lugar = _gustoOriginal;
     }
 
-    private bool EsNuestro(nint lugar) => _gustoPorObjeto.Values.Any(x => x.Lugar == lugar && x.Nuevo == *(uint*)lugar);
-
-    /// <summary>
-    ///     Al dar o pedir un objeto: si comparte registro con otro objeto con otro gesto, el registro pasa a ser el de
-    ///     este (el último armado gana mientras tanto).
-    /// </summary>
-    private void ReaccionAlDar(int itemId)
+    private static byte* TablaObjetosSegura()
     {
-        try
-        {
-            if (!_gustoPorObjeto.TryGetValue(itemId, out var x) || TablaObjetos != _gustoTabla) return;
-            if (*(uint*)x.Lugar != x.Nuevo && EsNuestro(x.Lugar))
-            {
-                *(uint*)x.Lugar = x.Nuevo;
-                Log($"Gesto por gusto: #{itemId} {Objetos.NombreDe(itemId)} comparte registro; se pone el suyo al darlo.", Color.LightGreen);
-            }
-        }
-        catch (Exception e)
-        {
-            Log($"Gesto por gusto: error {e.Message}", Color.Red);
-        }
+        var p = (byte**)(_base + (nint)(TablaObjetosVa - StaticBase));
+        return MemoriaUsable(p, 4) ? *p : null;
     }
 
     /// <summary>Largo de la instrucción en p del registro de efectos (0 = fin, -1 = desconocida).</summary>
@@ -102,44 +93,44 @@ public unsafe partial class Mod
         _ => -1
     };
 
-    private void PonerGustos(byte* tabla, IMonster m)
+    /// <summary>
+    ///     Al dar o pedir un objeto (aviso de objeto dado o gancho de efectos, lo que llegue primero): si al monstruo le
+    ///     gusta o no le gusta, el objeto apunta a un registro con ese gesto.
+    /// </summary>
+    private void ReaccionAlDar(int itemId)
     {
-        var efectos = tabla + DeTablaAEfectos;
-
-        var elegidos = new List<(Consumible C, ushort Reac)>();
-        foreach (var c in Consumibles.Todos)
+        try
         {
-            if (c.Id >= Vacio) continue;
-            var g = GustoConsumible(m, c, out _);
-            if (g is 1 or 2) elegidos.Add((c, g == 1 ? ReaccionLeGusta : ReaccionNoLeGusta));
-        }
+            if (_gustoObjeto == itemId && _gustoReloj.IsRunning) return; // ya puesto (llegan los dos avisos)
+            RestaurarGusto();
+            if (itemId >= Vacio || Consumibles.De(itemId) is not { } c || _game?.Monster is not { } m) return;
+            var gusto = GustoConsumible(m, c, out var porque);
+            if (gusto is not (1 or 2)) return;
+            var reac = gusto == 1 ? ReaccionLeGusta : ReaccionNoLeGusta;
 
-        if (elegidos.Count == 0) return;
-        if (_registrosGusto == null) _registrosGusto = (byte*)NativeMemory.AllocZeroed((nuint)(Vacio * RegistroGustoBytes));
-
-        var usados = new int[256];
-        for (var id = 0; id < Vacio; id++) usados[tabla[id * 8 + 6]]++;
-
-        var hechos = new List<string>();
-        foreach (var (c, reac) in elegidos)
-        {
-            int idx = tabla[c.Id * 8 + 6];
+            var tabla = TablaObjetosSegura();
+            if (!MemoriaUsable(tabla, DeTablaAEfectos + 4)) return;
+            var efectos = tabla + DeTablaAEfectos;
+            int idx = tabla[itemId * 8 + 6];
             var lugar = (uint*)(efectos + idx * 4);
-            var original = efectos + (_gustoOriginales.TryGetValue((nint)lugar, out var orig) ? orig : *lugar);
-            var nuevo = _registrosGusto + c.Id * RegistroGustoBytes;
+            if (!MemoriaUsable(lugar, 4)) return;
+            var original = efectos + *lugar;
+            if (!MemoriaUsable(original, RegistroGustoBytes)) return;
+
+            if (_registroGusto == null) _registroGusto = (byte*)NativeMemory.AllocZeroed(RegistroGustoBytes);
+            var nuevo = _registroGusto;
             *(ushort*)nuevo = 5;
             *(ushort*)(nuevo + 2) = reac;
             var o = 4;
             var k = 0;
-            var ok = true;
             while (true)
             {
                 var largo = LargoInstruccion(original + k);
                 if (largo == 0) break;
-                if (largo < 0 || o + largo + 2 > RegistroGustoBytes)
+                if (largo < 0 || o + largo + 2 > RegistroGustoBytes || k + largo + 2 > RegistroGustoBytes)
                 {
-                    ok = false;
-                    break;
+                    Log($"Gesto por gusto: #{itemId} {Objetos.NombreDe(itemId)}: registro no reconocido ({Bytes(original, Math.Min(k + 8, 48))}); queda el gesto del juego.", Color.Orange);
+                    return;
                 }
 
                 if (*(ushort*)(original + k) != 5) // el gesto que tenía se reemplaza
@@ -151,28 +142,21 @@ public unsafe partial class Mod
                 k += largo;
             }
 
-            if (!ok)
-            {
-                hechos.Add($"#{c.Id} {Objetos.NombreDe(c.Id)} sin cambiar (registro no reconocido: {Bytes(original, Math.Min(k + 8, 48))})");
-                continue;
-            }
-
             *(ushort*)(nuevo + o) = 0xFFFF;
 
-            var nota = "";
-            if (usados[idx] > 1)
-            {
-                var con = Enumerable.Range(0, Vacio).Where(j => j != c.Id && tabla[j * 8 + 6] == idx).Select(j => $"#{j}");
-                nota = $" (comparte registro con {string.Join(" ", con)})";
-            }
-
-            var nuevoOff = (uint)(nuevo - efectos);
-            _gustoOriginales.TryAdd((nint)lugar, *lugar);
-            _gustoPorObjeto[c.Id] = ((nint)lugar, nuevoOff);
-            *lugar = nuevoOff;
-            hechos.Add($"#{c.Id} {Objetos.NombreDe(c.Id)} {(reac == ReaccionLeGusta ? "contento" : "decepcionado")}{nota}: {Bytes(nuevo, o + 2)}");
+            _gustoTabla = tabla;
+            _gustoLugar = lugar;
+            _gustoOriginal = *lugar;
+            _gustoNuevo = (uint)(nuevo - efectos);
+            *lugar = _gustoNuevo;
+            _gustoObjeto = itemId;
+            _gustoReloj.Restart();
+            Log($"Gesto por gusto: #{itemId} {Objetos.NombreDe(itemId)} ({porque}) → " +
+                $"{(gusto == 1 ? "se pone contento" : "se decepciona")}. Registro: {Bytes(nuevo, o + 2)}.", Color.LightGreen);
         }
-
-        Log($"Gesto por gusto (raza #{(int)m.GenusMain}): {string.Join("; ", hechos)}.", Color.LightGreen);
+        catch (Exception e)
+        {
+            Log($"Gesto por gusto: error {e.Message}", Color.Red);
+        }
     }
 }
