@@ -45,6 +45,11 @@ public unsafe class Mod : ModBase
     private nint _slotParent; // ECX de la última llamada a SetupCCtrlBattle
     private nint _slotContador; // cantidad de llamadas
     private int _contadorVisto;
+    private IAsmHook? _asmValida;
+    private nint _slotCtrl; // [esp+8] de 0x493AA0 (objeto con la técnica elegida por distancia en +0x40)
+    private nint _ctrlVisto;
+    private byte[]? _ctrlAntes;
+    private const uint ValidaTecnicas = 0x493AA0;
 
     // Mismo patrón que usa MRDX Base para SetupCCtrlBattle (fastcall, ECX = CCtrlBattle).
     private static readonly byte[] PatronSetup = [0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x14, 0x53, 0x56, 0x8B, 0xF1, 0x57, 0x6A, 0x01];
@@ -121,21 +126,27 @@ public unsafe class Mod : ModBase
         ];
         _asmHook = context.Hooks.CreateAsmHook(asm, setup, AsmHookBehaviour.ExecuteFirst).Activate();
         Log($"SetupCCtrlBattle en {Rel(setup)}.");
-        // 0.1.3: código del juego para desensamblar en la nube (no se puede leer el exe de Steam).
-        foreach (var (desde, largo, que) in new (uint, int, string)[]
-                 {
-                     (0x493A00, 0x2C0, "elige la técnica por distancia (escribe en 0x493B1C/0x493B7E)"),
-                     (0x497300, 0x180, "suma usos en +0x192 (0x4973D0)")
-                 })
+
+        // 0.1.4: 0x493AA0(índice, ctrl) copia al luchador (+0x44 posición, +0x48 Id) la técnica elegida por distancia que
+        // está en ctrl+0x40..0x43, si la especie la tiene y el monstruo la aprendió (+0x196 + pos*2 del monstruo). La CPU
+        // elige antes, en ctrl+0x40: hay que encontrar quién escribe ahí. Se anota ctrl para vigilarlo.
+        var valida = _exeBase + (nint)(ValidaTecnicas - StaticBase);
+        var esperado = new byte[] { 0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x08, 0x53, 0x56, 0x8B, 0x75, 0x0C };
+        if (Leer(valida, esperado.Length).AsSpan().SequenceEqual(esperado))
         {
-            Log($"Código {que}:");
-            var cod = Leer(_exeBase + (nint)(desde - StaticBase), largo);
-            for (var i = 0; i < largo; i += 32) Log($"  0x{desde + i:X6}: {Hex(cod[i..(i + 32)])}");
+            _slotCtrl = Marshal.AllocHGlobal(4);
+            Marshal.WriteInt32(_slotCtrl, 0);
+            string[] asm2 = ["use32", "push eax", "mov eax, [esp+12]", $"mov [0x{_slotCtrl:X}], eax", "pop eax"];
+            _asmValida = context.Hooks.CreateAsmHook(asm2, valida, AsmHookBehaviour.ExecuteFirst).Activate();
+        }
+        else
+        {
+            Log("0x493AA0 no es la función esperada: no se vigila ctrl.", Color.Red);
         }
 
         if (_config.Vigilar)
         {
-            _buf = (uint*)NativeMemory.AllocZeroed(Slots * 3 * sizeof(uint));
+            _buf = (uint*)NativeMemory.AllocZeroed(Slots * 4 * sizeof(uint));
             AddVectoredExceptionHandler(1, (nint)(delegate* unmanaged[Stdcall]<ExceptionPointers*, int>)&Handler);
         }
 
@@ -220,6 +231,25 @@ public unsafe class Mod : ModBase
                     AlArmarBatalla((nuint)(uint)Marshal.ReadInt32(_slotParent));
                 }
 
+                if (_slotCtrl != 0)
+                {
+                    var ctrl = (nint)Marshal.ReadInt32(_slotCtrl);
+                    if (ctrl != 0 && ctrl != _ctrlVisto)
+                    {
+                        _ctrlVisto = ctrl;
+                        _ctrlAntes = Leer(ctrl, 0x60);
+                        Log($"ctrl (arg 2 de 0x493AA0) = {Rel(ctrl)}; +0x40..0x43 = {Hex(_ctrlAntes[0x40..0x44])}. [+0x00..+0x60]:");
+                        for (var i = 0; i < 0x60; i += 32) Log($"    +{i:X2}: {Hex(_ctrlAntes[i..(i + 32)])}");
+                    }
+                    else if (ctrl != 0 && _ctrlAntes != null)
+                    {
+                        var ahora = Leer(ctrl, 0x60);
+                        if (!ahora.AsSpan(0x40, 4).SequenceEqual(_ctrlAntes.AsSpan(0x40, 4)))
+                            Log($"[{_clock.Elapsed:mm\\:ss\\.f}] ctrl+0x40: {Hex(_ctrlAntes[0x40..0x44])} -> {Hex(ahora[0x40..0x44])}");
+                        _ctrlAntes = ahora;
+                    }
+                }
+
                 var b = _pendiente;
                 if (b != null)
                 {
@@ -238,11 +268,13 @@ public unsafe class Mod : ModBase
                 if (_config.Vigilar)
                 {
                     var tec = (uint)(_exeBase + (nint)MonstruoJugador + TecnicasEnMonstruo);
+                    // DR0: escrituras en ctrl+0x40 (la elección de la CPU); DR1: escrituras en el luchador +0x44;
+                    // DR2/DR3: LECTURAS de "aprendida" de las posiciones 0-1 y 6 (quién mira qué técnicas sabe).
                     var luchador = b != null && b.Seguidas.Count > 0 ? (uint)b.Seguidas.Last().Vida : 0;
-                    dr[0] = luchador != 0 ? luchador - 24 : tec + 8;
-                    dr[1] = luchador != 0 ? luchador - 20 : tec + 12;
+                    dr[0] = _ctrlVisto != 0 ? (uint)_ctrlVisto + 0x40 : tec + 8;
+                    dr[1] = luchador != 0 ? luchador - 24 : tec + 16;
                     dr[2] = tec;
-                    dr[3] = tec + 4;
+                    dr[3] = tec + 12;
                     if (!dr.AsSpan().SequenceEqual(drAnterior))
                     {
                         armados.Clear();
@@ -386,18 +418,21 @@ public unsafe class Mod : ModBase
         if ((dr6 & 0xF) == 0) return 0;
         var eip = *(uint*)(ctx + 0xB8);
         var esp = *(uint*)(ctx + 0xC4);
+        var ebp = *(uint*)(ctx + 0xB4);
         var i = Interlocked.Increment(ref _index) - 1;
-        var s = (i & (Slots - 1)) * 3;
+        var s = (i & (Slots - 1)) * 4;
         _buf[s] = eip;
         _buf[s + 1] = dr6 & 0xF;
         _buf[s + 2] = *(uint*)esp;
+        // Quién llamó a la función (si usa marco con EBP cerca de la pila).
+        _buf[s + 3] = ebp >= esp && ebp - esp < 0x10000 ? *(uint*)(ebp + 4) : 0;
         *(uint*)(ctx + 0x14) = 0;
         return -1;
     }
 
     private static void Armar(uint[] dr, HashSet<uint> armados, uint mio)
     {
-        const uint dr7 = 0x55 | (0xDu << 16) | (0xDu << 20) | (0xDu << 24) | (0xDu << 28); // solo escrituras, 4 bytes
+        const uint dr7 = 0x55 | (0xDu << 16) | (0xDu << 20) | (0xFu << 24) | (0xFu << 28); // DR0/DR1 escrituras, DR2/DR3 lecturas y escrituras
         var ctx = (byte*)NativeMemory.AlignedAlloc(0x2CC + 16, 16);
         try
         {
@@ -439,13 +474,13 @@ public unsafe class Mod : ModBase
         if (hasta - _read > Slots) _read = hasta - Slots;
         for (; _read < hasta; _read++)
         {
-            var s = (_read & (Slots - 1)) * 3;
+            var s = (_read & (Slots - 1)) * 4;
             var eip = _buf[s];
             _vistas.TryGetValue(eip, out var n);
             _vistas[eip] = n + 1;
             if (n == 0)
                 Log($"[{_clock.Elapsed:mm\\:ss\\.f}] NUEVA lectura/escritura en {Rel((nint)eip)} (DR{Bits(_buf[s + 1])}), " +
-                    $"pila {Rel((nint)_buf[s + 2])}", Color.Yellow);
+                    $"pila {Rel((nint)_buf[s + 2])}, llamada desde {Rel((nint)_buf[s + 3])}", Color.Yellow);
         }
     }
 
