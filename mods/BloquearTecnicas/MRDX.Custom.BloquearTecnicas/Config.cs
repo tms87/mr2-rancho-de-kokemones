@@ -13,18 +13,10 @@ public class Config : Configurable<Config>
     public bool Buscar { get; set; } = true;
 
     [Category("Prueba (desarrollo)")]
-    [DisplayName("Dejar una sola técnica")]
-    [Description("Si encuentra la copia de combate, deja al monstruo del jugador con una sola técnica (la primera que sabe)\n" +
-                 "solo durante la batalla. El monstruo guardado no cambia. Solo para desarrollo.")]
-    [DefaultValue(true)]
-    public bool UnaSolaTecnica { get; set; } = true;
-
-    [Category("Prueba (desarrollo)")]
-    [DisplayName("Vigilar lecturas")]
-    [Description("Usa los registros de depuración de la CPU para anotar qué instrucciones del juego leen las técnicas\n" +
-                 "del monstruo. No usar junto con la Sonda (se pisan). Solo para desarrollo.\n" +
-                 "OJO: cerró el juego al entrar a un torneo (10/12, error interno de .NET): el manejador es código C# y\n" +
-                 "el runtime también lee esas técnicas. Dejar apagado hasta pasar el manejador a código nativo.")]
+    [DisplayName("Vigilar escrituras")]
+    [Description("Usa los registros de depuración de la CPU para anotar qué instrucciones del juego escriben la técnica\n" +
+                 "elegida por distancia del luchador. No usar junto con la Sonda (se pisan). Solo para desarrollo.\n" +
+                 "(El cierre al entrar a torneos del 10/12 era de ItemTolerance: pasaba también sin este mod.)")]
     [DefaultValue(false)]
     public bool Vigilar { get; set; }
 }

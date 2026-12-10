@@ -21,10 +21,12 @@ namespace MRDX.Custom.BloquearTecnicas;
 ///        proceso los 12 bytes Vida/Fuerza/Defensa/Habilidad/Velocidad/Inteligencia. En el formato de 60 bytes de los
 ///        monstruos de torneo (IBattleMonsterData) las técnicas son un u32 16 bytes después de la Vida, con el bit N =
 ///        técnica con Id N del wz.bin. Anota cada coincidencia y si ese u32 coincide con las técnicas esperadas.
-///     2. Si la encuentra y "Dejar una sola técnica" está activado, apaga todos los bits menos uno en esa copia: si en la
-///        pelea el monstruo usa solo esa técnica, la copia es la que lee la CPU.
-///     3. Con "Vigilar lecturas", registros de depuración DR0-DR3: DR0 sobre la copia encontrada y DR1-DR3 sobre las
-///        primeras posiciones de +0x192, para anotar qué instrucciones las leen (y quién arma la copia).
+///     Resultado de 0.1.1 (10/12): ninguna copia tiene la máscara 16 bytes después de la vida. En memoria fija del exe
+///     (0x76DFF4, monstruo-34440) hay un luchador con vida 202/202 que baja con los golpes; 24 bytes antes de los stats
+///     tiene "01 06 18 15 01 06 18 12": parece la técnica elegida por distancia, por posición y por Id (0x18 = ninguna;
+///     cuerpo a cuerpo 1, corta 6, media ninguna, larga Beam = posición 21 / Id 18).
+///     2. 0.1.2: sigue los luchadores de memoria fija y anota cada byte que cambia en [-0x40..+0x60] durante la pelea.
+///     3. Con "Vigilar", DR0/DR1 vigilan ESCRITURAS de esos 8 bytes y DR2/DR3 las de +0x192 (quién elige la técnica).
 ///     Todo queda en la consola y en bloquear-tecnicas-*.log, en la carpeta de configuración del mod.
 /// </summary>
 public unsafe class Mod : ModBase
@@ -62,10 +64,11 @@ public unsafe class Mod : ModBase
         public uint MascaraId;
         public List<(int Pos, int Id, string Nombre)> Tecnicas = new();
         public string Especie = "";
-        public nint Copia; // dirección del u32 de técnicas de la copia encontrada
-        public uint UltimoValor;
         public int Busquedas;
+        public List<(nint Vida, byte[] Antes)> Seguidas = new(); // luchadores en memoria fija del exe
     }
+
+    private const int VentanaDesde = -0x40, VentanaLargo = 0xA0;
 
     public Mod(ModContext context)
     {
@@ -126,7 +129,7 @@ public unsafe class Mod : ModBase
         }
 
         new Thread(Bucle) { IsBackground = true, Name = "BloquearTecnicas" }.Start();
-        Log($"Prueba activa (exe en 0x{_exeBase:X}). Buscar: {_config.Buscar}, una sola técnica: {_config.UnaSolaTecnica}, " +
+        Log($"Prueba activa (exe en 0x{_exeBase:X}). Buscar: {_config.Buscar}, " +
             $"vigilar: {_config.Vigilar}. Entrá a una batalla.", Color.LightGreen);
     }
 
@@ -210,36 +213,30 @@ public unsafe class Mod : ModBase
                 if (b != null)
                 {
                     var transcurrido = _clock.ElapsedMilliseconds - b.Inicio;
-                    if (b.Copia == 0 && _config.Buscar && transcurrido < 20000 && b.Busquedas < 20)
+                    if (b.Seguidas.Count == 0 && _config.Buscar && transcurrido < 20000 && b.Busquedas < 5)
                     {
                         b.Busquedas++;
                         Buscar(b);
                     }
-                    else if (b.Copia != 0 && transcurrido < 300000)
+                    else if (transcurrido < 300000)
                     {
-                        var v = (uint)Marshal.ReadInt32(b.Copia);
-                        if (v != b.UltimoValor)
-                        {
-                            Log($"[{transcurrido / 1000.0:0.0} s] la copia cambió: 0x{b.UltimoValor:X6} -> 0x{v:X6}",
-                                Color.Yellow);
-                            b.UltimoValor = v;
-                        }
+                        Seguir(b, transcurrido);
                     }
                 }
 
                 if (_config.Vigilar)
                 {
                     var tec = (uint)(_exeBase + (nint)MonstruoJugador + TecnicasEnMonstruo);
-                    dr[0] = b?.Copia != null && b.Copia != 0 ? (uint)b.Copia & ~3u : tec + 12;
-                    dr[1] = tec;
-                    dr[2] = tec + 4;
-                    dr[3] = tec + 8;
+                    var luchador = b != null && b.Seguidas.Count > 0 ? (uint)b.Seguidas.Last().Vida : 0;
+                    dr[0] = luchador != 0 ? luchador - 24 : tec + 8;
+                    dr[1] = luchador != 0 ? luchador - 20 : tec + 12;
+                    dr[2] = tec;
+                    dr[3] = tec + 4;
                     if (!dr.AsSpan().SequenceEqual(drAnterior))
                     {
                         armados.Clear();
                         dr.CopyTo(drAnterior, 0);
-                        Log($"Vigilando: DR0 {Rel((nint)dr[0])} ({(b?.Copia != 0 && b != null ? "copia de combate" : "+0x19E")}), " +
-                            $"DR1-3 técnicas del monstruo {Rel((nint)dr[1])}..{Rel((nint)dr[3] + 3)}");
+                        Log($"Vigilando escrituras: DR0 {Rel((nint)dr[0])}, DR1 {Rel((nint)dr[1])}, DR2 {Rel((nint)dr[2])}, DR3 {Rel((nint)dr[3])}");
                     }
 
                     Armar(dr, armados, mio);
@@ -260,49 +257,39 @@ public unsafe class Mod : ModBase
         var hits = BuscarEnMemoria(b.Stats, 40);
         var propio = _exeBase + (nint)MonstruoJugador;
         Log($"Búsqueda {b.Busquedas} ({(_clock.ElapsedMilliseconds - b.Inicio) / 1000.0:0.0} s): " +
-            $"{hits.Count} coincidencias de los stats.");
-        nint elegida = 0;
+            $"{hits.Count} coincidencias de los stats; se siguen las de memoria fija del exe.");
         foreach (var h in hits)
         {
+            var off = (long)h - _exeBase;
+            if (off is < 0 or >= 0x2000000) continue; // memoria dinámica: copias, no se siguen
             var desdeMonstruo = (long)h - propio;
-            var desdeParent = (long)h - b.Parent;
-            var u32 = (uint)Marshal.ReadInt32(h + DesdeVidaATecnicas);
-            var tipo = u32 == b.MascaraId && b.MascaraId != 0 ? "COINCIDE por Id"
-                : u32 == b.MascaraPosicion && b.MascaraPosicion != 0 ? "COINCIDE por posición" : "no coincide";
-            var antes = Leer(h - 28, 64);
-            Log($"  {Rel(h)} (desde monstruo {desdeMonstruo:+#;-#;0}, desde CCtrlBattle {desdeParent:+#;-#;0}): " +
-                $"u32 en +16 = 0x{u32:X6} ({tipo})");
-            Log($"    [-28..+36] {Hex(antes)}");
-
-            // Otras ubicaciones cercanas donde aparezca alguna máscara.
-            var cerca = Leer(h - 0x200, 0x404);
-            for (var d = -0x200; d <= 0x200; d += 1)
-            {
-                if (d == DesdeVidaATecnicas) continue;
-                var w = BitConverter.ToUInt32(cerca, d + 0x200);
-
-                if ((w == b.MascaraId || w == b.MascaraPosicion) && w != 0 && (w & 0xFF000000) == 0)
-                    Log($"    máscara 0x{w:X6} también en vida{d:+#;-#;0}", Color.Orange);
-            }
-
-            if (elegida == 0 && tipo.StartsWith("COINCIDE") && Math.Abs(desdeMonstruo) > 0x400)
-                elegida = h + DesdeVidaATecnicas;
+            if (Math.Abs(desdeMonstruo) < 0x400) continue; // el monstruo guardado
+            var ventana = Leer(h + VentanaDesde, VentanaLargo);
+            Log($"  Luchador? stats en {Rel(h)} (desde monstruo {desdeMonstruo:+#;-#;0}). Ventana [{VentanaDesde}..+{VentanaLargo + VentanaDesde}]:");
+            for (var i = 0; i < VentanaLargo; i += 32)
+                Log($"    {i + VentanaDesde,4}: {Hex(ventana[i..Math.Min(i + 32, VentanaLargo)])}");
+            b.Seguidas.Add((h, ventana));
         }
 
-        if (elegida == 0) return;
-        b.Copia = elegida;
-        b.UltimoValor = (uint)Marshal.ReadInt32(elegida);
-        Log($"Copia de combate: técnicas en {Rel(elegida)} = 0x{b.UltimoValor:X6}.", Color.LightGreen);
+        if (b.Seguidas.Count > 0)
+            Log("Desde ahora se anotan los bytes que cambian en esas ventanas (cada 0,1 s) durante la pelea.", Color.LightGreen);
+    }
 
-        if (!_config.UnaSolaTecnica || b.UltimoValor == 0) return;
-        var porId = b.UltimoValor == b.MascaraId;
-        var bit = BitOperationsLowest(b.UltimoValor);
-        var nueva = 1u << bit;
-        Marshal.WriteInt32(elegida, (int)nueva);
-        b.UltimoValor = nueva;
-        var queda = b.Tecnicas.FirstOrDefault(t => porId ? t.Id == bit : t.Pos == bit);
-        Log($"PRUEBA: el monstruo queda solo con la técnica {queda.Nombre} (bit {bit}) en esta batalla. " +
-            "Si en la pelea usa únicamente esa, esta copia es la que lee la CPU.", Color.LightGreen);
+    private void Seguir(Batalla b, long transcurrido)
+    {
+        for (var k = 0; k < b.Seguidas.Count; k++)
+        {
+            var (vida, antes) = b.Seguidas[k];
+            var ahora = Leer(vida + VentanaDesde, VentanaLargo);
+            var cambios = new List<string>();
+            for (var i = 0; i < VentanaLargo; i++)
+                if (ahora[i] != antes[i])
+                    cambios.Add($"{i + VentanaDesde}:{antes[i]:X2}>{ahora[i]:X2}");
+            if (cambios.Count == 0) continue;
+            Log($"[{transcurrido / 1000.0:0.0} s] {Rel(vida)}: {string.Join(" ", cambios.Take(48))}" +
+                (cambios.Count > 48 ? $" (+{cambios.Count - 48})" : ""));
+            b.Seguidas[k] = (vida, ahora);
+        }
     }
 
     // Lectura que no rompe si la página no existe (lo que no se pudo leer queda en 0).
@@ -319,7 +306,6 @@ public unsafe class Mod : ModBase
         return r;
     }
 
-    private static int BitOperationsLowest(uint v) => System.Numerics.BitOperations.TrailingZeroCount(v);
 
     private static List<nint> BuscarEnMemoria(byte[] patron, int max)
     {
@@ -400,7 +386,7 @@ public unsafe class Mod : ModBase
 
     private static void Armar(uint[] dr, HashSet<uint> armados, uint mio)
     {
-        const uint dr7 = 0x55 | (0xFu << 16) | (0xFu << 20) | (0xFu << 24) | (0xFu << 28);
+        const uint dr7 = 0x55 | (0xDu << 16) | (0xDu << 20) | (0xDu << 24) | (0xDu << 28); // solo escrituras, 4 bytes
         var ctx = (byte*)NativeMemory.AlignedAlloc(0x2CC + 16, 16);
         try
         {
@@ -469,7 +455,7 @@ public unsafe class Mod : ModBase
         _logger.WriteLine($"[BloquearTecnicas] {msg}", color ?? Color.White);
         try
         {
-            if (_archivo != null) File.AppendAllText(_archivo, $"{DateTime.Now:HH:mm:ss.fff} {msg}{Environment.NewLine}");
+            if (_archivo != null) File.AppendAllText(_archivo, $"{DateTime.Now:HH:mm:ss.fff} {msg}{Environment.NewLine}", System.Text.Encoding.UTF8);
         }
         catch
         {
