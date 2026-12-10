@@ -2,7 +2,7 @@
     "ModId": "MRDX.Custom.BloquearTecnicas",
     "ModName": "Bloquear técnicas",
     "ModAuthor": "",
-    "ModVersion": "0.1.2",
+    "ModVersion": "0.1.3",
     "ModDescription": "Permite bloquear técnicas del monstruo para que no las use en combate. Versión 0.1: prueba de desarrollo que ubica la copia de combate del monstruo.",
     "ModDll": "MRDX.Custom.BloquearTecnicas.dll",
     "ModIcon": "Preview.png",

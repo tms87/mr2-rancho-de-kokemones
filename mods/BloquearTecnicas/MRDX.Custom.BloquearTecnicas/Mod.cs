@@ -121,6 +121,17 @@ public unsafe class Mod : ModBase
         ];
         _asmHook = context.Hooks.CreateAsmHook(asm, setup, AsmHookBehaviour.ExecuteFirst).Activate();
         Log($"SetupCCtrlBattle en {Rel(setup)}.");
+        // 0.1.3: código del juego para desensamblar en la nube (no se puede leer el exe de Steam).
+        foreach (var (desde, largo, que) in new (uint, int, string)[]
+                 {
+                     (0x493A00, 0x2C0, "elige la técnica por distancia (escribe en 0x493B1C/0x493B7E)"),
+                     (0x497300, 0x180, "suma usos en +0x192 (0x4973D0)")
+                 })
+        {
+            Log($"Código {que}:");
+            var cod = Leer(_exeBase + (nint)(desde - StaticBase), largo);
+            for (var i = 0; i < largo; i += 32) Log($"  0x{desde + i:X6}: {Hex(cod[i..(i + 32)])}");
+        }
 
         if (_config.Vigilar)
         {
