@@ -126,6 +126,14 @@ public unsafe class Mod : ModBase
         ];
         _asmHook = context.Hooks.CreateAsmHook(asm, setup, AsmHookBehaviour.ExecuteFirst).Activate();
         Log($"SetupCCtrlBattle en {Rel(setup)}.");
+        // 0.1.5: código de la CPU que elige la técnica (escribe ctrl+0x40 en 0x4992D7, lee "aprendida" en 0x499278 y
+        // 0x4993B7; la llama 0x492194/0x4921CD), para desensamblarlo en la nube.
+        foreach (var (desde, largo) in new (uint, int)[] { (0x499100, 0x380), (0x492100, 0x100) })
+        {
+            var cod = Leer(_exeBase + (nint)(desde - StaticBase), largo);
+            Log($"Código 0x{desde:X6}:");
+            for (var i = 0; i < largo; i += 32) Log($"  0x{desde + i:X6}: {Hex(cod[i..(i + 32)])}");
+        }
 
         // 0.1.4: 0x493AA0(índice, ctrl) copia al luchador (+0x44 posición, +0x48 Id) la técnica elegida por distancia que
         // está en ctrl+0x40..0x43, si la especie la tiene y el monstruo la aprendió (+0x196 + pos*2 del monstruo). La CPU
